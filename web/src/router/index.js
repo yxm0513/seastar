@@ -1,6 +1,6 @@
 import Vue from "vue";
 import router from "vue-router";
-import Video from "../components/app/Install.vue";
+import Install from "../components/app/Install.vue";
 import Video from "../components/app/Video.vue";
 import Tags from "../components/app/Tags.vue";
 import Setting from "../components/app/Setting.vue";
