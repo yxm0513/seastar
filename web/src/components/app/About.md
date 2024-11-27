@@ -57,7 +57,7 @@ docker run --name app --net=host -d -v <host_data_path>:/data -v <host_video_pat
       - -v host_video_path: 视频扫描的目录
       - --net 需要使用host 方式，因为ffserver会在容器内启动ffserver, 在容器启动时并不能不确定port mapping的关系
    - 示例
-      - docker run --name app --net=host -d -e ip=10.151.116.110 -e fe_port=8001 -e be_port=3701 -v /home/sensetime/data:/data  -v /home/sensetime/xinzhou:/smb 10.151.3.73:5000/app 
+      - docker run --name app --net=host -d -e ip=10.151.116.110 -e fe_port=8001 -e be_port=3701 -v /home/data:/data  -v /home/xinzhou:/smb 10.151.3.73:5000/app 
 5. 把host_video_path 可以通过smaba docker 分享出去
      > e.g https://hub.docker.com/r/dperson/samba
 
@@ -79,8 +79,8 @@ services:
       be_port: 3701
     network_mode: "host"
     volumes:
-      - /home/sensetime/data:/data
-      - /home/sensetime/xinzhou:/smb
+      - /home/data:/data
+      - /home/xinzhou:/smb
   smb:
     image: dperson/samba
     networks:
@@ -92,7 +92,7 @@ services:
       - /tmp
     restart: unless-stopped
     volumes:
-      - /home/sensetime/xinzhou:/smb
+      - /home/xinzhou:/smb
     command: '-s "app;/smb;yes;no;no;admin;" -u "admin;admin" -p'
 
 networks:
@@ -105,8 +105,6 @@ networks:
 <img src="../../assets/design.png"  width="80%"/>
 
 ### 开发
-
-- 代码仓库： https://gitlab.sz.sensetime.com/yangxinming/flask_app.git
 - 后端： flask, sqlite（单机）, MySQL(多机), msearch(whoosh)
 - 前端： vue, element-UI, webpack
 
@@ -116,7 +114,6 @@ networks:
             安装需要的软件：screen, pm2, nodejs, python3, MySQL(多机版)
               yum install screen mysql-devel gcc gcc-devel python-devel
               tar -cf /root/bin from 10.151.3.73 -> cp to target machine
-            git clone https://gitlab.sz.sensetime.com/yangxinming/flask_app.git
             单机版使用：branch 0.3.0_back_pagenation
             多机版使用：branch v0.5.0_dev
             make install -> 出什么错就解决什么问题，一般最大的问题是系统上版本的问,node, python, mysql
