@@ -1,0 +1,25 @@
+button {
+  /*min-width: 60px;*/
+}
+
+.myhover {
+  cursor: pointer;
+  color: #409eff;
+}
+.jsoneditor-vue {
+  height: 100% !important;
+}
+div.jsoneditor {
+  color: #1a1a1a !important;
+  border: 1px solid #d4d6d6 !important;
+  margin-bottom: 10px;
+}
+div.jsoneditor-menu {
+  height: 30px !important;
+  background-color: #d4d6d6 !important;
+  border-bottom: 1px solid #d4d6d6 !important;
+  padding: 0px !important;
+}
+.jsoneditor-poweredBy {
+  display: none;
+}

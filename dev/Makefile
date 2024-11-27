@@ -1,0 +1,36 @@
+install:
+	pip3 install -r requirements.txt
+	cd web; npm install
+
+start:
+	pm2 start pm2.config.js
+
+restart:
+	pm2 restart pm2.config.js
+
+stop:
+	pm2 stop pm2.config.js
+
+delete:
+	pm2 delete pm2.config.js
+
+build:
+	find ./  -name '*.py' -and -not -path node_modules | xargs black
+	prettier --write .
+	#apidoc -i app -o web/docs
+	#apidoc-markdown -p web/docs -o web/src/components/api.md
+	#sed -i '' 's/&lt;/\</g' web/src/components/api.md
+	#sed -i '' 's/&gt;/\>/g' web/src/components/api.md
+	#open web/src/components/api.md
+
+image:
+	cd web; npm run build
+	docker build -f  build/app.dockerfile -t app .
+	#docker tag app:latest app:latest
+	#docker push app:latest
+
+cleandocker:
+	docker system prune -a
+
+
+

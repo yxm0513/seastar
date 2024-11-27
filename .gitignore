@@ -1,0 +1,8 @@
+*/node_modules
+.idea
+thumbnail/*
+app/__pycache__
+db/*
+build/ffserver.tar
+venv
+

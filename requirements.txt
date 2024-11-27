@@ -1,0 +1,7 @@
+flask
+flask-cors
+Flask-SQLAlchemy
+flask-msearch
+Flask-JWT-extended
+flask_sqlalchemy
+gunicorn
