@@ -38,16 +38,16 @@
 ### 安装部署
 1. 使用docker 安装
 2. 修改允许使用私有库 /etc/docker/daemon.json
-```buildoutcfg
-{ "insecure-registries":[“10.151.3.73:5000"] }
+```
+{ "insecure-registries":[“server:5000"] }
 ```
 3. 拉取镜像
-```buildoutcfg
-docker pull 10.151.3.73:5000/app:latest
+```
+docker pull server:5000/app:latest
 ```
 4. 启动容器
-```buildoutcfg
-docker run --name app --net=host -d -v <host_data_path>:/data -v <host_video_path>:/smb 10.151.3.73:5000/app
+```
+docker run --name app --net=host -d -v <host_data_path>:/data -v <host_video_path>:/smb server:5000/app
 ```
    - 参数
       - -e ip=xxx:指定本机IP, 必须项，不指定容器不能启动
@@ -57,7 +57,7 @@ docker run --name app --net=host -d -v <host_data_path>:/data -v <host_video_pat
       - -v host_video_path: 视频扫描的目录
       - --net 需要使用host 方式，因为ffserver会在容器内启动ffserver, 在容器启动时并不能不确定port mapping的关系
    - 示例
-      - docker run --name app --net=host -d -e ip=10.151.116.110 -e fe_port=8001 -e be_port=3701 -v /home/data:/data  -v /home/xinzhou:/smb 10.151.3.73:5000/app 
+      - docker run --name app --net=host -d -e ip=10.151.116.110 -e fe_port=8001 -e be_port=3701 -v /home/data:/data  -v /home/xinzhou:/smb server:5000/app 
 5. 把host_video_path 可以通过smaba docker 分享出去
      > e.g https://hub.docker.com/r/dperson/samba
 
@@ -67,12 +67,12 @@ docker run --name app --net=host -d -v <host_data_path>:/data -v <host_video_pat
 2. 安装docker-compose
 3. 部署docker-compose up -d
 
-```buildoutcfg
+```
 version: "3.9"
 
 services:
   app:
-    image: 10.151.3.73:5000/app
+    image: server:5000/app
     environment:
       ip: '10.151.116.110'
       fe_port: 8001
@@ -113,7 +113,7 @@ networks:
 
             安装需要的软件：screen, pm2, nodejs, python3, MySQL(多机版)
               yum install screen mysql-devel gcc gcc-devel python-devel
-              tar -cf /root/bin from 10.151.3.73 -> cp to target machine
+              tar -cf /root/bin from server -> cp to target machine
             单机版使用：branch 0.3.0_back_pagenation
             多机版使用：branch v0.5.0_dev
             make install -> 出什么错就解决什么问题，一般最大的问题是系统上版本的问,node, python, mysql
@@ -138,5 +138,5 @@ networks:
 
 ### 其他
 
-- http://10.151.3.73:8000/md/app_release
-- http://10.151.3.73:8000/md/app_todo
+- http://server:8000/md/app_release
+- http://server:8000/md/app_todo
