@@ -12,9 +12,9 @@ class FfConf():
             self.header = tmp[0].strip()
             self.entries = '<' + tmp[1].strip()
             self.rtsps = re.findall("(?P<config><Stream (?P<id>\d+)>\nFile \"(?P<file>.*)\"\nFormat rtp\n<\/Stream>)", self.entries)
-            # ('<Stream 1>\nFile "/storage2/app_samba/ais_func_test/action/EVS_ch71_Main_20201026105000_20201026230500_3.mp4"\nFormat rtp\n</Stream>', '1', '/storage2/app_samba/ais_func_test/action/EVS_ch71_Main_20201026105000_20201026230500_3.mp4')
+            # ('<Stream 1>\nFile "/storage2/EVS_ch71_Main_20201026105000_20201026230500_3.mp4"\nFormat rtp\n</Stream>', '1', '/storage2/EVS_ch71_Main_20201026105000_20201026230500_3.mp4')
             self.port  = re.findall("RTSPPort (?P<port>\d+)", self.header)[0]
-        else: # 新建
+        else: # new
             self.header ='''RTSPPort %s
 HTTPBindAddress 0.0.0.0
 RTSPBindAddress 0.0.0.0

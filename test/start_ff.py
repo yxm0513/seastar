@@ -1,5 +1,4 @@
 import os, re
-import subprocess
 for root, dirs, files in os.walk("../data/ffconf", topdown=False):
     for f in files:
         p = "".join(re.findall('[\d+]', f ))
