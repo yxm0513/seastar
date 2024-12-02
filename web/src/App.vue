@@ -1,5 +1,5 @@
 <template>
-  <div id="myapp">
+  <div id="main">
     <el-container>
       <el-aside
         v-if="!$route.meta.plain"

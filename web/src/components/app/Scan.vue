@@ -52,10 +52,10 @@
 </template>
 
 <script>
-import app from "./app.vue";
+import Main from "./Main.vue";
 export default {
   components: {
-    app,
+    Main,
   },
   data() {
     return {

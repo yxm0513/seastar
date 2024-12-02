@@ -8,11 +8,11 @@
 
 <script>
 import AboutMd from "./About.md";
-import app from "./app.vue";
+import Main from "./Main.vue";
 export default {
   components: {
     AboutMd,
-    app,
+    Main,
   },
 };
 </script>

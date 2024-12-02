@@ -5,12 +5,12 @@
 </template>
 
 <script>
-import app from "./app.vue";
+import Main from "./Main.vue";
 
 export default {
   name: "About",
   components: {
-    app,
+    Main,
   },
 };
 </script>
