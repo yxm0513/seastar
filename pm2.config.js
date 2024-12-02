@@ -7,7 +7,7 @@ config = {
 let appbe = {
   name: "app-be",
   script: "run.py",
-  interpreter: "python3",
+  interpreter: "/usr/bin/python3",
 };
 
 let appfe = {

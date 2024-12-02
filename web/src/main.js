@@ -6,7 +6,7 @@ import "element-ui/lib/theme-chalk/index.css";
 import "./assets/main.css";
 import App from "./App.vue";
 import router from "./router";
-//import config from "./config";
+// import config from "./config";
 import store from "./store";
 import Plugin from "v-fit-columns";
 import axios from "axios";
@@ -93,9 +93,7 @@ router.beforeEach((to, from, next) => {
 
 router.afterEach((to, from, next) => {});
 
-axios.defaults.baseURL = "http://" + location.hostname  + ":${be_port}";
-
-
+axios.defaults.baseURL = "http://" + location.hostname  + ":3700";
 
 axios.interceptors.request.use(
   (config) => {

@@ -1,5 +1,5 @@
 <template>
-  <app>
+  <Main>
     <div>
       <div>
         <el-row :gutter="20">
@@ -255,7 +255,7 @@
         </div>
       </el-dialog>
     </div>
-  </app>
+  </Main>
 </template>
 
 <script>
