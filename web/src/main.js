@@ -71,12 +71,13 @@ Vue.config.productionTip = false;
 
 
 router.beforeEach((to, from, next) => {
-  if (!localStorage.installed){
-      next({
-        path: "/install",
-      });
-  }
-  else if (to.meta.required) {
+  // if (!localStorage.installed){
+  //     next({
+  //       path: "/install",
+  //     });
+  // }
+  // else
+  if (to.meta.required) {
     if (localStorage.token) {
       store.commit("set_token", localStorage.token);
       next();

@@ -3,9 +3,11 @@
     <el-container>
       <el-aside
         v-if="!$route.meta.plain"
-        v-bind:style="{ width: isCollapse ? '0px' : '200px' }"
-        ><NavMenu></NavMenu
-      ></el-aside>
+        v-bind:style="{ width: isCollapse ? '0px' : '130px' }"
+        >
+        <NavMenu>
+        </NavMenu>
+      </el-aside>
       <el-container>
         <el-main><router-view :key="$route.path"></router-view></el-main>
       </el-container>
@@ -39,7 +41,7 @@ body {
   padding: 0;
   margin: 0;
 }
-#myapp {
+#main {
   width: 100%;
   height: 100%;
   padding: 0;

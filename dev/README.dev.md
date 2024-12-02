@@ -3,6 +3,8 @@
       Node 12.9.0,  
       npm ci #install packages
       npm run dev
+   Dev:
+      npm install pm2 -g
 ### Plan
  * Celery : how to replace screen with celery, screen run job backend
  * init setup (after docker up)
