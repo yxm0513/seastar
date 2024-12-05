@@ -6,7 +6,6 @@ import "element-ui/lib/theme-chalk/index.css";
 import "./assets/main.css";
 import App from "./App.vue";
 import router from "./router";
-// import config from "./config";
 import store from "./store";
 import Plugin from "v-fit-columns";
 import axios from "axios";
@@ -71,13 +70,12 @@ Vue.config.productionTip = false;
 
 
 router.beforeEach((to, from, next) => {
-  // if (!localStorage.installed){
-  //     next({
-  //       path: "/install",
-  //     });
-  // }
-  // else
-  if (to.meta.required) {
+  if (to.path !== '/install' && !localStorage.installed){
+      next({
+        path: "/install",
+      });
+  }
+  else if (to.meta.required) {
     if (localStorage.token) {
       store.commit("set_token", localStorage.token);
       next();
@@ -93,7 +91,10 @@ router.beforeEach((to, from, next) => {
 
 router.afterEach((to, from, next) => {});
 
-axios.defaults.baseURL = "http://" + location.hostname  + ":3700";
+//var config = {"ip": location.hostname, "port": '${be_port}'}
+var config = {"ip": location.hostname, "port": '3700'}
+
+axios.defaults.baseURL = "http://" + config.ip  + ":" + config.port;
 
 axios.interceptors.request.use(
   (config) => {
@@ -127,7 +128,7 @@ axios.interceptors.response.use(
   }
 );
 
-var config = {"ip": location.hostname}
+
 // global variable
 Vue.prototype.$axios = axios;
 Vue.prototype.$config = config

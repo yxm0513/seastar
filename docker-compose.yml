@@ -2,31 +2,16 @@ version: "3.9"
 
 services:
   app:
-    build: .
     image: seastar
     container_name: seastar
     environment:
-      ip: '10.151.116.110'
+      ip: 'localhost'
       fe_port: 8001
-      be_port: 3701
+      be_port: 3700
     network_mode: "host"
     volumes:
-      - /home/data:/data # config data
-      - /home/video:/smb # video data
-  smb:
-    image: dperson/samba
-    networks:
-      - default
-    ports:
-      - "139:139/tcp"
-      - "445:445/tcp"
-    tmpfs:
-      - /tmp
-    restart: unless-stopped
-    volumes:
-      - /home/data:/data
-      - /home/video:/smb
-    command: '-s "app;/smb;yes;no;no;admin;" -u "admin;admin" -p'
+      - /tmp/data:/data # config data
+      - /tmp/video:/smb # video data
 
 networks:
   default:

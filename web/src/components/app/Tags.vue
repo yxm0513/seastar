@@ -89,7 +89,7 @@ export default {
       this.detail =
         "<img src=http://" +
         this.$config.ip +
-        ":3700/thumbnail/" +
+        ":"+this.$config.port +"/thumbnail/" +
         item.thumbnail +
         ">" +
         "<p><b>Scan ID:</b>   " +

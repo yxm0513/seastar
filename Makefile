@@ -23,11 +23,13 @@ build:
 	#sed -i '' 's/&gt;/\>/g' web/src/components/api.md
 	#open web/src/components/api.md
 
-image:
+buildimage:
 	cd web; npm run build
-	docker build -f  build/app.dockerfile -t app .
-	#docker tag app:latest app:latest
-	#docker push app:latest
+	#docker build --platform=linux/amd64 -f  build/Dockerfile -t seastar .
+	docker buildx build --platform linux/amd64,linux/arm64  -f  build/Dockerfile -t seastar .
+pushimage:
+	docker tag searstar:latest searstar:latest
+	docker push searstar:latest
 
 cleandocker:
 	docker system prune -a

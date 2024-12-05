@@ -43,7 +43,7 @@
                   :src="
                     'http://' +
                     $config.ip +
-                    ':${be_port}/thumbnail/' +
+                    ':'+this.$config.port + '/thumbnail/' +
                     props.row.thumbnail
                   "
                 />
