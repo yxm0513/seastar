@@ -1,15 +1,12 @@
-import requests
+import sys
+import os
 
+current_dir = os.path.abspath(os.path.dirname(__file__))
+parent_dir = os.path.abspath(os.path.join(current_dir, os.pardir))
+sys.path.append(parent_dir)
 
-baseurl = "http://localhost:3700"
-headers = {'Content-Type': 'application/json'}
-data = {"username": "admin", "password":"admin"}
-resp = requests.post('%s/login' % baseurl, json=data, headers=headers)
-token  = resp.json()['data']['token']
-headers['Authorization'] = 'Bearer %s' % token
-resp = requests.get('%s/rtsps' % baseurl, headers=headers)
-print(resp.json())
-del headers['Content-Type']
-resp = requests.get('%s/init_db' % baseurl, headers=headers)
-print(resp.json())
+from vms.models import init_db
+
+if __name__ == "__main__":
+    init_db()
 

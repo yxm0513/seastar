@@ -11,7 +11,6 @@ import Login from "../components/auth/Login.vue";
 import User from "../components/admin/User.vue";
 import MarkdownHome from "../components/markdown/Home.vue";
 import Page from "../components/markdown/Page.vue";
-import Push from "../components/push/index.vue";
 import NotFound from "../components/NotFound.vue";
 
 Vue.use(router);
@@ -40,32 +39,32 @@ export default new router({
       component: Video,
     },
     {
-      path: "/app",
+      path: "/vms",
       name: "Video",
       component: Video,
     },
     {
-      path: "/app/tags",
+      path: "/vms/tags",
       name: "Tags",
       component: Tags,
     },
     {
-      path: "/app/scan",
+      path: "/vms/scan",
       name: "Scan",
       component: Scan,
     },
     {
-      path: "/app/about",
+      path: "/vms/about",
       name: "About",
       component: About,
     },
     {
-      path: "/app/api",
+      path: "/vms/api",
       name: "API",
       component: API,
     },
     {
-      path: "/app/setting",
+      path: "/vms/setting",
       name: "Setting",
       component: Setting,
     },
@@ -83,11 +82,6 @@ export default new router({
       path: "/md/*",
       name: "Page",
       component: Page,
-    },
-    {
-      path: "/push",
-      name: "Push",
-      component: Push,
     },
     {
       path: "/:catchAll(.*)*",

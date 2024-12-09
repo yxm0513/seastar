@@ -9,9 +9,9 @@
       <div class="float-right actions">
         <Search />
         <div style="margin-top: 5px; font-weight: bold;display:flex; justify-content: space-between;">
-          <a href="/app"> 首 页 </a> | <a href="/app/scan"> 扫 描 </a> |
-          <a href="/app/tags"> Tags </a> | <a href="/app/api"> API </a> |
-          <a href="/app/setting"> 设置 </a> | <a href="/app/about"> 关 于 </a>
+          <a href="/vms"> 首 页 </a> | <a href="/vms/scan"> 扫 描 </a> |
+          <a href="/vms/tags"> Tags </a> | <a href="/vms/api"> API </a> |
+          <a href="/vms/setting"> 设置 </a> | <a href="/vms/about"> 关 于 </a>
         </div>
       </div>
     </el-col>

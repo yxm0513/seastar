@@ -25,7 +25,7 @@ services:
     volumes:
       - /tmp/data:/data
       - /tmp/video:/smb
-    command: '-s "app;/smb;yes;no;no;admin;" -u "admin;admin" -p'
+    command: '-s "vms;/smb;yes;no;no;admin;" -u "admin;admin" -p'
 
 networks:
   default:

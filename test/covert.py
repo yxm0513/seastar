@@ -4,8 +4,8 @@ import os
 from subprocess import call
 import sys
 sys.path.append(os.path.join(os.getcwd(), ".."))
-from app import config
-from app import utils
+from vms import config
+from vms import utils
 
 skip_h264 = False
 

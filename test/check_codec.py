@@ -4,8 +4,8 @@ import os
 from subprocess import call
 import sys
 sys.path.append("/root/xinming/flask_app")
-from app import config
-from app import utils
+from vms import config
+from vms import utils
 
 path = "/storage2/app_samba/aie/garbage/垃圾检测/阴天"
 

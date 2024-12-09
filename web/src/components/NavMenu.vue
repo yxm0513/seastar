@@ -12,7 +12,7 @@
         router
       >
         <el-menu-item index="1">
-          <a href="/app" style="color: white">
+          <a href="/vms" style="color: white">
           <i class="el-icon-s-home"></i>
           视 频
           </a>

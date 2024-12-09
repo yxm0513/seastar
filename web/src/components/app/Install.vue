@@ -1,57 +1,56 @@
 <template>
-    <div class="center">
-      <el-steps :active="activeStep" finish-status="success" style="max-width: 600px" align-center>
-      <el-step title="设置管理员名称和密码" >
-      </el-step>
-      <el-step title="完成"></el-step>
-      </el-steps>
+    <div>
+      <div class="center">
+        <el-steps :active="activeStep" finish-status="success" style="max-width: 600px">
+        <el-step title="设置管理员名称和密码" ></el-step>
+        <el-step title="完成"></el-step>
+        </el-steps>
+      </div>
 
-    <div v-if="activeStep === 0">
-      <div style="background-color: black; height: 100px; width: 500px"></div>
-      <el-dialog
-        title="管理员"
-      >
-        <el-form :model="adduser" :rules="rules" ref="添加用户">
-          <el-form-item
-            label="名称"
-            :label-width="formLabelWidth"
-            prop="username"
-          >
-            <el-input
-              v-model="adduser.username"
-              placeholder=""
-              autocomplete="off"
-              size="mini"
-            ></el-input>
-          </el-form-item>
-          <el-form-item
-            label="密码"
-            :label-width="formLabelWidth"
-            prop="password"
-          >
-            <el-input
-              v-model="adduser.password"
-              placeholder=""
-              autocomplete="off"
-              size="mini"
-            ></el-input>
-          </el-form-item>
-        </el-form>
-        <div slot="footer" class="dialog-footer">
-          <el-button size="mini">取 消</el-button>
-          <el-button
-            type="primary"
-            @click="submitAddUser('添加用户')"
-            size="mini"
-            >确 定</el-button
-          >
-        </div>
-      </el-dialog>
-      <el-button @click="next">下一步</el-button>
-    </div>
-    <div v-if="activeStep === 2">
-      <el-button @click="finish">完成</el-button>
-    </div>
+      <div v-if="activeStep === 0">
+         <el-col :span="6" :offset="6">
+          <el-form :model="adduser" :rules="rules" ref="添加用户" label-width="80px" size="mini">
+            <el-form-item
+              label="名称"
+              prop="username"
+            >
+              <el-input
+                v-model="adduser.username"
+                placeholder=""
+                autocomplete="off"
+                size="mini"
+              ></el-input>
+            </el-form-item>
+            <el-form-item
+              label="密码"
+              prop="password"
+              class="password-input-container"
+            >
+              <el-input
+                v-model="adduser.password"
+                :type="showPassword ? 'text' : 'password'"
+                @input="handlePasswordInput"
+                placeholder=""
+                autocomplete="off"
+                size="mini"
+              ></el-input>
+              <div class="icon">
+                <i class="fas fa-eye" v-if="showPassword" @click="togglePasswordVisibility"></i>
+                <i class="fas fa-eye-slash" v-else @click="togglePasswordVisibility"></i>
+              </div>
+            </el-form-item>
+            <el-form-item>
+            <el-button
+              type="primary"
+              @click="submitAddUser('添加用户')"
+              >确 定</el-button>
+            </el-form-item>
+          </el-form>
+        </el-col>
+      </div>
+      <div v-if="activeStep === 2">
+        <el-button @click="finish">完成</el-button>
+      </div>
     </div>
 </template>
 
@@ -59,12 +58,13 @@
 export default {
   data() {
     return {
-      formLabelWidth: "120px",
       loading: true,
       activeStep: 0,
+      showPassword: false,
       adduser: {
         username: "",
         password: "",
+        install: true
       },
       rules: {
         username: [
@@ -114,14 +114,36 @@ export default {
         }
       });
     },
+    handlePasswordInput(event) {
+      if (this.showPassword) {
+        this.adduser.password = event.target.value;
+      }
+    },
+    togglePasswordVisibility() {
+      this.showPassword = !this.showPassword;
+    }
   },
 };
 </script>
 
 <style>
 .center {
-  width: 80%;
+  width: 60%;
   margin-left: auto;
   margin-right: auto;
+  padding: 20px;
+  background-color: #fff;
+}
+
+.password-input-container {
+  position: relative;
+}
+
+.icon {
+  cursor: pointer;
+  position: absolute;
+  right: -25px; /* Adjust according to your layout */
+  top: 50%;
+  transform: translateY(-50%);
 }
 </style>

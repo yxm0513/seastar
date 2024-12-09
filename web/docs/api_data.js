@@ -35,7 +35,7 @@ define({
           },
         ],
       },
-      filename: "app/views.py",
+      filename: "vms/views.py",
       groupTitle: "rtsp",
       sampleRequest: [
         {
@@ -92,7 +92,7 @@ define({
           },
         ],
       },
-      filename: "app/views.py",
+      filename: "vms/views.py",
       groupTitle: "rtsp",
       sampleRequest: [
         {
@@ -127,7 +127,7 @@ define({
           },
         ],
       },
-      filename: "app/views.py",
+      filename: "vms/views.py",
       groupTitle: "rtsp",
       sampleRequest: [
         {
@@ -170,7 +170,7 @@ define({
           },
         ],
       },
-      filename: "app/views.py",
+      filename: "vms/views.py",
       groupTitle: "rtsp",
       sampleRequest: [
         {
@@ -205,7 +205,7 @@ define({
           },
         ],
       },
-      filename: "app/views.py",
+      filename: "vms/views.py",
       groupTitle: "rtsp",
       sampleRequest: [
         {
@@ -248,7 +248,7 @@ define({
           },
         ],
       },
-      filename: "app/views.py",
+      filename: "vms/views.py",
       groupTitle: "rtsp",
       sampleRequest: [
         {
@@ -304,7 +304,7 @@ define({
           },
         ],
       },
-      filename: "app/views.py",
+      filename: "vms/views.py",
       groupTitle: "rtsp",
       sampleRequest: [
         {
@@ -347,7 +347,7 @@ define({
           },
         ],
       },
-      filename: "app/views.py",
+      filename: "vms/views.py",
       groupTitle: "rtsp",
       sampleRequest: [
         {
@@ -390,7 +390,7 @@ define({
           },
         ],
       },
-      filename: "app/views.py",
+      filename: "vms/views.py",
       groupTitle: "rtsp",
       sampleRequest: [
         {
@@ -456,7 +456,7 @@ define({
           },
         ],
       },
-      filename: "app/views.py",
+      filename: "vms/views.py",
       groupTitle: "scans",
       sampleRequest: [
         {
@@ -499,7 +499,7 @@ define({
           },
         ],
       },
-      filename: "app/views.py",
+      filename: "vms/views.py",
       groupTitle: "scans",
       sampleRequest: [
         {
@@ -542,7 +542,7 @@ define({
           },
         ],
       },
-      filename: "app/views.py",
+      filename: "vms/views.py",
       groupTitle: "scans",
       sampleRequest: [
         {
