@@ -1,4 +1,3 @@
-import random
 from vms import utils
 from flask_sqlalchemy import SQLAlchemy
 from dataclasses import dataclass
@@ -229,31 +228,5 @@ class Markdown(db.Model, mixins):
             return u
         else:
             return None
-
-def init_db():
-    db.reflect()
-    db.drop_all()
-    db.create_all()
-
-def test_db_data(data=True, num=200):
-    user1 = User(name="admin", password="admin")
-    user1.save()
-    if data:
-        # add some fake data
-        # 1 成功， -1 失败  NUll in progress
-        test1 = Scan(percentage=100, status=1)
-        test1.save()
-
-        test2 = Scan(percentage=70, status=-1)
-        test2.save()
-
-        test3 = Scan(percentage=30)
-        test3.save()
-
-        for i in range(num):
-            scan_id = random.choice([test1.id, test2.id, test3.id])
-            tags = random.choice(['人体','人脸', '人体，人脸', '机动车', '非机动车', '电梯', '园区'])
-            test = RTSP(md5='testmd5', rtsp='rtsp://xxxx/%s' % i , file="file %s" % i, path="path_%s" % i, ff_conf = "8100.conf", thumbnail="", tags=tags, info="test info",comments="hello", scan_id=scan_id)
-            test.save()
 
 

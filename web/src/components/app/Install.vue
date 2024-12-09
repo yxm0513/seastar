@@ -2,12 +2,14 @@
     <div>
       <div class="center">
         <el-steps :active="activeStep" finish-status="success" style="max-width: 600px">
-        <el-step title="设置管理员名称和密码" ></el-step>
+        <el-step title="管理员" ></el-step>
+        <el-step title="FFserver" ></el-step>
         <el-step title="完成"></el-step>
         </el-steps>
       </div>
 
       <div v-if="activeStep === 0">
+
          <el-col :span="6" :offset="6">
           <el-form :model="adduser" :rules="rules" ref="添加用户" label-width="80px" size="mini">
             <el-form-item
@@ -49,6 +51,40 @@
         </el-col>
       </div>
       <div v-if="activeStep === 2">
+        <el-col :span="6" :offset="6">
+          <el-form :model="adduser" :rules="rules" ref="添加用户" label-width="80px" size="mini">
+            <el-form-item
+              label="设置本机IP"
+              prop="ip_address"
+            >
+              <el-input
+                v-model="sysinfo.ip_address"
+                placeholder=""
+                autocomplete="off"
+                size="mini"
+              ></el-input>
+            </el-form-item>
+            <el-form-item
+              label="FFserver 开始端口"
+              prop="ff_port"
+            >
+              <el-input
+                v-model="sysinfo.ff_port"
+                placeholder=""
+                autocomplete="off"
+                size="mini"
+              ></el-input>
+            </el-form-item>
+            <el-form-item>
+            <el-button
+              type="primary"
+              @click="submitSysInfo()"
+              >确 定</el-button>
+            </el-form-item>
+          </el-form>
+        </el-col>
+      </div>
+      <div v-if="activeStep === 2">
         <el-button @click="finish">完成</el-button>
       </div>
     </div>
@@ -65,6 +101,10 @@ export default {
         username: "",
         password: "",
         install: true
+      },
+      sysinfo: {
+        ip_address: "",
+        ff_port: ""
       },
       rules: {
         username: [
@@ -97,8 +137,18 @@ export default {
       }
     },
     finish() {
-      // 完成操作
       this.$message('初始化完成');
+    },
+    getUsers() {
+      this.$axios
+        .get("user")
+        .then((res) => {
+          this.users = res.data.data;
+          this.loading = false;
+        })
+        .catch((error) => {
+          console.error(error);
+        });
     },
     submitAddUser(name) {
       this.$refs[name].validate((valid) => {
@@ -121,7 +171,24 @@ export default {
     },
     togglePasswordVisibility() {
       this.showPassword = !this.showPassword;
-    }
+    },
+    submitSysInfo(name) {
+      this.$refs[name].validate((valid) => {
+        if (valid) {
+          this.$axios
+            .post("user", this.adduser)
+            .then((res) => {
+              this.$Message.success(` ${name} 成功.`);
+            })
+            .catch((error) => {
+              console.error(error);
+            });
+        }
+      });
+    },
+  },
+  created() {
+    this.getUsers();
   },
 };
 </script>

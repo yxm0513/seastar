@@ -1,9 +1,8 @@
 import logging
-from vms import utils
-from vms import config
-from vms import app
+from vms import utils, config, app, init_db
 
 debug = True
+test = True
 
 def start():
     logging.info("vms started.")
@@ -12,4 +11,7 @@ def start():
 
 if __name__ == "__main__":
     utils.setup_log(file=False)
-    start()
+    if test:
+        init_db()
+    else:
+        start()
