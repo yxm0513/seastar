@@ -5,6 +5,26 @@ from flask_jwt_extended import jwt_required
 
 admin_mod = Blueprint('admin', __name__)
 
+@admin_mod.route("/installed", methods=["GET"])
+def installed():
+    logging.info("received : %s" % request.data)
+    # 检查是否已经安装
+    installed = models.SiteConfig.query.filter_by(key = 'installed').first()
+    if installed:
+        return jsonify({"status": "ok", 'installed': True})
+    else:
+        return jsonify({"status": "ok", 'installed': False})
+
+@admin_mod.route("/init_admin", methods=["GET"])
+def init_admin():
+    logging.info("received : %s" % request.data)
+    # 只有未安装, 安装完成就必须有，否则重新安装程序，或者初始化数据
+    # 如果已经有了这个用户，但为完成初始化的，就可以更新
+    admin = models.User.query.first()
+    if admin:
+        return jsonify({"status": "ok", 'data': admin})
+    else:
+        return jsonify({"status": "fail"})
 
 @admin_mod.route("/user", methods=["POST",  "GET", "PUT"])
 def user():
@@ -17,9 +37,15 @@ def user():
         if installed:
             return jsonify({"status": "fail", 'msg': "已经安装过了，不能设置管理员"})
         else:
-            user = models.User(username, password)
-            user.save()
-            return jsonify({"status": "ok", 'data': user})
+            user = models.User.query.filter_by(id=1).first()
+            if user:
+                user.name = username
+                user.update_password(password)
+                user.save()
+            else:
+                user = models.User(username, password, admin=True)
+                user.save()
+            return jsonify({"status": "ok", 'data': user.to_dict()})
 
     @jwt_required()
     def require_jwt():
@@ -35,7 +61,7 @@ def user():
             else:
                 user = models.User(username, password)
                 user.save()
-                return jsonify({"status": "ok", 'data': user})
+                return jsonify({"status": "ok", 'data': user.to_dict()})
 
     return require_jwt()
 

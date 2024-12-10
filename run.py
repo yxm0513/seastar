@@ -2,7 +2,7 @@ import logging
 from vms import utils, config, app, init_db
 
 debug = True
-test = True
+test = False
 
 def start():
     logging.info("vms started.")

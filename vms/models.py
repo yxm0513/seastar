@@ -144,17 +144,18 @@ class Scan(db.Model, mixins):
 class User(db.Model, mixins):
     id: int
     name: str
-    premission: int
+    admin: bool
 
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     name = db.Column(db.String(128),nullable=False, unique=True)
     pwd = db.Column(db.String(128),nullable=False)
-    premission = db.Column(db.Integer)
+    admin = db.Column(db.Boolean,nullable=False)
 
-    def __init__(self, name, password, premission=1):
+    def __init__(self, name, password, admin=False):
         self.name = name
-        self.pwd = generate_password_hash(password, method='sha256')
-        self.premission = premission
+        # self.pwd = generate_password_hash(password, method='sha256')
+        self.pwd = generate_password_hash(password)
+        self.admin = admin
 
     @classmethod
     def authenticate(cls, **kwargs):
@@ -169,17 +170,20 @@ class User(db.Model, mixins):
         logging.info(password)
         if not user or not check_password_hash(user.pwd, password):
             return None
-
         return user
 
     def update_password(self, pwd):
-        self.pwd = generate_password_hash(pwd, method='sha256')
+        #self.pwd = generate_password_hash(pwd, method='sha256')
+        self.pwd = generate_password_hash(pwd)
         self.save()
         return True
 
+    def is_admin(self):
+        return self.admin
 
     def to_dict(self):
-        return dict(id=self.id, email=self.email)
+        return dict(name=self.name, admin=self.admin)
+
 
 
 @dataclass

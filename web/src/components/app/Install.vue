@@ -1,17 +1,20 @@
 <template>
     <div>
-      <div class="center">
-        <el-steps :active="activeStep" finish-status="success" style="max-width: 600px">
-        <el-step title="管理员" ></el-step>
-        <el-step title="FFserver" ></el-step>
-        <el-step title="完成"></el-step>
+      <div>
+        <el-steps :active="activeStep" finish-status="success"  align-center>
+          <el-step title="管理员" ></el-step>
+          <el-step title="FFserver" ></el-step>
+          <el-step title="完成"></el-step>
         </el-steps>
       </div>
-
-      <div v-if="activeStep === 0">
-
-         <el-col :span="6" :offset="6">
-          <el-form :model="adduser" :rules="rules" ref="添加用户" label-width="80px" size="mini">
+      <div class="content" style="margin-top: 30px;">
+        <div v-if="activeStep === 0" class="el-card" style="padding-top: 20px">
+          <el-row>
+            <el-col :span="12">
+              <div v-if="!isEmpty(admin)">
+                已设置管理员：{{ admin.name }}
+              </div>
+              <el-form :model="adduser" :rules="rules" ref="添加用户" label-width="80px" size="mini">
             <el-form-item
               label="名称"
               prop="username"
@@ -48,9 +51,10 @@
               >确 定</el-button>
             </el-form-item>
           </el-form>
-        </el-col>
+            </el-col>
+          </el-row>
       </div>
-      <div v-if="activeStep === 2">
+        <div v-if="activeStep === 1">
         <el-col :span="6" :offset="6">
           <el-form :model="adduser" :rules="rules" ref="添加用户" label-width="80px" size="mini">
             <el-form-item
@@ -84,8 +88,9 @@
           </el-form>
         </el-col>
       </div>
-      <div v-if="activeStep === 2">
+        <div v-if="activeStep === 2">
         <el-button @click="finish">完成</el-button>
+      </div>
       </div>
     </div>
 </template>
@@ -94,6 +99,7 @@
 export default {
   data() {
     return {
+      admin: {},
       loading: true,
       activeStep: 0,
       showPassword: false,
@@ -131,6 +137,38 @@ export default {
     };
   },
   methods: {
+    isEmpty(obj) {
+      return obj ? Object.keys(obj).length === 0 : true;
+    },
+    isInstalled(){
+      this.$axios
+        .get("installed")
+        .then((res) => {
+          if(res.installed){
+            return true;
+          }else{
+            return false;
+          }
+        })
+        .catch((error) => {
+          return flase;
+        });
+    },
+    getAdmin() {
+      this.$axios
+        .get("init_admin")
+        .then((res) => {
+          console.log(res)
+          if(res.data.status === "ok"){
+            this.admin = res.data.data;
+            console.log(this.admin)
+          }
+          this.loading = false;
+        })
+        .catch((error) => {
+          console.error(error);
+        });
+    },
     next() {
       if (this.activeStep < 2) {
         this.activeStep++;
@@ -139,11 +177,11 @@ export default {
     finish() {
       this.$message('初始化完成');
     },
-    getUsers() {
+    getInitAdmin() {
       this.$axios
-        .get("user")
+        .get("init_admin")
         .then((res) => {
-          this.users = res.data.data;
+          this.init_admin = res.data.data;
           this.loading = false;
         })
         .catch((error) => {
@@ -157,6 +195,7 @@ export default {
             .post("user", this.adduser)
             .then((res) => {
               this.$Message.success(` ${name} 成功.`);
+              this.$forceUpdate();
             })
             .catch((error) => {
               console.error(error);
@@ -187,19 +226,24 @@ export default {
       });
     },
   },
-  created() {
-    this.getUsers();
+  mounted() {
+    if(this.isInstalled()){
+      this.$router.push('/');
+    }else{
+      this.getAdmin();
+    }
   },
 };
 </script>
 
 <style>
-.center {
-  width: 60%;
+
+.content {
+  width: 70%;
+  height: 100%;
   margin-left: auto;
   margin-right: auto;
   padding: 20px;
-  background-color: #fff;
 }
 
 .password-input-container {
