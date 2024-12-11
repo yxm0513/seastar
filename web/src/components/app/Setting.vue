@@ -5,12 +5,9 @@
 </template>
 
 <script>
-import Main from "./Main.vue";
-
 export default {
-  name: "About",
+  name: "Setting",
   components: {
-    Main,
   },
 };
 </script>

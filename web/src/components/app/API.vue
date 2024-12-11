@@ -10,11 +10,9 @@
 
 <script>
 import API from "./API.md";
-import Main from "./Main.vue";
 export default {
   components: {
     API,
-    Main,
   },
 };
 </script>

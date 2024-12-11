@@ -62,7 +62,6 @@ Vue.use(VueMarkdownEditor);
 Vue.config.productionTip = false;
 
 
-
 //var config = {"ip": location.hostname, "port": '${be_port}'}
 var config = {"ip": location.hostname, "port": '3700'}
 

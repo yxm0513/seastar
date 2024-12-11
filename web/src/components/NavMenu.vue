@@ -1,63 +1,42 @@
 <template>
-  <div>
-    <el-col>
-      <el-menu
-        default-active="$router.path"
-        class="el-menu-vertical-demo"
-        @open="handleOpen"
-        @close="handleClose"
-        background-color="#3b7088"
-        text-color="#fff"
-        active-text-color="#ffd04b"
-        router
-      >
-        <el-menu-item index="1">
-          <a href="/vms" style="color: white">
-          <i class="el-icon-s-home"></i>
-          视 频
-          </a>
-        </el-menu-item>
-        <el-menu-item index="2">
-          <a href="/admin/user" style="color: white">
-          <i class="el-icon-setting"></i>
-          用 户
-          </a>
-        </el-menu-item>
-        <el-menu-item index="3">
-          <a href="/mds" style="color: white">
-          <i class="el-icon-setting"></i>
-          文 档
-          </a>
-        </el-menu-item>
-      </el-menu>
+  <el-row>
+    <el-col :span="16">
+      <div class="grid-content bg-purple-dark">
+        <h2>视频管理()</h2>
+      </div>
     </el-col>
-  </div>
+    <el-col :span="6">
+      <div class="float-right actions">
+        <Search />
+        <el-col :span="2" :offset="20">
+          <User style="float: right" />
+        </el-col>
+        <div style="margin-top: 5px; font-weight: bold;display:flex; justify-content: space-between;">
+          <a href="/vms"> 首 页 </a> | <a href="/vms/scan"> 扫 描 </a> |
+          <a href="/vms/tags"> Tags </a> | <a href="/vms/api"> API </a> |
+          <a href="/vms/setting"> 设置 </a> | <a href="/vms/about"> 关 于 </a>
+        </div>
+      </div>
+    </el-col>
+  </el-row>
 </template>
 
 <script>
+import Search from "./app/Search.vue";
+
 export default {
-  data() {
-    return {};
-  },
-  methods: {
-    handleOpen(key, keyPath) {
-      console.log(key, keyPath);
-    },
-    handleClose(key, keyPath) {
-      console.log(key, keyPath);
-    },
-  },
+  components: {
+    Search,
+  }
 };
 </script>
 
-<style>
-.el-menu {
-  border-right: 0;
-}
-.el-submenu__title {
-  font-size: 15px;
-}
-.el-menu-item {
-  text-align: center;
+<style scoped>
+.actions {
+  margin-right: 30px;
+  padding-top: 5px;
+  font-size: 0.9em;
+  margin-top: 15px;
+  margin-bottom: 10px;
 }
 </style>

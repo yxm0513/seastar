@@ -1,13 +1,10 @@
 <template>
   <div id="main">
     <el-container>
-      <el-aside
-        v-if="!$route.meta.plain"
-        v-bind:style="{ width: isCollapse ? '0px' : '130px' }"
-        >
+      <el-header v-if="!$route.meta.plain">
         <NavMenu>
         </NavMenu>
-      </el-aside>
+      </el-header>
       <el-container>
         <el-main><router-view :key="$route.path"></router-view></el-main>
       </el-container>
@@ -23,14 +20,7 @@ export default {
     NavMenu,
   },
   data() {
-    return {
-      isCollapse: false,
-    };
-  },
-  mounted: function () {
-    this.$root.$on("CollapseSide", (isCollapse) => {
-      this.isCollapse = isCollapse;
-    });
+    return {};
   },
 };
 </script>
@@ -51,10 +41,6 @@ body {
   padding: 0;
   margin: 0;
   width: 100%;
-}
-.el-aside {
-  background-color: #3b7088;
-  min-height: 100vh;
 }
 .el-main {
   margin: 0;

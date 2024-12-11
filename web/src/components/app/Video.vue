@@ -1,9 +1,8 @@
 <template>
-  <Main>
-    <div>
+  <div>
       <div>
         <el-row :gutter="20">
-          <el-col :span="20">视频总数: {{ total }}</el-col>
+          <el-col :span="20" style="margin-top: 10px">视频总数: {{ total }}</el-col>
           <el-col :span="4">
             <el-button
               type="primary"
@@ -255,14 +254,11 @@
         </div>
       </el-dialog>
     </div>
-  </Main>
 </template>
 
 <script>
-import Main from "./Main.vue";
 export default {
   components: {
-    Main,
   },
   data() {
     return {

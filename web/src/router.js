@@ -1,17 +1,17 @@
 import Vue from "vue";
 import router from "vue-router";
-import Install from "../components/app/Install.vue";
-import Video from "../components/app/Video.vue";
-import Tags from "../components/app/Tags.vue";
-import Setting from "../components/app/Setting.vue";
-import Scan from "../components/app/Scan.vue";
-import About from "../components/app/About.vue";
-import API from "../components/app/API.vue";
-import Login from "../components/auth/Login.vue";
-import User from "../components/admin/User.vue";
-import MarkdownHome from "../components/markdown/Home.vue";
-import Page from "../components/markdown/Page.vue";
-import NotFound from "../components/NotFound.vue";
+import Install from "./components/admin/Install.vue";
+import Video from "./components/app/Video.vue";
+import Tags from "./components/app/Tags.vue";
+import Setting from "./components/app/Setting.vue";
+import Scan from "./components/app/Scan.vue";
+import About from "./components/app/About.vue";
+import API from "./components/app/API.vue";
+import Login from "./components/auth/Login.vue";
+import User from "./components/admin/User.vue";
+import MarkdownHome from "./components/markdown/Home.vue";
+import Page from "./components/markdown/Page.vue";
+import NotFound from "./components/NotFound.vue";
 
 Vue.use(router);
 
