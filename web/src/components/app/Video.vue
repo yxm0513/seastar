@@ -2,7 +2,6 @@
   <div>
       <div>
         <el-row :gutter="20">
-          <el-col :span="20" style="margin-top: 10px">视频总数: {{ total }}</el-col>
           <el-col :span="4">
             <el-button
               type="primary"
