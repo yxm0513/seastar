@@ -193,8 +193,6 @@ export default {
       this.addVisible = true;
     },
     submitAddUser(name) {
-      console.log(name);
-      console.log(this.$refs[name]);
       this.$refs[name].validate((valid) => {
         if (valid) {
           this.addVisible = false;

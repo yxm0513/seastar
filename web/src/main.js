@@ -62,27 +62,6 @@ Vue.use(VueMarkdownEditor);
 Vue.config.productionTip = false;
 
 
-router.beforeEach((to, from, next) => {
-  if (to.path !== '/install' && !localStorage.installed){
-      next({
-        path: "/install",
-      });
-  }
-  else if (to.meta.required) {
-    if (localStorage.token) {
-      store.commit("set_token", localStorage.token);
-      next();
-    } else {
-      next({
-        path: "/login",
-      });
-    }
-  } else {
-    next();
-  }
-});
-
-router.afterEach((to, from, next) => {});
 
 //var config = {"ip": location.hostname, "port": '${be_port}'}
 var config = {"ip": location.hostname, "port": '3700'}
@@ -125,6 +104,48 @@ axios.interceptors.response.use(
 // global variable
 Vue.prototype.$axios = axios;
 Vue.prototype.$config = config
+
+
+console.log('test1')
+
+axios
+.get("sysinfo")
+.then((res) => {
+  console.log('test')
+  if(res.data.status === "ok"){
+    const sysinfo = res.data.config;
+    console.log(sysinfo)
+    if (sysinfo && sysinfo.installed) {
+      localStorage.setItem("installed", "OK")
+    }
+  }
+})
+.catch((error) => {
+  console.error(error);
+});
+
+
+router.beforeEach((to, from, next) => {
+  if (to.path !== '/install' && !localStorage.installed){
+      next({
+        path: "/install",
+      });
+  }
+  else if (to.meta.required) {
+    if (localStorage.token) {
+      store.commit("set_token", localStorage.token);
+      next();
+    } else {
+      next({
+        path: "/login",
+      });
+    }
+  } else {
+    next();
+  }
+});
+
+router.afterEach((to, from, next) => {});
 
 var vm = new Vue({
   el: "#app",

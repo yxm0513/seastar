@@ -10,10 +10,22 @@ def installed():
     logging.info("received : %s" % request.data)
     # 检查是否已经安装
     installed = models.SiteConfig.query.filter_by(key = 'installed').first()
-    if installed:
+    if installed and installed.value == "OK":
         return jsonify({"status": "ok", 'installed': True})
     else:
         return jsonify({"status": "ok", 'installed': False})
+
+@admin_mod.route("/finish", methods=["POST"])
+def finish():
+    # 检查是否已经安装
+    installed = models.SiteConfig.query.filter_by(key = 'installed').first()
+    if installed:
+        installed.value = "OK"
+        return jsonify({"status": "ok"})
+    else:
+        models.SiteConfig(key="installed", value="OK")
+        return jsonify({"status": "ok"})
+
 
 @admin_mod.route("/init_admin", methods=["GET"])
 def init_admin():
@@ -66,7 +78,6 @@ def user():
     return require_jwt()
 
 
-
 @admin_mod.route("/user/<string:username>", methods=["POST", "DELETE"])
 @jwt_required()
 def douser(username):
@@ -89,12 +100,26 @@ def douser(username):
 
 
 # site_config, 不是隐私的数据
-@admin_mod.route("/site", methods=["GET"])
+@admin_mod.route("/sysinfo", methods=["GET", "POST"])
 def site_config():
     if request.method == "GET":
-        cfg = models.SiteConfig.all()
-        return jsonify({"status": "ok", "config": cfg})
+        cfg = models.SiteConfig.query.all()
 
+        cfg_dict = {item.key: item.value for item in cfg}
+        return jsonify({"status": "ok", "config": cfg_dict})
+    if request.method == "POST":
+        data = request.json
+        for k in data:
+            item = models.SiteConfig.query.filter_by(key= k).first()
+            if item:
+                setattr(item, k, data[k])
+                item.update()
+            else:
+                item = models.SiteConfig(k, data[k])
+                item.save()
+        cfg = models.SiteConfig.query.all()
+        cfg_dict = {item.key: item.value for item in cfg}
+        return jsonify({"status": "ok", 'data': cfg_dict})
 
 # init_db
 @admin_mod.route("/init_db", methods=["GET"])

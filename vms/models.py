@@ -29,6 +29,10 @@ class SiteConfig(db.Model, mixins):
     key = db.Column(db.String(128))
     value = db.Column(db.String(256))
 
+    def __init__(self, key, value):
+        self.key = key
+        self.value = value
+
 @dataclass
 class RTSP(db.Model, mixins):
     __searchable__ = ["file", "rtsp", "ff_conf", "tags", "path", "info", "comments"]

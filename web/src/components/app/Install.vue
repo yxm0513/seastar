@@ -8,10 +8,10 @@
         </el-steps>
       </div>
       <div class="content" style="margin-top: 30px;">
-        <div v-if="activeStep === 0" class="el-card" style="padding-top: 20px">
+        <div v-if="activeStep === 0" class="el-card" style="padding-top: 20px; padding-left: 20px">
           <el-row>
             <el-col :span="12">
-              <div v-if="!isEmpty(admin)">
+              <div v-if="!isEmpty(admin)" style="margin: 10px 10px">
                 已设置管理员：{{ admin.name }}
               </div>
               <el-form :model="adduser" :rules="rules" ref="添加用户" label-width="80px" size="mini">
@@ -48,49 +48,63 @@
             <el-button
               type="primary"
               @click="submitAddUser('添加用户')"
-              >确 定</el-button>
+              >提交</el-button>
+              <el-button v-if="!isEmpty(admin)" @click="nextStep()">下一步</el-button>
             </el-form-item>
           </el-form>
             </el-col>
           </el-row>
       </div>
-        <div v-if="activeStep === 1">
-        <el-col :span="6" :offset="6">
-          <el-form :model="adduser" :rules="rules" ref="添加用户" label-width="80px" size="mini">
-            <el-form-item
-              label="设置本机IP"
-              prop="ip_address"
-            >
-              <el-input
-                v-model="sysinfo.ip_address"
-                placeholder=""
-                autocomplete="off"
-                size="mini"
-              ></el-input>
-            </el-form-item>
-            <el-form-item
-              label="FFserver 开始端口"
-              prop="ff_port"
-            >
-              <el-input
-                v-model="sysinfo.ff_port"
-                placeholder=""
-                autocomplete="off"
-                size="mini"
-              ></el-input>
-            </el-form-item>
-            <el-form-item>
-            <el-button
-              type="primary"
-              @click="submitSysInfo()"
-              >确 定</el-button>
-            </el-form-item>
-          </el-form>
-        </el-col>
+        <div v-if="activeStep === 1" class="el-card"  style="padding-top: 20px; padding-left: 20px">
+          <el-row>
+            <el-col :span="12">
+              <el-form :model="sysinfo" :rules="rules" ref="设置ffserver" label-width="80px" size="mini">
+                <el-form-item
+                  label="本机IP"
+                  prop="ip_address"
+                >
+                  <el-input
+                    v-model="sysinfo.ip_address"
+                    placeholder="输入生成rtsp地址的IP"
+                    autocomplete="on"
+                    size="mini"
+                  ></el-input>
+                </el-form-item>
+                <el-form-item
+                  label="开始端口"
+                  prop="ff_port"
+                >
+                  <el-input
+                    v-model="sysinfo.ff_port"
+                    placeholder="9100"
+                    autocomplete="on"
+                    size="mini"
+                  ></el-input>
+                </el-form-item>
+                <el-form-item>
+                  <el-button @click="prevStep">上一步</el-button>
+                  <el-button
+                    type="primary"
+                    @click="submitSysInfo('设置ffserver')"
+                    >提交</el-button>
+                </el-form-item>
+              </el-form>
+            </el-col>
+          </el-row>
       </div>
-        <div v-if="activeStep === 2">
-        <el-button @click="finish">完成</el-button>
-      </div>
+        <div v-if="activeStep === 2" class="el-card"  style="padding-top: 20px; padding-left: 20px">
+          <el-row >
+            <el-col :span="12">
+            <el-form size="mini">
+              <h4>设置<span style="color: green">完成</span>！</h4>
+              <el-form-item>
+                <el-button @click="prevStep()">上一步</el-button>
+                <el-button type="primary" @click="finish()">完成</el-button>
+              </el-form-item>
+            </el-form>
+            </el-col>
+            </el-row>
+        </div>
       </div>
     </div>
 </template>
@@ -104,13 +118,13 @@ export default {
       activeStep: 0,
       showPassword: false,
       adduser: {
-        username: "",
+        username: "admin",
         password: "",
         install: true
       },
       sysinfo: {
-        ip_address: "",
-        ff_port: ""
+        ip_address: "192.168.1.1",
+        ff_port: 9100
       },
       rules: {
         username: [
@@ -132,6 +146,19 @@ export default {
             message: "密码需要大于 4 字符",
             trigger: "blur",
           },
+        ],
+        ip_address: [
+          {
+            required: true,
+            message: "需要用户名",
+            trigger: "blur",
+          },
+          { pattern: /\d{1,3}(\.\d{1,3}){3}$/, message: '请输入有效的IP地址', trigger: 'blur' }
+        ],
+        ff_port: [
+          { required: true, message: "端口是必须项", trigger: "blur" },
+          { type: 'number', message: '端口必须是数字', trigger: 'blur' },
+          // { min: 1, max: 65535, message: '端口范围在1到65535之间', trigger: 'blur' }
         ],
       },
     };
@@ -169,13 +196,49 @@ export default {
           console.error(error);
         });
     },
-    next() {
-      if (this.activeStep < 2) {
+    getSysConfig() {
+      this.$axios
+        .get("sysinfo")
+        .then((res) => {
+          console.log(res)
+          if(res.data.status === "ok"){
+            this.sysinfo = res.data.config;
+              if (this.sysinfo && this.sysinfo.ff_port) {
+                this.sysinfo.ff_port = Number(this.sysinfo.ff_port);
+              }
+          }
+          this.loading = false;
+        })
+        .catch((error) => {
+          console.error(error);
+        });
+    },
+    finishInit(){
+      this.$axios
+        .post("finish")
+        .then((res) => {
+          if(res.data.status === "ok"){
+            localStorage.setItem("installed", true);
+            this.$router.push('/');
+          }
+        })
+        .catch((error) => {
+          console.error(error);
+        });
+    },
+    nextStep() {
+      if (this.activeStep < 3) {
         this.activeStep++;
       }
     },
+    prevStep() {
+      if (this.activeStep > 0) {
+        this.activeStep--;
+      }
+    },
     finish() {
-      this.$message('初始化完成');
+      this.finishInit();
+      this.$message.success('初始化完成');
     },
     getInitAdmin() {
       this.$axios
@@ -195,7 +258,7 @@ export default {
             .post("user", this.adduser)
             .then((res) => {
               this.$Message.success(` ${name} 成功.`);
-              this.$forceUpdate();
+              this.nextStep();
             })
             .catch((error) => {
               console.error(error);
@@ -215,11 +278,13 @@ export default {
       this.$refs[name].validate((valid) => {
         if (valid) {
           this.$axios
-            .post("user", this.adduser)
+            .post("sysinfo", this.sysinfo)
             .then((res) => {
               this.$Message.success(` ${name} 成功.`);
+              this.nextStep();
             })
             .catch((error) => {
+              this.$Message.fail(` ${name} 失败.`);
               console.error(error);
             });
         }
@@ -231,6 +296,7 @@ export default {
       this.$router.push('/');
     }else{
       this.getAdmin();
+      this.getSysConfig();
     }
   },
 };
