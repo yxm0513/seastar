@@ -11,10 +11,10 @@
         <el-col :span="2" :offset="20">
           <User style="float: right" />
         </el-col>
-        <div style="margin-top: 5px; font-weight: bold;display:flex; justify-content: space-between;">
-          <a href="/vms"> 首 页 </a> | <a href="/vms/scan"> 扫 描 </a> |
-          <a href="/vms/tags"> Tags </a> | <a href="/vms/api"> API </a> |
-          <a href="/vms/setting"> 设置 </a> | <a href="/vms/about"> 关 于 </a>
+        <div class="menu">
+          <a href="/vms" class="menu-item"> 首 页 </a>  <a href="/vms/scan"> 扫 描 </a>
+          <a href="/vms/tags"> Tags </a>  <a href="/vms/api"> API </a>
+          <a href="/vms/setting"> 设 置 </a>  <a href="/vms/about"> 关 于 </a>
         </div>
       </div>
     </el-col>
@@ -39,4 +39,21 @@ export default {
   margin-top: 15px;
   margin-bottom: 10px;
 }
+.menu {
+  margin-top: 15px;
+  font-weight: bold;
+  display:flex;
+  justify-content: space-between;
+  gap: 15px;
+}
+.menu-item {
+  color: #409eff;
+  background-color: #dddddd;
+}
+
+.menu-item:hover {
+  border: 1px solid transparent;
+  color: red;
+}
+
 </style>
