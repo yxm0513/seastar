@@ -1,13 +1,17 @@
 import Vue from "vue";
-import ElementUI, { Message } from "element-ui";
 
+import ElementUI, { Message } from "element-ui";
 import JwPagination from "jw-vue-pagination";
 import "element-ui/lib/theme-chalk/index.css";
-import "./assets/fontawesome-free-5.15.4-web/css/all.css";
-import "./assets/main.css";
-import App from "./App.vue";
-import router from "./router";
-import store from "./store";
+import "@/assets/fontawesome-free-5.15.4-web/css/all.css";
+import DonMessage from "utils"
+import i18n from '@/lang';
+
+import "@/assets/element.scss";
+import "@/assets/main.css";
+import App from "@/App.vue";
+import router from "@/router";
+import store from "@/store";
 import Plugin from "v-fit-columns";
 import axios from "axios";
 
@@ -23,34 +27,6 @@ import hljs from "highlight.js";
 VueMarkdownEditor.use(githubTheme, {
   Hljs: hljs,
 });
-
-const showMessage = Symbol("showMessage");
-class DonMessage {
-  success(options, single = true) {
-    this[showMessage]("success", options, single);
-  }
-  warning(options, single = true) {
-    this[showMessage]("warning", options, single);
-  }
-  info(options, single = true) {
-    this[showMessage]("info", options, single);
-  }
-  error(options, single = true) {
-    this[showMessage]("error", options, single);
-  }
-
-  [showMessage](type, options, single) {
-    if (single) {
-      //Determine whether message already exists
-      if (document.getElementsByClassName("el-message").length === 0) {
-        Message[type](options);
-      }
-    } else {
-      Message[type](options);
-    }
-  }
-}
-
 Vue.prototype.$Message = new DonMessage();
 
 // use plugin
@@ -104,9 +80,6 @@ axios.interceptors.response.use(
 Vue.prototype.$axios = axios;
 Vue.prototype.$config = config
 
-
-console.log('test1')
-
 axios
 .get("sysinfo")
 .then((res) => {
@@ -150,6 +123,7 @@ var vm = new Vue({
   el: "#app",
   router,
   store,
+  i18n,
   render: (h) => h(App),
 });
 

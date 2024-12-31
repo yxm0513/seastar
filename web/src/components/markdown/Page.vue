@@ -18,6 +18,8 @@
 </template>
 
 <script>
+import i18n from '../../lang/index'
+
 import Markdown from "./Markdown.vue";
 export default {
   components: {
@@ -28,7 +30,7 @@ export default {
       text: "",
       loading: false,
       mode: "preview",
-      action: "编辑",
+      action: i18n.t('编辑'),
     };
   },
   methods: {
@@ -60,17 +62,17 @@ export default {
           })
           .catch((error) => {
             console.error(error);
-            this.$Message.error("保存失败");
+            this.$Message.error(i18n.t('保存失败'));
           });
       }
     },
     changeMode() {
       if (this.mode === "editable") {
         this.mode = "preview";
-        this.action = "编辑";
+        this.action = i18n.t('编辑');
       } else {
         this.mode = "editable";
-        this.action = "预览";
+        this.action = i18n.t('预览');
       }
     },
   },

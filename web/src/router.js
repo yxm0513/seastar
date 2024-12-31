@@ -1,3 +1,4 @@
+import i18n from './lang/index'
 import Vue from "vue";
 import router from "vue-router";
 import Install from "./components/admin/Install.vue";

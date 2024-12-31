@@ -46,7 +46,11 @@ module.exports = {
       },
       {
         test: /\.scss$/,
-        use: ["sass-loader"],
+        use: [
+        'style-loader',
+        'css-loader',
+        'sass-loader'
+        ],
       },
       {
         test: /\.(png|jpg|gif|svg)$/,
@@ -68,6 +72,9 @@ module.exports = {
   resolve: {
     alias: {
       vue$: "vue/dist/vue.esm.js",
+      '@': path.resolve(__dirname, 'src'),
+      'components': path.resolve(__dirname, 'src/components'),
+      'utils': path.resolve(__dirname, 'src/utils'),
     },
   },
   devServer: {

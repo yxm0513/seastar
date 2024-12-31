@@ -1,7 +1,8 @@
 <template>
   <div class="login">
-    <el-card>
-      <h2>登录</h2>
+    <el-card class="login-card">
+      <LanguageSelector class="language-select"></LanguageSelector>
+      <h2>{{$t('登录')}}</h2>
       <el-form
         class="login-form"
         :model="model"
@@ -12,14 +13,14 @@
         <el-form-item prop="username">
           <el-input
             v-model="model.username"
-            placeholder="用户名"
+            :placeholder="$t('用户名')"
             prefix-icon="fas fa-user"
           ></el-input>
         </el-form-item>
         <el-form-item prop="password">
           <el-input
             v-model="model.password"
-            placeholder="密码"
+            :placeholder="$t('密码')"
             type="password"
             prefix-icon="fas fa-lock"
           ></el-input>
@@ -31,7 +32,7 @@
             type="primary"
             native-type="submit"
             block
-            >登录</el-button
+            >{{$t('登录')}}</el-button
           >
         </el-form-item>
       </el-form>
@@ -40,8 +41,15 @@
 </template>
 
 <script>
+import i18n from '../../lang/index'
+
+import LanguageSelector from "../LangSelect.vue";
+
 export default {
   name: "login",
+  components: {
+    LanguageSelector,
+  },
   data() {
     return {
       model: {
@@ -53,20 +61,20 @@ export default {
         username: [
           {
             required: true,
-            message: "需要用户名",
+            message: i18n.t('需要用户名'),
             trigger: "blur",
           },
           {
             min: 4,
-            message: "用户名需要大于 4 字符",
+            message: i18n.t('用户名需要大于 4 字符'),
             trigger: "blur",
           },
         ],
         password: [
-          { required: true, message: "密码是必须项", trigger: "blur" },
+          { required: true, message: i18n.t('密码是必须项'), trigger: "blur" },
           {
             min: 4,
-            message: "密码需要大于 4 字符",
+            message: i18n.t('密码需要大于 4 字符'),
             trigger: "blur",
           },
         ],
@@ -88,19 +96,19 @@ export default {
               let token = response.data.data.token;
               let user = data.username;
               if (token) {
-                this.$Message.success("登录成功");
+                this.$Message.success(i18n.t('登录成功'));
                 this.$store.commit("set_token", { token, user });
                 this.$router.push("/");
               } else {
-                this.$Message.error("登录失败");
+                this.$Message.error(i18n.t('登录失败'));
                 this.$router.push("/login");
               }
             })
             .catch((error) => {
-              this.$Message.error("登录失败");
+              this.$Message.error(i18n.t('登录失败'));
             });
         } else {
-          this.$Message.error("表单验证失败!");
+          this.$Message.error(i18n.t('表单验证失败!'));
         }
       });
     },
@@ -129,8 +137,8 @@ export default {
 }
 </style>
 <style lang="scss">
-$teal: rgb(0, 124, 137);
-.el-button--primary {
+$teal: #67b168;
+.login .el-button--primary {
   background: $teal;
   border-color: $teal;
 
@@ -162,13 +170,13 @@ $teal: rgb(0, 124, 137);
   padding-top: 0;
   padding-bottom: 30px;
 }
-h2 {
+.login h2 {
   font-family: "Open Sans";
   letter-spacing: 1px;
   font-family: Roboto, sans-serif;
   padding-bottom: 20px;
 }
-a {
+.login a {
   color: $teal;
   text-decoration: none;
   &:hover,
@@ -181,5 +189,13 @@ a {
   width: 340px;
   display: flex;
   justify-content: center;
+  position: relative;
 }
+
+.login .language-select {
+  position: absolute;
+  right: 30px;
+  top: 1px;
+}
+
 </style>

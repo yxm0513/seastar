@@ -4,16 +4,14 @@
       <div>
         <el-row :gutter="20">
           <el-col :span="2" :offset="22">
-            <el-button type="primary" size="mini" @click="addUser">
-              新增
-            </el-button>
+            <el-button type="primary" size="mini" @click="addUser">{{$t('新增')}}</el-button>
           </el-col>
         </el-row>
       </div>
       <el-table :data="users" ref="table" v-loading="loading" stripe>
         <el-table-column prop="id" label="ID" sortable> </el-table-column>
-        <el-table-column prop="name" label="用户名" sortable> </el-table-column>
-        <el-table-column prop="premission" label="权限"> </el-table-column>
+        <el-table-column prop="name" :label="$t('用户名')" sortable> </el-table-column>
+        <el-table-column prop="premission" :label="$t('权限')"> </el-table-column>
         <el-table-column label="Actions" width="100px">
           <template slot-scope="props">
             <span
@@ -31,12 +29,12 @@
         </el-table-column>
       </el-table>
       <el-dialog
-        title="更新密码"
+        :title="$t('更新密码')"
         :close-on-click-modal="false"
         :visible.sync="editVisible"
       >
         <el-form :model="changepwd">
-          <el-form-item label="密码" :label-width="formLabelWidth">
+          <el-form-item :label="$t('密码')" :label-width="formLabelWidth">
             <el-input
               v-model="changepwd.password"
               placeholder=""
@@ -46,23 +44,23 @@
           </el-form-item>
         </el-form>
         <div slot="footer" class="dialog-footer">
-          <el-button @click="editVisible = false" size="mini">取 消</el-button>
+          <el-button @click="editVisible = false" size="mini">{{$t('取 消')}}</el-button>
           <el-button
             type="primary"
             @click="changePasswordSubmit"
             size="mini"
-            >确 定</el-button
+            >{{$t('确 定')}}</el-button
           >
         </div>
       </el-dialog>
       <el-dialog
-        title="新增用户"
+        :title="$t('新增用户')"
         :close-on-click-modal="false"
         :visible.sync="addVisible"
       >
-        <el-form :model="adduser" :rules="rules" ref="添加用户">
+        <el-form :model="adduser" :rules="rules" :ref="$t('添加用户')">
           <el-form-item
-            label="用户名"
+            :label="$t('用户名')"
             :label-width="formLabelWidth"
             prop="username"
           >
@@ -74,7 +72,7 @@
             ></el-input>
           </el-form-item>
           <el-form-item
-            label="密码"
+            :label="$t('密码')"
             :label-width="formLabelWidth"
             prop="password"
           >
@@ -87,12 +85,12 @@
           </el-form-item>
         </el-form>
         <div slot="footer" class="dialog-footer">
-          <el-button @click="addVisible = false" size="mini">取 消</el-button>
+          <el-button @click="addVisible = false" size="mini">{{$t('取 消')}}</el-button>
           <el-button
             type="primary"
-            @click="submitAddUser('添加用户')"
+            @click="submitAddUser($t('添加用户'))"
             size="mini"
-            >确 定</el-button
+            >{{$t('确 定')}}</el-button
           >
         </div>
       </el-dialog>
@@ -101,6 +99,8 @@
 </template>
 
 <script>
+import i18n from '../../lang/index'
+
 import Admin from "./Admin.vue";
 export default {
   components: {
@@ -122,26 +122,26 @@ export default {
       formLabelWidth: "80px",
       loading: true,
       last_action: "",
-      options: ["全部", "已删除"],
+      options: [i18n.t('全部'), i18n.t('已删除')],
       value: [],
       rules: {
         username: [
           {
             required: true,
-            message: "需要用户名",
+            message: i18n.t('需要用户名'),
             trigger: "blur",
           },
           {
             min: 4,
-            message: "用户名需要大于 4 字符",
+            message: i18n.t('用户名需要大于 4 字符'),
             trigger: "blur",
           },
         ],
         password: [
-          { required: true, message: "密码是必须项", trigger: "blur" },
+          { required: true, message: i18n.t('密码是必须项'), trigger: "blur" },
           {
             min: 4,
-            message: "密码需要大于 4 字符",
+            message: i18n.t('密码需要大于 4 字符'),
             trigger: "blur",
           },
         ],
@@ -164,7 +164,7 @@ export default {
       this.$axios
         .delete("user/" + name)
         .then((res) => {
-          this.$Message.success("删除用户成功");
+          this.$Message.success(i18n.t('删除用户成功'));
           const index = this.users.findIndex((user) => user.name === name);
           if (~index) this.users.splice(index, 1);
         })
@@ -183,7 +183,7 @@ export default {
           password: this.changepwd.password,
         })
         .then((res) => {
-          this.$Message.success("修改密码成功");
+          this.$Message.success(i18n.t('修改密码成功'));
         })
         .catch((error) => {
           console.error(error);
@@ -199,7 +199,7 @@ export default {
           this.$axios
             .post("user", this.adduser)
             .then((res) => {
-              this.$Message.success(` ${name} 成功.`);
+              this.$Message.success(i18n.t('{0} 成功.', [name]));
               this.getUsers();
             })
             .catch((error) => {

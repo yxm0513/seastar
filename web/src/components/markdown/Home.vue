@@ -8,7 +8,7 @@
               <el-form-item prop="name">
                 <input placeholder="" v-model="model.name" />
                 <el-button type="primary" @click="addMarkdown('form')"
-                  >新增</el-button
+                  >{{$t('新增')}}</el-button
                 >
               </el-form-item>
             </el-form>
@@ -51,6 +51,8 @@
 </template>
 
 <script>
+import i18n from '../../lang/index'
+
 const customLabels = {
   first: "<<",
   last: ">>",
@@ -75,12 +77,12 @@ export default {
         name: [
           {
             required: true,
-            message: "需要markdown名称",
+            message: i18n.t('需要markdown名称'),
             trigger: "blur",
           },
           {
             min: 2,
-            message: "名称需要大于 2 字符",
+            message: i18n.t('名称需要大于 2 字符'),
             trigger: "blur",
           },
         ],
@@ -116,7 +118,7 @@ export default {
         if (valid) {
           this.$router.push("/md/" + this.model.name);
         } else {
-          this.$Message.error("校验失败");
+          this.$Message.error(i18n.t('校验失败'));
         }
       });
     },

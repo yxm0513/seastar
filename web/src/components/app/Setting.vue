@@ -5,6 +5,8 @@
 </template>
 
 <script>
+import i18n from '../../lang/index'
+
 export default {
   name: "Setting",
   components: {

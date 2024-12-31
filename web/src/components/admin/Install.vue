@@ -2,21 +2,19 @@
     <div>
       <div>
         <el-steps :active="activeStep" finish-status="success"  align-center>
-          <el-step title="管理员" ></el-step>
+          <el-step :title="$t('管理员')" ></el-step>
           <el-step title="FFserver" ></el-step>
-          <el-step title="完成"></el-step>
+          <el-step :title="$t('完成')"></el-step>
         </el-steps>
       </div>
       <div class="content" style="margin-top: 30px;">
         <div v-if="activeStep === 0" class="el-card" style="padding-top: 20px; padding-left: 20px">
           <el-row>
             <el-col :span="12">
-              <div v-if="!isEmpty(admin)" style="margin: 10px 10px">
-                已设置管理员：{{ admin.name }}
-              </div>
-              <el-form :model="adduser" :rules="rules" ref="添加用户" label-width="80px" size="mini">
+              <div v-if="!isEmpty(admin)" style="margin: 10px 10px">{{$t('已设置管理员：{0}', [ admin.name ])}}</div>
+              <el-form :model="adduser" :rules="rules" :ref="$t('添加用户')" label-width="80px" size="mini">
             <el-form-item
-              label="名称"
+              :label="$t('名称')"
               prop="username"
             >
               <el-input
@@ -27,7 +25,7 @@
               ></el-input>
             </el-form-item>
             <el-form-item
-              label="密码"
+              :label="$t('密码')"
               prop="password"
               class="password-input-container"
             >
@@ -47,9 +45,9 @@
             <el-form-item>
             <el-button
               type="primary"
-              @click="submitAddUser('添加用户')"
-              >提交</el-button>
-              <el-button v-if="!isEmpty(admin)" @click="nextStep()">下一步</el-button>
+              @click="submitAddUser($t('添加用户'))"
+              >{{$t('提交')}}</el-button>
+              <el-button v-if="!isEmpty(admin)" @click="nextStep()">{{$t('下一步')}}</el-button>
             </el-form-item>
           </el-form>
             </el-col>
@@ -58,20 +56,20 @@
         <div v-if="activeStep === 1" class="el-card"  style="padding-top: 20px; padding-left: 20px">
           <el-row>
             <el-col :span="12">
-              <el-form :model="sysinfo" :rules="rules" ref="设置ffserver" label-width="80px" size="mini">
+              <el-form :model="sysinfo" :rules="rules" :ref="$t('设置ffserver')" label-width="80px" size="mini">
                 <el-form-item
-                  label="本机IP"
+                  :label="$t('本机IP')"
                   prop="ip_address"
                 >
                   <el-input
                     v-model="sysinfo.ip_address"
-                    placeholder="输入生成rtsp地址的IP"
+                    :placeholder="$t('输入生成rtsp地址的IP')"
                     autocomplete="on"
                     size="mini"
                   ></el-input>
                 </el-form-item>
                 <el-form-item
-                  label="开始端口"
+                  :label="$t('开始端口')"
                   prop="ff_port"
                 >
                   <el-input
@@ -82,11 +80,11 @@
                   ></el-input>
                 </el-form-item>
                 <el-form-item>
-                  <el-button @click="prevStep">上一步</el-button>
+                  <el-button @click="prevStep">{{$t('上一步')}}</el-button>
                   <el-button
                     type="primary"
-                    @click="submitSysInfo('设置ffserver')"
-                    >提交</el-button>
+                    @click="submitSysInfo($t('设置ffserver'))"
+                    >{{$t('提交')}}</el-button>
                 </el-form-item>
               </el-form>
             </el-col>
@@ -96,10 +94,10 @@
           <el-row >
             <el-col :span="12">
             <el-form size="mini">
-              <h4>设置<span style="color: green">完成</span>！</h4>
+              <h4>{{$t('设置')}}<span style="color: green">{{$t('完成')}}</span>！</h4>
               <el-form-item>
-                <el-button @click="prevStep()">上一步</el-button>
-                <el-button type="primary" @click="finish()">完成</el-button>
+                <el-button @click="prevStep()">{{$t('上一步')}}</el-button>
+                <el-button type="primary" @click="finish()">{{$t('完成')}}</el-button>
               </el-form-item>
             </el-form>
             </el-col>
@@ -110,6 +108,8 @@
 </template>
 
 <script>
+import i18n from '../../lang/index'
+
 export default {
   data() {
     return {
@@ -130,34 +130,34 @@ export default {
         username: [
           {
             required: true,
-            message: "需要用户名",
+            message: i18n.t('需要用户名'),
             trigger: "blur",
           },
           {
             min: 4,
-            message: "用户名需要大于 4 字符",
+            message: i18n.t('用户名需要大于 4 字符'),
             trigger: "blur",
           },
         ],
         password: [
-          { required: true, message: "密码是必须项", trigger: "blur" },
+          { required: true, message: i18n.t('密码是必须项'), trigger: "blur" },
           {
             min: 4,
-            message: "密码需要大于 4 字符",
+            message: i18n.t('密码需要大于 4 字符'),
             trigger: "blur",
           },
         ],
         ip_address: [
           {
             required: true,
-            message: "需要用户名",
+            message: i18n.t('需要用户名'),
             trigger: "blur",
           },
-          { pattern: /\d{1,3}(\.\d{1,3}){3}$/, message: '请输入有效的IP地址', trigger: 'blur' }
+          { pattern: /\d{1,3}(\.\d{1,3}){3}$/, message: i18n.t('请输入有效的IP地址'), trigger: 'blur' }
         ],
         ff_port: [
-          { required: true, message: "端口是必须项", trigger: "blur" },
-          { type: 'number', message: '端口必须是数字', trigger: 'blur' },
+          { required: true, message: i18n.t('端口是必须项'), trigger: "blur" },
+          { type: 'number', message: i18n.t('端口必须是数字'), trigger: 'blur' },
           // { min: 1, max: 65535, message: '端口范围在1到65535之间', trigger: 'blur' }
         ],
       },
@@ -238,7 +238,7 @@ export default {
     },
     finish() {
       this.finishInit();
-      this.$message.success('初始化完成');
+      this.$message.success(i18n.t('初始化完成'));
     },
     getInitAdmin() {
       this.$axios
@@ -257,7 +257,7 @@ export default {
           this.$axios
             .post("user", this.adduser)
             .then((res) => {
-              this.$Message.success(` ${name} 成功.`);
+              this.$Message.success(i18n.t('{0} 成功.', [name]));
               this.nextStep();
             })
             .catch((error) => {
@@ -280,11 +280,11 @@ export default {
           this.$axios
             .post("sysinfo", this.sysinfo)
             .then((res) => {
-              this.$Message.success(` ${name} 成功.`);
+              this.$Message.success(i18n.t('{0} 成功.', [name]));
               this.nextStep();
             })
             .catch((error) => {
-              this.$Message.fail(` ${name} 失败.`);
+              this.$Message.fail(i18n.t('{0} 失败.', [name]));
               console.error(error);
             });
         }

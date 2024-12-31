@@ -1,4 +1,4 @@
-## SeaStart: RTSP管理
+## SeaStar: RTSP管理
 
 ### 想解决的问题？
 

@@ -2,7 +2,7 @@
   <el-row>
     <el-col :span="16">
       <div class="grid-content bg-purple-dark">
-        <h2>系统管理</h2>
+        <h2>{{$t('系统管理')}}</h2>
       </div>
     </el-col>
     <el-col :span="6">
@@ -12,6 +12,8 @@
 </template>
 
 <script>
+import i18n from '../../lang/index'
+
 export default {
   components: {},
   data() {

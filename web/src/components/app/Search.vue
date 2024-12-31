@@ -1,11 +1,16 @@
 <template>
-  <form class="search_form" style="display:flex; justify-content: space-center; ">
-    <input placeholder="" v-model="search_value" @keydown.enter.prevent="submitSearch" />
-    <el-button type="danger" @click="submitSearch">搜索</el-button>
+  <form>
+    <div class="search">
+      <input :placeholder="$t('搜索')" v-model="search_value" @keydown.enter.prevent="submitSearch" />
+      <span @click="submitSearch"><i class="fas fa-search"></i></span>
+    </div>
   </form>
 </template>
 
 <script>
+import i18n from '../../lang/index'
+
+//https://freefrontend.com/css-search-boxes/
 export default {
   components: {},
   data() {
@@ -53,43 +58,41 @@ export default {
 </script>
 
 <style scoped>
-.search_form {
-  max-width: 290px;
+.search {
+  max-width: 230px;
   display: flex;
+  justify-content: space-between;
+  position: relative;
 }
 
-.search_form > div {
-  flex: 1;
-}
-
-.search_form > input {
+.search input {
   width: 100%;
   height: 15px;
-  border-radius: 0;
-  border: 1px solid #ddd;
-  padding: 4px;
+  border-radius: 50px;
+  border: none;
+  padding: 5px 10px;
   margin: 4px 0;
 }
 
-.search_form > button {
-  border-radius: 0;
-  border: 1px solid #ddd;
-  padding: 5px 5px;
-  margin: 4px 0;
+.search input:focus {
+  border-color: #9d9d9d;
+  outline: none;
+  box-shadow: 0 0 5px #4a90e2;
+  background-color: #b0b0b0;
+  color: white;
+}
+
+.search span {
+  position: absolute;
+  right: 10px;
+  margin-top: 5px;
+  padding: 5px 0px;
   line-height: 1;
   cursor: pointer;
   font-family: inherit;
-  font-size: 8px;
   font-weight: normal;
   text-align: center;
   letter-spacing: 0.5px;
-}
-
-.search_form pre {
-  position: fixed;
-  top: 0;
-  left: 0;
-  height: 100%;
-  overflow: auto;
+  font-size: 0.8rem;
 }
 </style>

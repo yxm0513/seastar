@@ -1,27 +1,5 @@
 <template>
-  <div>
-      <div>
-        <el-row :gutter="20">
-          <el-col :span="4">
-            <el-button
-              type="primary"
-              size="mini"
-              @click="batchUpdate"
-              :disabled="selected.length == 0"
-            >
-              批量更新
-            </el-button>
-            <el-button
-              type="danger"
-              size="mini"
-              @click="batchDelete"
-              :disabled="selected.length == 0"
-            >
-              批量删除
-            </el-button>
-          </el-col>
-        </el-row>
-      </div>
+  <div class="table-container">
       <el-table
         :data="videos"
         ref="table"
@@ -79,7 +57,7 @@
                 {{ props.row.comments }}
               </el-descriptions-item>
               <el-descriptions-item>
-                <template slot="label"> 同一文件的RTSP </template>
+                <template slot="label">{{$t('同一文件的RTSP')}}</template>
                 {{ md5_rtsp }}
               </el-descriptions-item>
               <el-descriptions-item>
@@ -89,13 +67,13 @@
                     <pre>{{ detail }} </pre>
                   </span>
                 </el-drawer>
-                <template slot="label"> 详情： </template>
+                <template slot="label">{{$t('详情：')}}</template>
                 <el-link
                   type="info"
                   icon="el-icon-info"
                   @click="get_detail(props.row.id)"
                   style="font-size: 0.7rem"
-                  >查看</el-link
+                  >{{$t('查看')}}</el-link
                 >
               </el-descriptions-item>
             </el-descriptions>
@@ -124,6 +102,19 @@
           </template>
         </el-table-column>
       </el-table>
+      <el-dropdown
+      class="dropdown"
+      >
+      <button class="dropbtn">☰</button>
+      <el-dropdown-menu slot="dropdown" class="dropdown-menu">
+        <el-dropdown-item>
+          <span @click="batchUpdate" :disabled="selected.length == 0">{{$t('批量更新')}}</span>
+        </el-dropdown-item>
+        <el-dropdown-item>
+          <span @click="batchDelete" :disabled="selected.length == 0">{{$t('批量删除')}}</span>
+        </el-dropdown-item>
+      </el-dropdown-menu>
+    </el-dropdown>
       <div
         style="
           display: flex;
@@ -142,12 +133,12 @@
         </el-pagination>
       </div>
       <el-dialog
-        title="更新"
+        :title="$t('更新')"
         :close-on-click-modal="false"
         :visible.sync="editVisible"
       >
         <el-form :model="form">
-          <el-form-item label="文件名" :label-width="formLabelWidth">
+          <el-form-item :label="$t('文件名')" :label-width="formLabelWidth">
             <el-input
               v-model="form.file"
               placeholder=""
@@ -163,7 +154,7 @@
               size="mini"
             ></el-input>
           </el-form-item>
-          <el-form-item label="备注" :label-width="formLabelWidth">
+          <el-form-item :label="$t('备注')" :label-width="formLabelWidth">
             <el-input
               v-model="form.comments"
               autocomplete="off"
@@ -172,19 +163,19 @@
           </el-form-item>
         </el-form>
         <div slot="footer" class="dialog-footer">
-          <el-button @click="editVisible = false" size="mini">取 消</el-button>
+          <el-button @click="editVisible = false" size="mini">{{$t('取 消')}}</el-button>
           <el-button type="primary" @click="submitVideo(form.id)" size="mini"
-            >确 定</el-button
+            >{{$t('确 定')}}</el-button
           >
         </div>
       </el-dialog>
       <el-dialog
-        title="批量更新"
+        :title="$t('批量更新')"
         :close-on-click-modal="false"
         :visible.sync="batchUpdateVisible"
       >
         <el-form :model="form">
-          <el-form-item label="文件名" :label-width="formLabelWidth">
+          <el-form-item :label="$t('文件名')" :label-width="formLabelWidth">
             <ul>
               <li
                 v-for="file in form.files"
@@ -207,7 +198,7 @@
               size="mini"
             ></el-input>
           </el-form-item>
-          <el-form-item label="备注" :label-width="formLabelWidth">
+          <el-form-item :label="$t('备注')" :label-width="formLabelWidth">
             <el-input
               v-model="form.comments"
               autocomplete="off"
@@ -217,16 +208,16 @@
         </el-form>
         <div slot="footer" class="dialog-footer">
           <el-button @click="batchUpdateVisible = false" size="mini"
-            >取 消</el-button
+            >{{$t('取 消')}}</el-button
           >
           <el-button type="primary" @click="batchUpdateSubmit" size="mini"
-            >确 定</el-button
+            >{{$t('确 定')}}</el-button
           >
         </div>
       </el-dialog>
-      <el-dialog title="批量删除" :visible.sync="batchDeleteVisible">
+      <el-dialog :title="$t('批量删除')" :visible.sync="batchDeleteVisible">
         <el-form :model="form">
-          <el-form-item label="文件名" :label-width="formLabelWidth">
+          <el-form-item :label="$t('文件名')" :label-width="formLabelWidth">
             <ul>
               <li
                 v-for="file in form.files"
@@ -245,10 +236,10 @@
         </el-form>
         <div slot="footer" class="dialog-footer">
           <el-button @click="batchDeleteVisible = false" size="mini"
-            >取 消</el-button
+            >{{$t('取 消')}}</el-button
           >
           <el-button type="primary" @click="batchDeleteSubmit" size="mini"
-            >确 定</el-button
+            >{{$t('确 定')}}</el-button
           >
         </div>
       </el-dialog>
@@ -256,6 +247,8 @@
 </template>
 
 <script>
+import i18n from '../../lang/index'
+
 export default {
   components: {
   },
@@ -355,7 +348,7 @@ export default {
           } else {
             this.getVideos(this.page);
           }
-          this.$Message.success(`批量更新成功`);
+          this.$Message.success(i18n.t('批量更新成功'));
         })
         .catch((error) => {
           console.log(error);
@@ -382,7 +375,7 @@ export default {
           } else {
             this.getVideos(this.page);
           }
-          this.$Message.success(`批量删除成功`);
+          this.$Message.success(i18n.t('批量删除成功'));
         })
         .catch((error) => {
           console.log(error);
@@ -422,18 +415,18 @@ export default {
     },
     deleteVideo(id, name) {
       this.$confirm(
-        "此操作将删除数据库记录，并移动文件到deleted, 是否继续?",
-        "提示",
+        i18n.t('此操作将删除数据库记录，并移动文件到deleted, 是否继续?'),
+        i18n.t('提示'),
         {
-          confirmButtonText: "确定",
-          cancelButtonText: "取消",
+          confirmButtonText: i18n.t('确定'),
+          cancelButtonText: i18n.t('取消'),
           type: "warning",
         }
       ).then(() => {
         this.$axios
           .delete("rtsp/" + id)
           .then((res) => {
-            this.$Message.success(`删除 ${name} 成功.`);
+            this.$Message.success(i18n.t('删除 {0} 成功.', [name]));
             const index = this.videos.findIndex((video) => video.id === id);
             if (~index) this.videos.splice(index, 1);
           })
@@ -451,7 +444,7 @@ export default {
       this.$axios
         .put("rtsp/" + id, this.form)
         .then((res) => {
-          this.$Message.success(`更新 ${name} 成功.`);
+          this.$Message.success(i18n.t('更新 {0} 成功.', [name]));
         })
         .catch((error) => {
           console.log(error);
@@ -473,10 +466,10 @@ export default {
         });
     },
     handleSelect(event, element) {
-      if (element === "全部") {
+      if (element === i18n.t('全部')) {
         this.getVideos();
       }
-      if (element === "已删除") {
+      if (element === i18n.t('已删除')) {
         this.getDeletedVideos();
       }
     },
@@ -494,5 +487,51 @@ export default {
 };
 </script>
 
-<style>
+<style scoped>
+.table-container {
+  position: relative;
+  width: 100%;
+  overflow-x: auto;
+}
+
+.dropdown {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1000;
+}
+
+.dropbtn {
+  background-color: #4CAF50;
+  color: white;
+  padding: 3px;
+  font-size: 16px;
+  border: none;
+  cursor: pointer;
+}
+
+.dropdown-content {
+  display: none;
+  position: absolute;
+  background-color: #f9f9f9;
+  min-width: 160px;
+  box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+  right: 0;
+  z-index: 1;
+}
+
+.dropdown-content a {
+  color: black;
+  padding: 12px 16px;
+  text-decoration: none;
+  display: block;
+}
+
+.dropdown-content a:hover {
+  background-color: #f1f1f1
+}
+
+.dropdown:hover .dropdown-content {
+  display: block;
+}
 </style>

@@ -59,6 +59,8 @@
 </template>
 
 <script>
+import i18n from '../../lang/index'
+
 export default {
   components: {
   },

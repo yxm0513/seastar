@@ -5,4 +5,6 @@
   </div>
 </template>
 
-<script></script>
+<script>
+import i18n from '../lang/index'
+</script>

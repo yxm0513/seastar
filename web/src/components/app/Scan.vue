@@ -23,7 +23,7 @@
       >
         <el-table-column type="expand">
           <template slot-scope="scope">
-            <h5>扫描日志</h5>
+            <h5>{{$t('扫描日志')}}</h5>
             <pre>{{ scope.row.log }}</pre>
           </template>
         </el-table-column>
@@ -52,6 +52,8 @@
 </template>
 
 <script>
+import i18n from '../../lang/index'
+
 export default {
   components: {
   },
@@ -87,7 +89,7 @@ export default {
         .then((res) => {
           if (res.data.status === "ok") {
             this.scanning = true;
-            this.$Message.success(`扫描启动`);
+            this.$Message.success(i18n.t('扫描启动'));
             // 等待数据库已经有新记录
             const self = this;
             const t = setTimeout(function () {
@@ -102,7 +104,7 @@ export default {
             }, 1000);
           } else {
             this.scanning = false;
-            this.$Message.error(`失败 : ${res.data.msg}`);
+            this.$Message.error(i18n.t('失败 : {0}', [res.data.msg]));
           }
         })
         .catch((error) => {

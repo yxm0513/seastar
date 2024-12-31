@@ -9,6 +9,8 @@
 </template>
 
 <script>
+import i18n from '../../lang/index'
+
 import API from "./API.md";
 export default {
   components: {

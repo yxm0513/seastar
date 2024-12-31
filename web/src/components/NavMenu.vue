@@ -2,19 +2,20 @@
   <el-row>
     <el-col :span="16">
       <div class="grid-content bg-purple-dark">
-        <h2>视频管理()</h2>
+        <h2><a href="/vms" style="text-decoration: none; color: white">Streamify RTSP</a></h2>
       </div>
     </el-col>
-    <el-col :span="6">
-      <div class="float-right actions">
-        <Search />
-        <el-col :span="2" :offset="20">
-          <User style="float: right" />
-        </el-col>
+    <el-col :span="8">
+      <div class="actions">
+        <el-row>
+          <el-col :span="16"><Search /></el-col>
+          <el-col :span="8"><User /></el-col>
+        </el-row>
+
         <div class="menu">
-          <a href="/vms" class="menu-item"> 首 页 </a>  <a href="/vms/scan"> 扫 描 </a>
-          <a href="/vms/tags"> Tags </a>  <a href="/vms/api"> API </a>
-          <a href="/vms/setting"> 设 置 </a>  <a href="/vms/about"> 关 于 </a>
+          <a href="/vms" class="menu-item">{{$t('首 页')}}</a>  <a href="/vms/scan" class="menu-item">{{$t('扫 描')}}</a>
+          <a href="/vms/tags" class="menu-item"> Tags </a>  <a href="/vms/api" class="menu-item"> API </a>
+          <a href="/vms/setting" class="menu-item">{{$t('设 置')}}</a>  <a href="/vms/about" class="menu-item">{{$t('关 于')}}</a>
         </div>
       </div>
     </el-col>
@@ -22,16 +23,24 @@
 </template>
 
 <script>
+import i18n from '../lang/index'
+
 import Search from "./app/Search.vue";
+import User from "./auth/User.vue";
 
 export default {
   components: {
     Search,
+    User
   }
 };
 </script>
 
 <style scoped>
+h2 {
+  color: white;
+  font-family: "Helvetica Neue", Helvetica, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "微软雅黑", Arial, sans-serif;
+}
 .actions {
   margin-right: 30px;
   padding-top: 5px;
@@ -44,16 +53,38 @@ export default {
   font-weight: bold;
   display:flex;
   justify-content: space-between;
-  gap: 15px;
+
 }
+
 .menu-item {
-  color: #409eff;
-  background-color: #dddddd;
+  color: white;
+  padding: 3px 10px;
+  border-bottom: 2px solid transparent;
+  position: relative;
+}
+
+.menu-item::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: 0;
+  height: 2px;
+  background-color: #985f0d;
+  transition: width 0.3s ease, left 0.3s ease;
 }
 
 .menu-item:hover {
-  border: 1px solid transparent;
-  color: red;
+  color: #985f0d;
+}
+
+.menu-item:hover::after {
+  width: 100%;
+  left: 0;
+}
+
+.menu a {
+  text-decoration: none;
 }
 
 </style>

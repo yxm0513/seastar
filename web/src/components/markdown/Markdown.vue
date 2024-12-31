@@ -23,6 +23,8 @@
 </template>
 
 <script>
+import i18n from '../../lang/index'
+
 import Nav from "./Nav.vue";
 import User from "../auth/User.vue";
 
@@ -46,10 +48,4 @@ export default {
 };
 </script>
 <style>
-.el-header {
-  background-color: #d0efff;
-  height: 120px;
-  padding: 0 10px;
-  margin-bottom: 0px;
-}
 </style>

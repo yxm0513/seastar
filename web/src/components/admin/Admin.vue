@@ -25,6 +25,8 @@
 </template>
 
 <script>
+import i18n from '../../lang/index'
+
 import Nav from "./Nav.vue";
 import User from "../auth/User.vue";
 

@@ -1,3 +1,4 @@
+import i18n from './lang/index'
 import Vue from "vue";
 import Vuex from "vuex";
 import createPersistedState from "vuex-persistedstate";
