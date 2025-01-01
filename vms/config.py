@@ -26,7 +26,7 @@ if not os.path.exists("%s/data/vms.json" % path):
 
 available_format = ["mp4", "avi", "ts", "mkv", "flv", "mov", "264"] # lowercase
 ff_port_start = 9100
-ip = "10.151.3.74"
+ip = "ip_address"
 
 def load_env_config():
     if os.path.exists("/data/vms.json"):

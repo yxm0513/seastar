@@ -2,8 +2,8 @@ version: "3.9"
 
 services:
   app:
-    image: seastar
-    container_name: seastar
+    image: streamify
+    container_name: streamify
     environment:
       ip: 'localhost'
       fe_port: 8001

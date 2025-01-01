@@ -25,8 +25,8 @@ build:
 
 buildimage:
 	cd web; npm run build
-	#docker build --platform=linux/amd64 -f  build/Dockerfile -t seastar .
-	docker buildx build --platform linux/amd64,linux/arm64  -f  build/Dockerfile -t seastar .
+	#docker build --platform=linux/amd64 -f  build/Dockerfile -t streamify .
+	docker buildx build --platform linux/amd64,linux/arm64  -f  build/Dockerfile -t streamify .
 pushimage:
 	docker tag searstar:latest searstar:latest
 	docker push searstar:latest

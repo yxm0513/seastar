@@ -1,6 +1,6 @@
 <template>
   <app>
-    <div>
+    <div class="md-container">
       <AboutMd></AboutMd>
     </div>
   </app>
@@ -16,4 +16,15 @@ export default {
   },
 };
 </script>
+
+<style>
+.md-container {
+  max-width: 85%;
+  margin-left: auto;
+  margin-right: auto;
+
+  margin-top: 20px;
+  margin-bottom: 20px;
+}
+</style>
 

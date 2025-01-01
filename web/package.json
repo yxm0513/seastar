@@ -1,6 +1,6 @@
 {
   "name": "web",
-  "description": "Seastar: a tool for manage your file to RTSP streaming.",
+  "description": "Streamify: a tool for manage your file to RTSP streaming.",
   "version": "1.0.0",
   "author": "yangxinming <simon.yang.sh@gamil.com>",
   "private": true,

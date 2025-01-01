@@ -39,7 +39,7 @@ define({
       groupTitle: "rtsp",
       sampleRequest: [
         {
-          url: "http://10.151.3.74:3700/rtsps",
+          url: "http://ip_address:3700/rtsps",
         },
       ],
     },
@@ -96,7 +96,7 @@ define({
       groupTitle: "rtsp",
       sampleRequest: [
         {
-          url: "http://10.151.3.74:3700/rtsps",
+          url: "http://ip_address:3700/rtsps",
         },
       ],
     },
@@ -131,7 +131,7 @@ define({
       groupTitle: "rtsp",
       sampleRequest: [
         {
-          url: "http://10.151.3.74:3700/rtsp/<int:rtsp_id>",
+          url: "http://ip_address:3700/rtsp/<int:rtsp_id>",
         },
       ],
     },
@@ -174,7 +174,7 @@ define({
       groupTitle: "rtsp",
       sampleRequest: [
         {
-          url: "http://10.151.3.74:3700/rtsp/<int:rtsp_id>",
+          url: "http://ip_address:3700/rtsp/<int:rtsp_id>",
         },
       ],
     },
@@ -209,7 +209,7 @@ define({
       groupTitle: "rtsp",
       sampleRequest: [
         {
-          url: "http://10.151.3.74:3700/rtsp/<int:rtsp_id>",
+          url: "http://ip_address:3700/rtsp/<int:rtsp_id>",
         },
       ],
     },
@@ -252,7 +252,7 @@ define({
       groupTitle: "rtsp",
       sampleRequest: [
         {
-          url: "http://10.151.3.74:3700/tag/<string:tag>",
+          url: "http://ip_address:3700/tag/<string:tag>",
         },
       ],
     },
@@ -308,7 +308,7 @@ define({
       groupTitle: "rtsp",
       sampleRequest: [
         {
-          url: "http://10.151.3.74:3700/search",
+          url: "http://ip_address:3700/search",
         },
       ],
     },
@@ -351,7 +351,7 @@ define({
       groupTitle: "rtsp",
       sampleRequest: [
         {
-          url: "http://10.151.3.74:3700/tags",
+          url: "http://ip_address:3700/tags",
         },
       ],
     },
@@ -394,7 +394,7 @@ define({
       groupTitle: "rtsp",
       sampleRequest: [
         {
-          url: "http://10.151.3.74:3700/rtsps",
+          url: "http://ip_address:3700/rtsps",
         },
       ],
     },
@@ -460,7 +460,7 @@ define({
       groupTitle: "scans",
       sampleRequest: [
         {
-          url: "http://10.151.3.74:3700/action",
+          url: "http://ip_address:3700/action",
         },
       ],
     },
@@ -503,7 +503,7 @@ define({
       groupTitle: "scans",
       sampleRequest: [
         {
-          url: "http://10.151.3.74:3700/scan/<int:scan_id>",
+          url: "http://ip_address:3700/scan/<int:scan_id>",
         },
       ],
     },
@@ -546,7 +546,7 @@ define({
       groupTitle: "scans",
       sampleRequest: [
         {
-          url: "http://10.151.3.74:3700/scans",
+          url: "http://ip_address:3700/scans",
         },
       ],
     },

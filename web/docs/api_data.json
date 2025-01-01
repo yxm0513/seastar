@@ -37,7 +37,7 @@
     "groupTitle": "rtsp",
     "sampleRequest": [
       {
-        "url": "http://10.151.3.74:3700/rtsps"
+        "url": "http://ip_address:3700/rtsps"
       }
     ]
   },
@@ -93,7 +93,7 @@
     "groupTitle": "rtsp",
     "sampleRequest": [
       {
-        "url": "http://10.151.3.74:3700/rtsps"
+        "url": "http://ip_address:3700/rtsps"
       }
     ]
   },
@@ -128,7 +128,7 @@
     "groupTitle": "rtsp",
     "sampleRequest": [
       {
-        "url": "http://10.151.3.74:3700/rtsp/<int:rtsp_id>"
+        "url": "http://ip_address:3700/rtsp/<int:rtsp_id>"
       }
     ]
   },
@@ -170,7 +170,7 @@
     "groupTitle": "rtsp",
     "sampleRequest": [
       {
-        "url": "http://10.151.3.74:3700/rtsp/<int:rtsp_id>"
+        "url": "http://ip_address:3700/rtsp/<int:rtsp_id>"
       }
     ]
   },
@@ -205,7 +205,7 @@
     "groupTitle": "rtsp",
     "sampleRequest": [
       {
-        "url": "http://10.151.3.74:3700/rtsp/<int:rtsp_id>"
+        "url": "http://ip_address:3700/rtsp/<int:rtsp_id>"
       }
     ]
   },
@@ -247,7 +247,7 @@
     "groupTitle": "rtsp",
     "sampleRequest": [
       {
-        "url": "http://10.151.3.74:3700/tag/<string:tag>"
+        "url": "http://ip_address:3700/tag/<string:tag>"
       }
     ]
   },
@@ -302,7 +302,7 @@
     "groupTitle": "rtsp",
     "sampleRequest": [
       {
-        "url": "http://10.151.3.74:3700/search"
+        "url": "http://ip_address:3700/search"
       }
     ]
   },
@@ -344,7 +344,7 @@
     "groupTitle": "rtsp",
     "sampleRequest": [
       {
-        "url": "http://10.151.3.74:3700/tags"
+        "url": "http://ip_address:3700/tags"
       }
     ]
   },
@@ -386,7 +386,7 @@
     "groupTitle": "rtsp",
     "sampleRequest": [
       {
-        "url": "http://10.151.3.74:3700/rtsps"
+        "url": "http://ip_address:3700/rtsps"
       }
     ]
   },
@@ -450,7 +450,7 @@
     "groupTitle": "scans",
     "sampleRequest": [
       {
-        "url": "http://10.151.3.74:3700/action"
+        "url": "http://ip_address:3700/action"
       }
     ]
   },
@@ -492,7 +492,7 @@
     "groupTitle": "scans",
     "sampleRequest": [
       {
-        "url": "http://10.151.3.74:3700/scan/<int:scan_id>"
+        "url": "http://ip_address:3700/scan/<int:scan_id>"
       }
     ]
   },
@@ -534,7 +534,7 @@
     "groupTitle": "scans",
     "sampleRequest": [
       {
-        "url": "http://10.151.3.74:3700/scans"
+        "url": "http://ip_address:3700/scans"
       }
     ]
   }

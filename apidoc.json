@@ -2,8 +2,8 @@
   "version": "0.0.1",
   "description": "视频管理系统接口文档",
   "title": "视频管理系统",
-  "url": "http://10.151.3.74:3700",
-  "sampleUrl": "http://10.151.3.74:3700",
+  "url": "http://ip_address:3700",
+  "sampleUrl": "http://ip_address:3700",
   "template": {
     "withCompare": false,
     "withGenerator": false
