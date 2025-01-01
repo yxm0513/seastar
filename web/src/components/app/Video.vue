@@ -102,9 +102,7 @@
           </template>
         </el-table-column>
       </el-table>
-      <el-dropdown
-      class="dropdown"
-      >
+      <el-dropdown class="dropdown">
       <button class="dropbtn">☰</button>
       <el-dropdown-menu slot="dropdown" class="dropdown-menu">
         <el-dropdown-item>
@@ -115,14 +113,7 @@
         </el-dropdown-item>
       </el-dropdown-menu>
     </el-dropdown>
-      <div
-        style="
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          margin: 20px 0 30px 0;
-        "
-      >
+      <div class="pagination-container">
         <el-pagination
           background
           layout="prev, pager, next"
@@ -509,29 +500,10 @@ export default {
   border: none;
   cursor: pointer;
 }
-
-.dropdown-content {
-  display: none;
-  position: absolute;
-  background-color: #f9f9f9;
-  min-width: 160px;
-  box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
-  right: 0;
-  z-index: 1;
-}
-
-.dropdown-content a {
-  color: black;
-  padding: 12px 16px;
-  text-decoration: none;
-  display: block;
-}
-
-.dropdown-content a:hover {
-  background-color: #f1f1f1
-}
-
-.dropdown:hover .dropdown-content {
-  display: block;
+.pagination-container {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 20px 0 30px 0;
 }
 </style>

@@ -30,7 +30,7 @@ VueMarkdownEditor.use(githubTheme, {
 Vue.prototype.$Message = new DonMessage();
 
 // use plugin
-Vue.use(ElementUI);
+Vue.use(ElementUI, {i18n: (key, value) => i18n.t(key, value)});
 Vue.use(Plugin);
 Vue.component("jw-pagination", JwPagination);
 Vue.use(VueMarkdownEditor);

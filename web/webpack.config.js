@@ -37,8 +37,13 @@ module.exports = {
       },
       {
         test: /\.js$/,
-        loader: "babel-loader",
         exclude: /node_modules/,
+        use: {
+        loader: 'babel-loader',
+        options: {
+          plugins: ['transform-object-rest-spread']
+        }
+      }
       },
       {
         test: /\.css$/,
