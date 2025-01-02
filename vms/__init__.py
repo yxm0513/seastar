@@ -7,6 +7,7 @@ from vms.models import db, RTSP, search, Scan, User
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager
 from datetime import timedelta
+from celery import Celery
 import random
 
 app = Flask(__name__, static_url_path='', static_folder='')
@@ -17,6 +18,12 @@ app.config['MSEARCH_ENABLE'] = True
 app.config['JWT_SECRET_KEY'] = 'aise-something-super-secret'
 app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=1)
 app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
+
+app.config['CELERY_BROKER_URL'] = 'redis://localhost:6379/0'
+app.config['CELERY_RESULT_BACKEND'] = 'redis://localhost:6379/0'
+
+celery = Celery(app.name, broker=app.config['CELERY_BROKER_URL'])
+celery.conf.update(app.config)
 
 jwt = JWTManager(app)
 db.init_app(app)

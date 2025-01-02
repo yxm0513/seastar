@@ -1,5 +1,5 @@
 import os, logging
-import sys, math, re
+import sys
 dir_path = os.path.dirname(os.path.realpath(__file__))
 sys.path.append(os.path.join(dir_path, ".."))
 
@@ -14,7 +14,7 @@ def get_total_files():
     return total
 
 def process_file(scan):
-    logging.info("扫描SAMBA 目录")
+    logging.info("Scan data directory")
     logging.info("=" * 80)
     total = get_total_files()
     # 处理文件80%， 处理ff配置20%
@@ -24,20 +24,19 @@ def process_file(scan):
         # 移除两个目录
         dirs[:] = [d for d in dirs if d not in ('deleted')]
         for f in files:
-            logging.info("扫描文件: %s/%s" % (root, f))
+            logging.info("Process file: %s/%s" % (root, f))
             # 如果是隐藏文件滤过
             if f.startswith("."):
-                #logging.info("WARN: skip .xxx file %s" % f)
                 continue
 
             ext = f.split(".")[-1]
             if ext.lower() not in config.available_format:
-                #logging.info("WARN: incorrect format %s" % f)
+                logging.warning("WARN: incorrect format %s" % f)
                 continue
             # 检查文件已经存在
             tmp = models.RTSP.query.filter(models.RTSP.status.isnot(-1)).filter_by(file=f).filter_by(path=root).all()
             if len(tmp):
-                #logging.info("WARN : already has record for %s" % os.path.join(root, f))
+                logging.warning("WARN : already has record for %s" % os.path.join(root, f))
                 continue
             # 不同的path 可以md5 一致
             md5 = utils.get_md5(os.path.join(root, f))
@@ -47,7 +46,7 @@ def process_file(scan):
             thumbnail = utils.get_thumbnail(os.path.join(root, f), "%s.png" % md5)
             tmp = models.RTSP(md5=md5, rtsp='', path=root, file=f, thumbnail=thumbnail, tags='', info=info, comments="", scan_id=scan.id)
             tmp.save()
-            logging.info("添加文件 %s" % (os.path.join(root, f),))
+            logging.info("Add file %s" % (os.path.join(root, f),))
             processed += 1
             # 更新percentage
             scan.update(percentage=int(60 * processed / total))
@@ -62,13 +61,13 @@ def update_rtsp_record(index, fobj):
     tmp.save()
 
 def process_ffconfig(scan):
-    logging.info("扫描ff config")
+    logging.info("Scan ff config")
     logging.info("=" * 80)
     # 获取这一次scan的记录
     all = models.RTSP.query.filter_by(scan_id=scan.id).all()
     total = len(all)
     if not total:
-        logging.info("没有新的文件需要更新ffserver配置， 完成")
+        logging.info("No new file, update ff config is not required.")
         scan.update(percentage=80)
         return True
     # 需要更新配置文件
@@ -86,7 +85,7 @@ def process_ffconfig(scan):
                 tmp['available'] = config.ff_conf_max - len(fobj)
                 ff.append(tmp)
             else:
-                logging.info("%s 包括: %s 记录" % (fobj.filename, len(fobj)))
+                logging.info("%s has: %s record" % (fobj.filename, len(fobj)))
     if not ff:
         port = utils.get_available_port()
         f = {}
@@ -98,12 +97,12 @@ def process_ffconfig(scan):
     else:
         port_max = max(ports)
     # 往ff里边塞入
-    logging.info("需要加入 %s" % total)
+    logging.info("to be add %s" % total)
     updated = []
     # 已经存在的文件
     for f in ff:
         if f['available'] < len(all):
-            logging.info("文件 %s, 加入%s" % (f['filename'], f['available']))
+            logging.info("File %s, add %s" % (f['filename'], f['available']))
             for a in all[0:f['available']]:
                 f['fobj'].add("%s/%s" % (a.path, a.file), a.id)
                 update_rtsp_record(a.id, f['fobj'])
@@ -111,7 +110,7 @@ def process_ffconfig(scan):
             if f['filename'] not in updated:
                 updated.append(f['filename'])
         else:
-            logging.info("文件 %s, 加入%s" % (f['filename'], len(all)))
+            logging.info("File %s, add %s" % (f['filename'], len(all)))
             for a in all:
                 f['fobj'].add("%s/%s" % (a.path, a.file), a.id)
                 update_rtsp_record(a.id, f['fobj'])
@@ -127,7 +126,7 @@ def process_ffconfig(scan):
         file = f"{port}.conf"
         fobj = ffconf.FfConf(file, port)
         if(len(all) > config.ff_conf_max):
-            logging.info("加入 %s, %s" % (fobj.filename, config.ff_conf_max))
+            logging.info("add %s, %s" % (fobj.filename, config.ff_conf_max))
             for a in all[0:config.ff_conf_max]:
                 fobj.add("%s/%s" % (a.path, a.file), a.id)
                 update_rtsp_record(a.id, fobj)
@@ -136,7 +135,7 @@ def process_ffconfig(scan):
                 updated.append(fobj.filename)
             port_max = int(port_max) + 1
         else:
-            logging.info("加入 %s, %s" % (fobj.filename, len(all)))
+            logging.info("add %s, %s" % (fobj.filename, len(all)))
             for a in all:
                 fobj.add("%s/%s" % (a.path, a.file), a.id)
                 update_rtsp_record(a.id, fobj)
@@ -154,16 +153,15 @@ def get_ff_index():
             fobj = ffconf.FfConf(f)
             for i,r in enumerate(fobj.rtsps):
                 index.append(r[1])
-
     return index
 
 def process_database(scan):
-    logging.info("扫描数据库")
+    logging.info("Scan database")
     logging.info("=" * 80)
     tmp = models.RTSP.query.all()
     total = len(tmp)
     all = get_ff_index()
-    logging.info("记录数 : %s" % total)
+    logging.info("Records Total: %s" % total)
     i = 0
     for t in tmp:
         scan.update(percentage=80 + int(i/total * 20) )
@@ -171,20 +169,20 @@ def process_database(scan):
         #logging.info("完成 : %s" % i)
         #logging.info("%s: %s" % (t.file, os.path.exists(os.path.join(t.path,t.file))))
         if not t.rtsp: # rtsp没有生成，应该配置文件里是没有的
-            logging.info("没有rtsp地址，删除 %s %s" % (t.id, t.file))
+            logging.info("There is no rtsp address，remove %s %s" % (t.id, t.file))
             t.delete()
             continue
         if not (t.file and os.path.exists(os.path.join(t.path,t.file)) and t.path.startswith(config.smb)):
-            logging.info("文件不存在,删除 %s %s" % (t.id, t.file))
+            logging.info("No file there,remove %s %s" % (t.id, t.file))
             t.delete()
             continue
         if not t.ff_conf:
-            logging.info("没有ff配置文件，删除 %s %s" % (t.id, t.file))
+            logging.info("No ff_conf，remove %s %s" % (t.id, t.file))
             t.delete()
             continue
         else:
             if str(t.id) not in all:
-                logging.info("ID 不在ff配置文件，删除 %s %s" % (t.id, t.file))
+                logging.info("ID no in ff config，remove %s %s" % (t.id, t.file))
                 t.delete()
                 continue
     return True
@@ -192,11 +190,11 @@ def process_database(scan):
 
 def scan(path):
     with app.app_context():
-        logging.info("现在支持的视频格式: %s, 不区分大小写" % config.available_format)
+        logging.info("Support file format: %s(case insensitive)" % config.available_format)
         # scan index
         scan = models.Scan(percentage=0)
         scan.save()
-        logging.info("启动第 %s 次扫描" % scan.id)
+        logging.info("Start %s Scan" % scan.id)
         if not os.path.exists(path):
             logging.info("path is not exist : %s" % path)
             scan.done(status=1, percentage=100)
@@ -205,7 +203,7 @@ def scan(path):
             status1 = process_file(scan)
             status2 = process_ffconfig(scan)
             status3 = process_database(scan)
-            logging.info("各阶段状态%s %s %s" % (status1, status2, status3))
+            logging.info("Phase State: %s %s %s" % (status1, status2, status3))
             if status1 and status2 and status3:
                 scan.done(status=1, percentage=100)
             else:
@@ -215,16 +213,20 @@ def scan(path):
         return True
 
 def keep_consistency():
-    scan_id  = int(models.Scan.get_last_id())
+    scan_id = int(models.Scan.get_last_id())
     tmp = models.RTSP.query.filter_by(scan_id=scan_id).all()
     if len(tmp):
         for t in tmp:
             if not t.rtsp:
                 t.delete()
 
-if __name__ == '__main__':
+
+def main():
     utils.setup_log(file=False)
     try:
         scan(config.smb)
     except:
         keep_consistency()
+
+if __name__ == '__main__':
+    main()

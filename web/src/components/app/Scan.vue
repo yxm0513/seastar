@@ -1,5 +1,4 @@
 <template>
-  <app>
     <div>
       <div style="float: right; margin-right: 10px" @click="toggle_scan">
         <el-button :type="getTypeByScaning" style="width: 130px">
@@ -48,7 +47,6 @@
         </el-table-column>
       </el-table>
     </div>
-  </app>
 </template>
 
 <script>

@@ -82,8 +82,6 @@ export default {
 };
 </script>
 
-评价标准 -> 测试 评估 ->
-
 <style scoped>
 .active > .page-link {
   background-color: #eee;

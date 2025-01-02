@@ -13,7 +13,7 @@ const messages = {
 }
 
 export default new VueI18n({
-	locale: 'en',
+	locale: localStorage.getItem('lang') || 'en',
 	messages,
 	silentTranslationWarn: true,
   	fallbackLocale: 'en',

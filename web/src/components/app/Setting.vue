@@ -1,7 +1,7 @@
 <template>
-  <app>
+  <div class="md-container">
     <h3>Setting</h3>
-  </app>
+  </div>
 </template>
 
 <script>

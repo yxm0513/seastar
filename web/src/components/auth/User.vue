@@ -9,7 +9,7 @@
         <div class="username">{{$t('用户：{0}', [user])}}</div>
         <el-dropdown-item divided> Profile</el-dropdown-item>
         <el-dropdown-item>
-          <span @click="logout">{{$t('登出')}}</span>
+          <div @click="logout">{{$t('登出')}}</div>
         </el-dropdown-item>
       </el-dropdown-menu>
     </el-dropdown>
@@ -31,6 +31,7 @@ export default {
   },
   methods: {
     logout() {
+      console.log("logout");
       this.$store.commit("del_token");
       this.$Message.success(i18n.t('登出成功'));
       this.$router.push("/login");

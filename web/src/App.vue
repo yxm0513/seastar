@@ -58,7 +58,7 @@ body {
   right: 30px;
   top: 1px;
 }
-.header .language-select option {
+.header .language-select select {
   color: white;
 }
 </style>

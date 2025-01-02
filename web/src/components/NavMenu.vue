@@ -15,7 +15,8 @@
         <div class="menu">
           <a href="/vms" class="menu-item">{{$t('首 页')}}</a>  <a href="/vms/scan" class="menu-item">{{$t('扫 描')}}</a>
           <a href="/vms/tags" class="menu-item"> Tags </a>  <a href="/vms/api" class="menu-item"> API </a>
-          <a href="/vms/setting" class="menu-item">{{$t('设 置')}}</a>  <a href="/vms/about" class="menu-item">{{$t('关 于')}}</a>
+          <a href="/mds" class="menu-item"> {{$t('文 档')}} </a> <a href="/vms/setting" class="menu-item">{{$t('设 置')}}</a>
+          <a href="/vms/about" class="menu-item">{{$t('关 于')}}</a>
         </div>
       </div>
     </el-col>

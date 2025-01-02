@@ -1,5 +1,4 @@
 <template>
-  <app>
     <div>
       <el-table :data="AfterChangeData" v-loading="loading"
         :row-key="getRowKeys"
@@ -55,7 +54,6 @@
 
       </div>
     </div>
-  </app>
 </template>
 
 <script>

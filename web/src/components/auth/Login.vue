@@ -136,7 +136,7 @@ export default {
   margin-top: 10px;
 }
 </style>
-<style lang="scss">
+<style lang="scss" scoped>
 $teal: #67b168;
 .login .el-button--primary {
   background: $teal;
@@ -196,6 +196,10 @@ $teal: #67b168;
   position: absolute;
   right: 30px;
   top: 1px;
+}
+
+.login .language-select select {
+  color: black;
 }
 
 </style>

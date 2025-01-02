@@ -1,11 +1,9 @@
 <template>
-  <app>
-    <div>
-      <a href="/API.pdf" download="api.pdf">pdf</a> |
-      <a href="/docs">api doc</a>
-      <API></API>
-    </div>
-  </app>
+  <div class="md-container">
+    <a href="/API.pdf" download="api.pdf">pdf</a> |
+    <a href="/docs">api doc</a>
+    <API></API>
+  </div>
 </template>
 
 <script>

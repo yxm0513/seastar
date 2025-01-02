@@ -25,6 +25,7 @@ export default {
   methods: {
     changeLanguage() {
       this.$i18n.locale = this.selectedLanguage;
+      localStorage.setItem('lang', this.selectedLanguage);
     }
   }
 };
@@ -41,7 +42,6 @@ export default {
   border: none;
   outline: none;
   background-color: transparent;
-  color: white;
 }
 
 .language-selector select:focus {

@@ -1,9 +1,7 @@
 <template>
-  <app>
-    <div class="md-container">
-      <AboutMd></AboutMd>
-    </div>
-  </app>
+  <div class="md-container">
+    <AboutMd></AboutMd>
+  </div>
 </template>
 
 <script>
