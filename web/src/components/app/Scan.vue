@@ -1,12 +1,12 @@
 <template>
     <div>
-      <div style="float: right; margin-right: 10px" @click="toggle_scan">
-        <el-button :type="getTypeByScaning" style="width: 130px">
-          <span style="margin-right: 5px" v-if="scanning">
-            <i class="el-icon-loading"></i> Stop
+      <div class="scan" @click="toggle_scan">
+        <el-button :type="getTypeByScaning" circle>
+          <span v-if="scanning">
+            <i class="el-icon-loading"></i>
           </span>
-          <span style="margin-right: 5px" v-else>
-            <i class="el-icon-switch-button"></i> Scan
+          <span v-else>
+            <i class="el-icon-switch-button"></i>
           </span>
         </el-button>
       </div>
@@ -215,11 +215,15 @@ export default {
 </script>
 
 <style scoped>
+.scan {
+  margin-right: 40px;
+  float: right;
+}
 button {
   padding: 8px 13px;
   line-height: 1;
   font-family: inherit;
-  font-size: 8px;
+  font-size: 0.7rem;
 }
 
 pre {

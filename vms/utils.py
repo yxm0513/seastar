@@ -9,7 +9,7 @@ def disable_warnings():
     warnings.filterwarnings(action="ignore", module=".*urllib3.*")
 
 def setup_baisc_config():
-    logfile = "/tmp/vms.log"
+    logfile = "/tmp/vms_scan.log"
     logging.basicConfig(
         filename=logfile,
         filemode="a",

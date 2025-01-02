@@ -117,7 +117,7 @@ class Scan(db.Model, mixins):
         db.session.commit()
 
     def update_log(self):
-        self.log = utils.read_file('/tmp/app_scan.log')
+        self.log = utils.read_file('/tmp/vms_scan.log')
 
     def done(self, status="", percentage=0):
         if status:

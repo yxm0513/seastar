@@ -1,5 +1,5 @@
 import os, logging, json
-smb = '/smb'
+smb = '/tmp/smb'
 path = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..")
 logging.info("root path :%s" % path)
 

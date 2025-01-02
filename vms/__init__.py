@@ -18,7 +18,7 @@ app.config['JWT_SECRET_KEY'] = 'aise-something-super-secret'
 app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=1)
 app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
 
-from vms.worker import app as celery
+from vms.worker import celery_app as celery
 if not hasattr(app, 'celery'):
     setattr(app, 'celery', celery)
 

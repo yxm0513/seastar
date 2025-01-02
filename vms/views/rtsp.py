@@ -426,14 +426,14 @@ def action():
     logging.info("received : %s" % request.json)
     if request.method == "POST":
         if request.json["event_id"] == 1: # start scan
-            task = current_app.celery.send_task('vms.worker.add', args=[2, 4], kwargs={})
+            task = current_app.celery.send_task('vms.worker.scan_main', args=[], kwargs={})
             logging.info(f'created task with id {task.id}')
         if request.json["event_id"] == 2: # check scan
-            ret = utils.check_screen_exists('app_scan')
+            ret = utils.check_screen_exists('vms_scan')
             return jsonify({"status": "fail", "data": ret})
         if request.json["event_id"] == 3: # stop scan
-            if utils.check_screen_exists('app_scan'):
-                utils.stop_screen_job('app_scan')
+            if utils.check_screen_exists('vms_scan'):
+                utils.stop_screen_job('vms_scan')
             scan = models.Scan.get_last()
             scan.status = 2
             scan.save()
