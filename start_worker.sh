@@ -1,1 +1,1 @@
-celery -A vms.worker worker --loglevel=INFO
+celery -A vms.worker.app worker --loglevel=INFO

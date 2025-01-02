@@ -1,4 +1,4 @@
-from flask import Blueprint, request, jsonify, send_from_directory, make_response
+from flask import Blueprint, request, jsonify, send_from_directory, make_response, current_app
 import logging, os
 from vms import models
 from vms import utils
@@ -426,16 +426,8 @@ def action():
     logging.info("received : %s" % request.json)
     if request.method == "POST":
         if request.json["event_id"] == 1: # start scan
-            # check if already has scan
-            if utils.check_screen_exists('app_scan'):
-                return jsonify({"status": "fail", "msg": "有扫描进行中 ... "})
-            cmd = "cd %s/vms; PYTHONIOENCODING=utf-8 python3 scan.py &> /tmp/app_scan.log" % config.path
-            logging.info(cmd)
-            utils.run_screen_job(
-                "app_scan", # screen name
-                cmd,
-            )
-            #time.sleep(1) # 有了数据库记录，已被查找状态
+            task = current_app.celery.send_task('vms.worker.add', args=[2, 4], kwargs={})
+            logging.info(f'created task with id {task.id}')
         if request.json["event_id"] == 2: # check scan
             ret = utils.check_screen_exists('app_scan')
             return jsonify({"status": "fail", "data": ret})
