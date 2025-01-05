@@ -3,7 +3,7 @@ smb = '/tmp/smb'
 path = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..")
 logging.info("root path :%s" % path)
 
-port_max = 0
+port_max = 9100
 
 be_port = 3700
 ff_conf_max = 150
@@ -28,7 +28,7 @@ if not os.path.exists("%s/data/vms.json" % path):
 
 available_format = ["mp4", "avi", "ts", "mkv", "flv", "mov", "264"] # lowercase
 ff_port_start = 9100
-ip = "ip_address"
+ip = "127.0.0.1"
 rtsp_base = "rtsp://%s" % ip
 
 def load_env_config():

@@ -19,7 +19,7 @@
                   :src="
                     'http://' +
                     $config.ip +
-                    ':'+this.$config.port + '/thumbnail/' +
+                    ':'+ $config.port + '/thumbnail/' +
                     props.row.thumbnail
                   "
                 />
@@ -277,10 +277,7 @@ export default {
   methods: {
     get_detail(id) {
       var that = this;
-      this.$axios({
-        method: "get",
-        url: "rtsp/" + id,
-      })
+      this.$axios.get("rtsp/" + id)
         .then((res) => {
           that.detail = res.data.info.replace(/(^[ \t]*\n)/gm, "");
           that.drawer = true;

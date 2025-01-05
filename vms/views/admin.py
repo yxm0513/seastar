@@ -104,7 +104,6 @@ def douser(username):
 def site_config():
     if request.method == "GET":
         cfg = models.SiteConfig.query.all()
-
         cfg_dict = {item.key: item.value for item in cfg}
         return jsonify({"status": "ok", "config": cfg_dict})
     if request.method == "POST":

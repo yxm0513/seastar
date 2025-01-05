@@ -131,7 +131,7 @@ def md5(md5=""):
 
 # get one/delete one/update one
 @rtsp_mod.route("/rtsp/<int:rtsp_id>", methods=["GET", "POST", "DELETE", "PUT"])
-@jwt_required()
+# @jwt_required()
 def rtsp(rtsp_id):
     """
     @api {GET} /rtsp/<int:rtsp_id> 获取rtsp记录详情

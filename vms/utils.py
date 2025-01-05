@@ -186,7 +186,7 @@ def get_available_port():
     port = int(config.port_max)
     while is_port_in_use(port) or os.path.exists(os.path.join(config.ff_conf_path, f"{port}.conf")):
         port += 1
-    logging.info("Available port is: %s" % port)
+    logging.info("available port is: %s" % port)
     return port
 
 
