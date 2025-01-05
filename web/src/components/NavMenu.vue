@@ -33,8 +33,6 @@ import Search from "./app/Search.vue";
 import User from "./auth/User.vue";
 
 export default {
-  data() {
-  },
   methods: {
   },
   components: {

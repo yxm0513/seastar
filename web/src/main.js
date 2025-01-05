@@ -83,7 +83,6 @@ Vue.prototype.$config = config
 axios
 .get("sysinfo")
 .then((res) => {
-  console.log('test')
   if(res.data.status === "ok"){
     const sysinfo = res.data.config;
     console.log(sysinfo)

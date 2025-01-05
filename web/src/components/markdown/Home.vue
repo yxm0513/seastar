@@ -18,12 +18,11 @@
       <el-row :gutter="20">
         <div v-for="item in pageOfItems">
           <h4>
-            <i class="fas fa-paragraph"></i>
             <a :href="'/md/' + item.name">{{ item.name }} </a>
           </h4>
           <p>{{ keep300chars(item.content) }}</p>
           <el-col :span="7" :offset="17">
-            <span style="font-size: 0.7em;color:#D0D3D">
+            <span style="font-size: 0.7em; color:#D0D3D">
               Created by: {{ item.created_user }} / Date:
               {{ item.created_date }}
               <hr />

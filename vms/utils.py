@@ -104,6 +104,15 @@ def stop_ff_server(name):
     return True
 
 
+def get_all_ff_servers():
+    pass
+
+def start_all_ff_servers():
+    pass
+
+def stop_all_ff_servers():
+    pass
+
 def write_pid():
     output = open("/tmp/vms.lock", "w")
     pid = str(os.getpid())

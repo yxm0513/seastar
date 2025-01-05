@@ -73,8 +73,8 @@ def process_ffconfig(scan):
     #       2.
     #   删除的文件在处理数据库的时候删除
     # 获取这一次scan的记录
-    new = models.RTSP.query.filter_by(scan_id=scan.id).all()
-    total = len(new)
+    all = models.RTSP.query.filter_by(scan_id=scan.id).all()
+    total = len(all)
     if not total:
         logging.info("No new file, update ff config is not required.")
         scan.update(percentage=80)
@@ -177,8 +177,6 @@ def process_database(scan):
     for t in tmp:
         scan.update(percentage=80 + int(i/total * 20) )
         i += 1
-        #logging.info("完成 : %s" % i)
-        #logging.info("%s: %s" % (t.file, os.path.exists(os.path.join(t.path,t.file))))
         if not t.rtsp: # rtsp没有生成，应该配置文件里是没有的
             logging.info("There is no rtsp address，remove %s %s" % (t.id, t.file))
             t.delete()
@@ -236,5 +234,6 @@ def scan_main():
     utils.setup_log(file=True)
     try:
         scan(config.smb)
-    except:
+    except Exception as e:
+        logging.info(e)
         keep_consistency()
