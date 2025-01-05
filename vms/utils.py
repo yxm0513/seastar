@@ -1,4 +1,4 @@
-import subprocess, os, re
+import subprocess, os, re, psutil
 import logging, sys, time, json, uuid, socket
 from vms import config
 
@@ -60,7 +60,6 @@ def check_screen_exists(name):
     out = subprocess.run(cmd, stdout=subprocess.DEVNULL, shell=True)
     # 有是0, 没有是1, 或者256
     logging.info("get returncode: %s" % out.returncode)
-    #run_cmd(cmd)
     if out.returncode:
         return False
     else:
@@ -72,24 +71,36 @@ def stop_screen_job(name):
     out = os.system("screen -wipe 2>&1 > /dev/null")
     return True
 
+def get_pid_by_name(process_name):
+    for proc in psutil.process_iter(['pid', 'name']):
+        if process_name in proc.info['name']:
+            return proc.info['pid']
+    return None
+
 def start_ff_server(name, force=True):
     if name.startswith("/"):
         name = name.split("/")[-1]
     run_cmd("screen -ls")
     logging.info(f"start screen for {name}")
-    code = os.system(f"ps aux | grep -i '{name}' | grep -v grep")
-    if not code: # 已经存在
+    code = get_pid_by_name(f"vms_ff_{name}")
+    if code: # 已经存在
         if force: #必须
-            cmd = "ps -aux | grep ffserver| grep %s | awk {'print $2'} | xargs kill -9 2>&1 > /dev/null"%(name)
-            logging.info("kill ffserver: %s" % cmd)
-            run_cmd(cmd)
-            out = os.system("screen -wipe 2>&1 > /dev/null")
-            time.sleep(2)
-            run_cmd("screen -ls")
-        else:# 且不必须
+            stop_ff_server(name)
+        else:# 不必须, 已经存在
             return True
     file = os.path.join(config.ff_conf_path, name)
-    run_cmd(f"screen -S app_ff_{name} -d -m bash -c 'ffserver -f {file}'")
+    run_cmd(f"screen -S vms_ff_{name} -d -m bash -c 'ffserver -f {file}'")
+
+def stop_ff_server(name):
+    code = get_pid_by_name(f"vms_ff_{name}")
+    cmd = f"kill -9 {code} 2>&1 > /dev/null"
+    logging.info("kill ffserver: %s" % cmd)
+    run_cmd(cmd)
+    out = os.system("screen -wipe 2>&1 > /dev/null")
+    time.sleep(2)
+    run_cmd("screen -ls")
+
+
 
 def write_pid():
     output = open("/tmp/vms.lock", "w")
@@ -158,13 +169,13 @@ def is_port_in_use(port):
         return s.connect_ex(("localhost", port)) == 0
 # port
 # /tmp/app_port -> 防止进程重启，优先级最高
-# 其次是config.port_start
+# 其次是config.port_max
 def get_available_port():
-    logging.info("获取可用的port")
-    port=int(config.ff_port_start)
+    logging.info("get an available port")
+    port = int(config.port_max)
     while is_port_in_use(port) or os.path.exists(os.path.join(config.ff_conf_path, f"{port}.conf")):
         port += 1
-    logging.info("可用的port: %s" % port)
+    logging.info("Available port is: %s" % port)
     return port
 
 
@@ -237,19 +248,16 @@ def get_thumbnail(filename, outfile):
 
 
 def write_file(file, message):
-    #logging.info(f"write '{message}' to '{file}'")
     output = open(file, "w")
     output.write(message)
     output.close()
 
 
 def read_file(file):
-    #logging.info(f"read '{file}'")
     if os.path.exists(file):
         F = open(file, "r")
         content = F.read()
         F.close()
-        #logging.info(f"content : '{content}'")
         return content
     else:
         return ""

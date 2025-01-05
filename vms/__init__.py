@@ -14,7 +14,7 @@ CORS(app, resources={r"*": {"origins": "*"}})
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///../data/db/test.db'
 app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = True
 app.config['MSEARCH_ENABLE'] = True
-app.config['JWT_SECRET_KEY'] = 'aise-something-super-secret'
+app.config['JWT_SECRET_KEY'] = 'something-super-secret-streamify'
 app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=1)
 app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
 

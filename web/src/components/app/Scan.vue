@@ -1,6 +1,6 @@
 <template>
     <div class="md-container">
-      <div  @click="toggle_scan">
+      <div  @click="toggle_scan" v-if="!loading">
         <el-button :type="getTypeByScaning" circle class="scan">
           <span v-if="scanning">
             <i class="el-icon-loading switch-button"></i>
@@ -91,7 +91,6 @@ export default {
             // 等待数据库已经有新记录
             const self = this;
             const t = setTimeout(function () {
-              //console.log(`${self.scans[0].id}  vs ${self.latest_id}`);
               // 第一次scan 或者新的一次未完成的scan, 一直查询
               if (
                 typeof self.latest_id == "undefined" ||

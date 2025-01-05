@@ -1,14 +1,16 @@
-import os, logging, json
+import os, logging, json, sqlite3
 smb = '/tmp/smb'
 path = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..")
 logging.info("root path :%s" % path)
 
+port_max = 0
+
 be_port = 3700
 ff_conf_max = 150
-ff_conf_path =os.path.join(path, "data/ffconf")
-thumbnail_path =os.path.join(path, "data/thumbnail")
-db_path =os.path.join(path, "data/db")
-test_path =os.path.join(path, "test")
+ff_conf_path = os.path.join(path, "data/ffconf")
+thumbnail_path = os.path.join(path, "data/thumbnail")
+db_path = os.path.join(path, "data/db")
+test_path = os.path.join(path, "test")
 
 if not os.path.exists(thumbnail_path):
     os.system(f"mkdir -p {thumbnail_path}")
@@ -27,6 +29,7 @@ if not os.path.exists("%s/data/vms.json" % path):
 available_format = ["mp4", "avi", "ts", "mkv", "flv", "mov", "264"] # lowercase
 ff_port_start = 9100
 ip = "ip_address"
+rtsp_base = "rtsp://%s" % ip
 
 def load_env_config():
     if os.path.exists("/data/vms.json"):
@@ -35,5 +38,15 @@ def load_env_config():
             for k in env:
                 globals()[k] = env[k]
 load_env_config()
-rtsp_base = "rtsp://%s" % ip
+
+def load_db_config():
+    conn = sqlite3.connect(f'{db_path}/test.db')
+    cursor = conn.cursor()
+    cursor.execute("SELECT * FROM site_config")
+    rows = cursor.fetchall()
+    for row in rows:
+        globals()[row[0]] = row[1]
+
+load_db_config()
+
 

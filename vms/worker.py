@@ -10,10 +10,6 @@ backend = 'redis://localhost:6379/0'
 
 celery_app = Celery('vms', broker=broker, backend=backend)
 
-@celery_app.task
-def add(x, y):
-    return x + y
-
 def get_total_files():
     total = 0
     for root, dirs, files in os.walk(config.smb, topdown=True):
@@ -22,10 +18,10 @@ def get_total_files():
     return total
 
 def process_file(scan):
-    logging.info("Scan data directory")
+    logging.info("start scan data directory")
     logging.info("=" * 80)
     total = get_total_files()
-    # 处理文件80%， 处理ff配置20%
+    # 百分百处理，处理文件80%， 处理ff配置20%
     processed = 0
     # read file system
     for root, dirs, files in os.walk(config.smb, topdown=True):
@@ -33,28 +29,27 @@ def process_file(scan):
         dirs[:] = [d for d in dirs if d not in ('deleted')]
         for f in files:
             logging.info("Process file: %s/%s" % (root, f))
+            ext = f.split(".")[-1]
             # 如果是隐藏文件滤过
             if f.startswith("."):
-                continue
-
-            ext = f.split(".")[-1]
-            if ext.lower() not in config.available_format:
+                pass # 跳过的，也需要算作百分百
+            elif ext.lower() not in config.available_format:
                 logging.warning("WARN: incorrect format %s" % f)
-                continue
-            # 检查文件已经存在
-            tmp = models.RTSP.query.filter(models.RTSP.status.isnot(-1)).filter_by(file=f).filter_by(path=root).all()
-            if len(tmp):
-                logging.warning("WARN : already has record for %s" % os.path.join(root, f))
-                continue
-            # 不同的path 可以md5 一致
-            md5 = utils.get_md5(os.path.join(root, f))
-            # 视频信息
-            info = utils.get_info(os.path.join(root, f))
-            # 缩略图 -> md5一致，缩略图一样
-            thumbnail = utils.get_thumbnail(os.path.join(root, f), "%s.png" % md5)
-            tmp = models.RTSP(md5=md5, rtsp='', path=root, file=f, thumbnail=thumbnail, tags='', info=info, comments="", scan_id=scan.id)
-            tmp.save()
-            logging.info("Add file %s" % (os.path.join(root, f),))
+            else:
+                # 检查文件已经存在
+                tmp = models.RTSP.query.filter(models.RTSP.status.isnot(-1)).filter_by(file=f).filter_by(path=root).all()
+                if len(tmp):
+                    logging.warning("WARN : already has record for %s" % os.path.join(root, f))
+                else:
+                    # 不同的path 可以md5 一致
+                    md5 = utils.get_md5(os.path.join(root, f))
+                    # 视频信息
+                    info = utils.get_info(os.path.join(root, f))
+                    # 缩略图 -> md5一致，缩略图一样
+                    thumbnail = utils.get_thumbnail(os.path.join(root, f), "%s.png" % md5)
+                    tmp = models.RTSP(md5=md5, rtsp='', path=root, file=f, thumbnail=thumbnail, tags='', info=info, comments="", scan_id=scan.id)
+                    tmp.save()
+                    logging.info("Add file %s" % (os.path.join(root, f),))
             processed += 1
             # 更新percentage
             scan.update(percentage=int(60 * processed / total))
@@ -69,52 +64,61 @@ def update_rtsp_record(index, fobj):
     tmp.save()
 
 def process_ffconfig(scan):
-    logging.info("Scan ff config")
+    logging.info("Process ff config")
     logging.info("=" * 80)
+    # 算法
+    # 获取这次新加入的文件
+    #   处理ff conf
+    #       1. 视频文件已经不存在的，或者名称变化的，不能算，需要删除配置
+    #       2.
+    #   删除的文件在处理数据库的时候删除
     # 获取这一次scan的记录
-    all = models.RTSP.query.filter_by(scan_id=scan.id).all()
-    total = len(all)
+    new = models.RTSP.query.filter_by(scan_id=scan.id).all()
+    total = len(new)
     if not total:
         logging.info("No new file, update ff config is not required.")
         scan.update(percentage=80)
         return True
     # 需要更新配置文件
-    ff = []
+    existing_ff = []
     ports = []
 
+    # 查询可以使用的数量
     for root, dirs, files in os.walk(config.ff_conf_path, topdown=True):
         for f in files:
             tmp = {}
             fobj = ffconf.FfConf(f)
             ports.append(fobj.port)
-            if len(fobj) < config.ff_conf_max:
+            # add if still has available slot
+            if fobj.size() < config.ff_conf_max:
                 tmp['filename'] = f
                 tmp['fobj'] = fobj
-                tmp['available'] = config.ff_conf_max - len(fobj)
-                ff.append(tmp)
+                tmp['available'] = config.ff_conf_max - fobj.size()
+                existing_ff.append(tmp)
             else:
-                logging.info("%s has: %s record" % (fobj.filename, len(fobj)))
-    if not ff:
+                logging.info("%s has: %s record" % (fobj.filename, fobj.size()))
+    # 第一次, existing_ff是空的
+    if not existing_ff:
         port = utils.get_available_port()
         f = {}
         f['filename'] = f"{port}.conf"
         f['fobj'] = ffconf.FfConf(f['filename'], port)
         f['available'] = config.ff_conf_max
-        ff.append(f)
+        existing_ff.append(f)
         port_max = int(port)
     else:
         port_max = max(ports)
     # 往ff里边塞入
-    logging.info("to be add %s" % total)
+    logging.info("%s : to be added!!!" % total)
     updated = []
-    # 已经存在的文件
-    for f in ff:
-        if f['available'] < len(all):
+    # 已经存在的文件, 往slot里加入
+    for f in existing_ff:
+        if f['available'] <= len(all):
             logging.info("File %s, add %s" % (f['filename'], f['available']))
             for a in all[0:f['available']]:
                 f['fobj'].add("%s/%s" % (a.path, a.file), a.id)
                 update_rtsp_record(a.id, f['fobj'])
-            all = all[f['available']:]
+            all = all[f['available']+1:]
             if f['filename'] not in updated:
                 updated.append(f['filename'])
         else:
@@ -130,7 +134,7 @@ def process_ffconfig(scan):
     # 还没塞完
     while len(all):
         scan.update(percentage=int(60 + (before-len(all))/before * 20))
-        port = int(port_max) + 1
+        port = utils.get_available_port()
         file = f"{port}.conf"
         fobj = ffconf.FfConf(file, port)
         if(len(all) > config.ff_conf_max):
@@ -141,7 +145,6 @@ def process_ffconfig(scan):
             all = all[config.ff_conf_max:]
             if fobj.filename not in updated:
                 updated.append(fobj.filename)
-            port_max = int(port_max) + 1
         else:
             logging.info("add %s, %s" % (fobj.filename, len(all)))
             for a in all:
@@ -159,7 +162,7 @@ def get_ff_index():
     for root, dirs, files in os.walk(config.ff_conf_path, topdown=True):
         for f in files:
             fobj = ffconf.FfConf(f)
-            for i,r in enumerate(fobj.rtsps):
+            for i, r in enumerate(fobj.rtsps):
                 index.append(r[1])
     return index
 

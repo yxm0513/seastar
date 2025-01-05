@@ -2,7 +2,9 @@ import re, logging, sys, os
 from . import utils, config
 
 class FfConf():
-    def __init__(self, filename, port=0):
+    def __init__(self, filename, port=None):
+        if not port:
+            self.port = config.port_max
         if not filename.startswith("/"):
             filename = os.path.join(config.ff_conf_path, filename)
         self.filename = filename
@@ -12,7 +14,8 @@ class FfConf():
             self.header = tmp[0].strip()
             self.entries = '<' + tmp[1].strip()
             self.rtsps = re.findall("(?P<config><Stream (?P<id>\d+)>\nFile \"(?P<file>.*)\"\nFormat rtp\n<\/Stream>)", self.entries)
-            # ('<Stream 1>\nFile "/storage2/EVS_ch71_Main_20201026105000_20201026230500_3.mp4"\nFormat rtp\n</Stream>', '1', '/storage2/EVS_ch71_Main_20201026105000_20201026230500_3.mp4')
+            # ('<Stream 1>\nFile "/tmp/3.mp4"\nFormat rtp\n</Stream>', '1', '/tmp/3.mp4')
+            # (string, index, file)
             self.port  = re.findall("RTSPPort (?P<port>\d+)", self.header)[0]
         else: # new
             self.header ='''RTSPPort %s
@@ -25,8 +28,9 @@ MaxBandwidth 10000
             self.entries = ""
             self.rtsps = []
             self.port = port
+        self.check()
 
-    def __len__(self):
+    def size(self):
         return len(self.rtsps)
 
     def get_all_index(self):
@@ -64,17 +68,56 @@ MaxBandwidth 10000
         self.save()
 
     def get_content(self):
-        tmp = ""
-        for r in self.rtsps:
-            tmp += r[0] + "\n" # 就是需要的字符串
-        self.content = self.header + "\n"+ tmp
+        if self.rtsps:
+            tmp = ""
+            for r in self.rtsps:
+                tmp += r[0] + "\n" # 就是需要的字符串
+            self.content = self.header + "\n"+ tmp
+        else:
+            self.content = ""
+        return self.content
 
+    def check(self):
+        self.rtsps = [r for r in self.rtsps if os.path.exists(r[2])]
+        if len(self.rtsps):
+            self.get_content()
+            self.save()
+        else:
+            self.delete_file()
     def save(self):
         self.get_content()
         utils.write_file(self.filename, self.content)
 
     def delete_file(self):
         utils.delete_file(self.filename)
+
+
+class FF():
+
+    def __init__(self, filename=''):
+        self.filename = filename
+        self.ffconf = FfConf(self.filename)
+        self.pid = 0
+
+    def start(self):
+        self.pid = utils.start_ff_server(self.filename)
+        return True
+
+    def is_live(self):
+        if self.pid:
+            return True
+        else:
+            return False
+
+    def stop(self):
+        if utils.stop_ff_server(self.filename):
+            self.pid = 0
+            return True
+        else:
+            return False
+    def restart(self):
+        self.stop()
+        self.start()
 
 
 if __name__ == '__main__':
