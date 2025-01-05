@@ -1,5 +1,5 @@
 <template>
-    <div>
+    <div class="md-container">
       <div  @click="toggle_scan">
         <el-button :type="getTypeByScaning" circle class="scan">
           <span v-if="scanning">

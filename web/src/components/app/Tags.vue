@@ -1,5 +1,5 @@
 <template>
-    <div>
+    <div class="md-container">
       <el-table :data="AfterChangeData" v-loading="loading"
         :row-key="getRowKeys"
         :expand-row-keys="expands"
