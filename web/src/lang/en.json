@@ -44,7 +44,7 @@
 	"扫描启动": "Start Scan",
 	"失败 : {0}": "Fail : {0}",
 	"搜索": "Search",
-	"同一文件的RTSP": "Same RTSP address",
+	"同一文件的RTSP": "RTSP addresses of same file",
 	"详情：": "Details：",
 	"查看": "View",
 	"批量更新": "Batch Update",

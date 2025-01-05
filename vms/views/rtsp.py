@@ -188,11 +188,10 @@ def rtsp(rtsp_id):
             "status": "ok"
         }
     """
-    logging.info("received : %s" % request.json)
     if request.method == "GET":
         tmp = models.RTSP.query.get(rtsp_id)
         return jsonify({"status": "ok", "data": tmp, "info": tmp.info})
-        # 这里因为提高响应速度才使用的info放在完，否则所有的记录/rtsps都会带着，现在是需要的时候在用
+        # 这里因为提高响应速度才使用的info，否则所有的记录/rtsps都会带着，现在是需要的时候再用
     if request.method == "DELETE":
         tmp = models.RTSP.query.get(rtsp_id)
         # 删除文件
