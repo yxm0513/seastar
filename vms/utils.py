@@ -82,24 +82,26 @@ def start_ff_server(name, force=True):
         name = name.split("/")[-1]
     run_cmd("screen -ls")
     logging.info(f"start screen for {name}")
-    code = get_pid_by_name(f"vms_ff_{name}")
-    if code: # 已经存在
+    pid = get_pid_by_name(f"vms_ff_{name}")
+    if pid: # 已经存在
         if force: #必须
             stop_ff_server(name)
         else:# 不必须, 已经存在
-            return True
+            return pid
     file = os.path.join(config.ff_conf_path, name)
     run_cmd(f"screen -S vms_ff_{name} -d -m bash -c 'ffserver -f {file}'")
+    pid = get_pid_by_name(f"vms_ff_{name}")
+    return pid
 
 def stop_ff_server(name):
-    code = get_pid_by_name(f"vms_ff_{name}")
-    cmd = f"kill -9 {code} 2>&1 > /dev/null"
+    pid = get_pid_by_name(f"vms_ff_{name}")
+    cmd = f"kill -9 {pid} 2>&1 > /dev/null"
     logging.info("kill ffserver: %s" % cmd)
     run_cmd(cmd)
-    out = os.system("screen -wipe 2>&1 > /dev/null")
+    os.system("screen -wipe 2>&1 > /dev/null")
     time.sleep(2)
     run_cmd("screen -ls")
-
+    return True
 
 
 def write_pid():
