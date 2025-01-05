@@ -5,3 +5,5 @@ flask-msearch
 Flask-JWT-extended
 flask_sqlalchemy
 gunicorn
+watchdog
+celery

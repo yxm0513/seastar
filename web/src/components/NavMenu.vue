@@ -71,12 +71,12 @@ h2 {
   bottom: 0;
   width: 0;
   height: 2px;
-  background-color: #985f0d;
+  background-color: #bce8f1;
   transition: width 0.3s ease, left 0.3s ease;
 }
 
 .menu-item:hover {
-  color: #985f0d;
+  color: #bce8f1;
 }
 
 .menu-item:hover::after {

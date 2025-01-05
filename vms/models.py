@@ -131,7 +131,7 @@ class Scan(db.Model, mixins):
     def get_last_id(cls):
         obj = cls.query.all()
         if obj:
-            logging.info("最新的scan ID %s" % str(obj[-1].id))
+            logging.info("New scan ID %s" % str(obj[-1].id))
             return int(obj[-1].id)
         else:
             return 0

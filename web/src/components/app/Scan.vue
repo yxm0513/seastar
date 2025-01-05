@@ -1,12 +1,12 @@
 <template>
     <div>
-      <div class="scan" @click="toggle_scan">
-        <el-button :type="getTypeByScaning" circle>
+      <div  @click="toggle_scan">
+        <el-button :type="getTypeByScaning" circle class="scan">
           <span v-if="scanning">
-            <i class="el-icon-loading"></i>
+            <i class="el-icon-loading switch-button"></i>
           </span>
           <span v-else>
-            <i class="el-icon-switch-button"></i>
+            <i class="el-icon-switch-button switch-button" ></i>
           </span>
         </el-button>
       </div>
@@ -218,12 +218,28 @@ export default {
 .scan {
   margin-right: 40px;
   float: right;
+  font-weight: bold;
+  background-color: transparent;
+}
+
+.switch-button {
+  font-weight: bold;
+  color: #985f0d;
+}
+
+.switch-button:hover {
+  color: black;
+  cursor: pointer;
+}
+.el-button.is-circle {
+  padding: 8px;
 }
 button {
   padding: 8px 13px;
   line-height: 1;
   font-family: inherit;
   font-size: 0.7rem;
+  color: black;
 }
 
 pre {
