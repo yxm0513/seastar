@@ -423,16 +423,36 @@ def action():
         }
     """
     logging.info("received : %s" % request.json)
+    config.task_id = None
+    config.result = None
     if request.method == "POST":
         if request.json["event_id"] == 1: # start scan
-            task = current_app.celery.send_task('vms.worker.scan_main', args=[], kwargs={})
-            logging.info(f'created task with id {task.id}')
+            if not config.task_id:
+                result = current_app.celery.send_task('vms.worker.scan_main', args=[], kwargs={})
+                task_id = result.id
+                logging.info(f'created task with id {task_id}')
+            else:
+                logging.info(f"already has task running {task_id}")
         if request.json["event_id"] == 2: # check scan
-            ret = utils.check_screen_exists('vms_scan')
-            return jsonify({"status": "fail", "data": ret})
+            active_tasks = current_app.celery.control.inspect().active()
+            # 检查任务是否正在运行
+            is_running = any(
+                task['id'] == config.task_id for worker_tasks in active_tasks.values() for task in worker_tasks)
+            if is_running:
+                return jsonify({"status": "ok", "data": 'Running'})
+            else:
+                return jsonify({"status": "ok", "data": 'Stopped'})
         if request.json["event_id"] == 3: # stop scan
-            if utils.check_screen_exists('vms_scan'):
-                utils.stop_screen_job('vms_scan')
+            if config.task_id:
+                current_app.celery.control.revoke(config.task_id, terminate=True)
+                if result.ready():
+                    try:
+                        task_result = result.get()
+                        logging.info("任务结果:", task_result)
+                    except Exception as e:
+                        logging.info("任务执行失败:", e)
+                    config.result = None
+                    config.task_id = None
             scan = models.Scan.get_last()
             scan.status = 2
             scan.save()

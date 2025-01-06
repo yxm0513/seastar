@@ -73,7 +73,7 @@
                   prop="ff_port"
                 >
                   <el-input
-                    v-model="sysinfo.ff_port"
+                    v-model.number="sysinfo.ff_port"
                     placeholder="9100"
                     autocomplete="on"
                     size="mini"
