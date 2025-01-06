@@ -23,7 +23,8 @@ def finish():
         installed.value = "OK"
         return jsonify({"status": "ok"})
     else:
-        models.SiteConfig(key="installed", value="OK")
+        tmp = models.SiteConfig(key="installed", value="OK")
+        tmp.save()
         return jsonify({"status": "ok"})
 
 

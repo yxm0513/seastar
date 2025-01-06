@@ -164,17 +164,17 @@ export default {
       return obj ? Object.keys(obj).length === 0 : true;
     },
     isInstalled(){
-      this.$axios
+      return this.$axios
         .get("installed")
         .then((res) => {
-          if(res.installed){
+          if(res.data.installed === true){
             return true;
           }else{
             return false;
           }
         })
         .catch((error) => {
-          return flase;
+          return false;
         });
     },
     getAdmin() {
@@ -291,12 +291,18 @@ export default {
     },
   },
   mounted() {
-    if(this.isInstalled()){
-      this.$router.push('/');
-    }else{
-      this.getAdmin();
-      this.getSysConfig();
-    }
+    this.isInstalled().then((isInstalled) => {
+      if (isInstalled) {
+        console.log("Installed");
+        this.$router.push('/');
+      } else {
+        console.log("Not installed");
+        this.getAdmin();
+        this.getSysConfig();
+      }
+    }).catch((error) => {
+      console.error("Error:", error);
+    });
   },
 };
 </script>
