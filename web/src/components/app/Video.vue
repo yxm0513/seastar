@@ -62,11 +62,11 @@
               <el-descriptions-item>
                 <el-drawer :visible.sync="drawer" :with-header="false">
                   <span
-                    ><b>Info:</b>
-                    <pre>{{ detail }} </pre>
+                    ><H2 style="text-align: center"> Info </H2>
+                    <pre class="details">{{ detail }} </pre>
                   </span>
                 </el-drawer>
-                <template slot="label">{{$t('详情：')}}</template>
+                <template slot="label" >{{$t('详情：')}}</template>
                 <el-link
                   type="info"
                   icon="el-icon-info"
@@ -538,5 +538,9 @@ export default {
   align-items: center;
   justify-content: center;
   margin: 20px 0 30px 0;
+}
+.details {
+  padding: 5px;
+  text-wrap: normal;
 }
 </style>

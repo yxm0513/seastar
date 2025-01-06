@@ -6,7 +6,7 @@ logging.info("root path :%s" % path)
 port_max = 9100
 
 be_port = 3700
-ff_conf_max = 150
+ff_conf_max = 10
 ff_conf_path = os.path.join(path, "data/ffconf")
 thumbnail_path = os.path.join(path, "data/thumbnail")
 db_path = os.path.join(path, "data/db")
@@ -46,7 +46,9 @@ def load_db_config():
     rows = cursor.fetchall()
     for row in rows:
         globals()[row[0]] = row[1]
-
-load_db_config()
+try:
+   load_db_config()
+except:
+   print("run first time")
 
 

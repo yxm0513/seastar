@@ -2,7 +2,7 @@ import i18n from './lang/index'
 import Vue from "vue";
 import router from "vue-router";
 import Install from "./components/admin/Install.vue";
-import Video from "./components/app/Video.vue";
+import Vms from "./components/app/Vms.vue";
 import Tags from "./components/app/Tags.vue";
 import Setting from "./components/app/Setting.vue";
 import Scan from "./components/app/Scan.vue";
@@ -37,12 +37,12 @@ export default new router({
     {
       path: "/",
       name: "root",
-      component: Video,
+      component: Vms,
     },
     {
       path: "/vms",
-      name: "Video",
-      component: Video,
+      name: "Vms",
+      component: Vms,
     },
     {
       path: "/vms/tags",

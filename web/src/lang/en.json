@@ -55,7 +55,7 @@
 	"批量更新成功": "Batch update successfully.",
 	"批量删除成功": "Batch delete successfully.",
 	"此操作将删除数据库记录，并移动文件到deleted, 是否继续?": "data will be deleted from database，also move files to deleted folder, continue?",
-	"提示": "Prompt",
+	"提示": "Notice:",
 	"确定": "OK",
 	"取消": "Cancel",
 	"删除 {0} 成功.": "Delete {0} successfully.",

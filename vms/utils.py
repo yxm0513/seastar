@@ -229,7 +229,9 @@ def get_dimension(filename):
     return "".join(t)
 
 def get_info(filename):
-    return run_cmd(f"ffprobe -v quiet -show_format  -show_streams -pretty \"{filename}\"")
+    info = run_cmd(f"ffprobe -v quiet -show_format  -show_streams -pretty \"{filename}\"")
+    info = info.replace("\n\n", "\n")
+    return info
 
 def get_duration(filename):
     result = subprocess.run(["ffprobe", "-v", "error", "-show_entries",

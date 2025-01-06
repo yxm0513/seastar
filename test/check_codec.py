@@ -7,7 +7,7 @@ sys.path.append("/root/xinming/flask_app")
 from vms import config
 from vms import utils
 
-path = "/storage2/app_samba/aie/garbage/垃圾检测/阴天"
+path = "/tmp"
 
 for root, dirs, files in os.walk(path, topdown=False):
     for f in files:

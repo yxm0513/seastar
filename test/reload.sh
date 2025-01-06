@@ -1,5 +1,5 @@
 echo "reload"
-path="/storage4/appbackup"
+path="/vmsbackup"
 from="/root/xinming/flask_app"
 mdkir -p "${from}"/db
 mkdir -p "${from}"/ffconf/
