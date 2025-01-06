@@ -95,10 +95,6 @@
             <el-col :span="12">
             <el-form size="mini">
               <h4>{{$t('设置')}}<span style="color: green">{{$t('完成')}}</span>！</h4>
-              <el-form-item>
-                <el-button @click="prevStep()">{{$t('上一步')}}</el-button>
-                <el-button type="primary" @click="finish()">{{$t('完成')}}</el-button>
-              </el-form-item>
             </el-form>
             </el-col>
             </el-row>
@@ -229,6 +225,9 @@ export default {
     nextStep() {
       if (this.activeStep < 3) {
         this.activeStep++;
+      }
+      if (this.activeStep ===2 ){
+        this.finish();
       }
     },
     prevStep() {
