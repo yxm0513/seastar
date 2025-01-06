@@ -294,6 +294,7 @@ export default {
     this.isInstalled().then((isInstalled) => {
       if (isInstalled) {
         console.log("Installed");
+        this.$message.info("system inited before.")
         this.$router.push('/');
       } else {
         console.log("Not installed");
