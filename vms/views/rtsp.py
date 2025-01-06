@@ -458,5 +458,15 @@ def send_file(path):
     response.headers.add('Access-Control-Allow-Origin', '*')
     return response
 
+@rtsp_mod.route("/video/<rtsp_id>", methods = ['GET'])
+# @jwt_required()
+def send_video(rtsp_id):
+    if request.method == 'GET':
+        rtsp = models.RTSP.query.filter_by(id=rtsp_id).first()
+        logging.info("file is : %s/%s" % (rtsp.path, rtsp.file))
+        response = make_response(send_from_directory(rtsp.path, rtsp.file))
+        response.headers.add("Access-Control-Allow-Origin", "*")
+        return response
+
 
 

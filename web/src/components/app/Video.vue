@@ -15,14 +15,13 @@
           <template slot-scope="props">
             <el-row>
               <el-col :span="12">
-                <img
-                  :src="
-                    'http://' +
-                    $config.ip +
-                    ':'+ $config.port + '/thumbnail/' +
-                    props.row.thumbnail
-                  "
-                />
+                <video
+                  :src="get_video_url(props.row)"
+                  class="video"
+                  id="video"
+                  controls
+                  style="width: 95%; height: 95%"
+                ></video>
               </el-col>
               <el-col :span="12">
             <el-descriptions
@@ -81,8 +80,25 @@
             </el-row>
           </template>
         </el-table-column>
-        <el-table-column prop="file" label="File" sortable> </el-table-column>
-        <el-table-column prop="rtsp" label="RTSP" sortable> </el-table-column>
+        <el-table-column prop="file" label="File" sortable>
+          <template slot-scope="props">
+            <el-popover placement="top-start" width="200" trigger="hover">
+              <el-image :src="get_image(props.row)"></el-image>
+              <span slot="reference">{{ props.row.file }}</span>
+            </el-popover>
+          </template>
+        </el-table-column>
+        <el-table-column prop="rtsp" label="RTSP" sortable>
+          <template #default="{ row }">
+            <el-link :underline="false">
+              {{ row.rtsp }}
+            </el-link>
+            <i v-if="row.rtsp"
+               style="margin-left: 4px; cursor: pointer"
+               class="el-icon-document-copy"
+               @click="copyText(row.rtsp)"></i>
+          </template>
+        </el-table-column>
         <el-table-column prop="tags" label="Tags" sortable> </el-table-column>
         <el-table-column label="Actions" width="100px">
           <template slot-scope="props">
@@ -275,6 +291,26 @@ export default {
     this.getVideos(this.page);
   },
   methods: {
+    get_video_url(row) {
+      console.log(row)
+      return "http://" + this.$config.ip  + ":3700/video/" + row.id;
+    },
+    get_image(row) {
+      return "http://" + this.$config.ip + ":3700/thumbnail/" + row.thumbnail;
+    },
+    showthumbnail(row) {},
+    formatter(row, column) {
+      return `${row.settings[0].value} - ${row.settings[1].value}`;
+    },
+    copyText(text) {
+      const input = document.createElement('input');
+      input.value = text;
+      document.body.appendChild(input);
+      input.select();
+      document.execCommand('copy');
+      document.body.removeChild(input);
+      this.$message.success('复制成功');
+    },
     get_detail(id) {
       var that = this;
       this.$axios.get("rtsp/" + id)
