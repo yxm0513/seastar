@@ -4,32 +4,32 @@
       <el-col :span="5">
         <el-card shadow="always" class="stat-item">
           <i class="el-icon-files"></i>
-          <span class="stat-value">Files: {{stats.rtsp}}</span>
+          <span class="stat-value">Files: <span class="stat-value-num">{{stats.rtsp}}</span></span>
         </el-card>
       </el-col>
       <el-col :span="5">
         <el-card shadow="always" class="stat-item">
           <i class="el-icon-s-flag"></i>
-          <span class="stat-value">FFserver: {{stats.ffserver_live}}/{{stats.ffserver_all}} </span>
+          <span class="stat-value">FFserver: <span class="stat-value-num">{{stats.ffserver_live}}/{{stats.ffserver_all}}</span></span>
         </el-card>
       </el-col>
       <el-col :span="5">
         <el-card shadow="always" class="stat-item">
           <i class="el-icon-cpu"></i>
-          <span class="stat-value"> CPU: {{stats.cpu_usage}} </span>
+          <span class="stat-value"> CPU: <span class="stat-value-num">{{stats.cpu_usage}}</span></span>
         </el-card>
       </el-col>
       <el-col :span="5">
         <el-card shadow="always" class="stat-item">
           <i class="el-icon-c-scale-to-original"></i>
-          <span class="stat-value">Mem: {{stats.mem_usage}}</span>
+          <span class="stat-value">Mem: <span class="stat-value-num">{{stats.mem_usage}}</span></span>
           <!--<span style="font-size: 0.8rem;">({{stats.mem_used}}/{{stats.mem_total}})</span>-->
         </el-card>
       </el-col>
       <el-col :span="4">
         <el-card shadow="always" class="stat-item">
           <i class="el-icon-coin"></i>
-          <span class="stat-value">Disk: {{stats.disk_usage}}</span>
+          <span class="stat-value">Disk: <span class="stat-value-num">{{stats.disk_usage}}</span></span>
         </el-card>
       </el-col>
     </el-row>
@@ -97,8 +97,11 @@ export default {
 
 .stat-value {
   font-family: "Tsukimi Rounded", serif;
-  font-weight: 400;
   font-style: normal;
+}
+
+.stat-value-num {
+  font-weight: 900;
 }
 
 </style>
