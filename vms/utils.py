@@ -1,6 +1,7 @@
 import subprocess, os, re, psutil
 import logging, sys, time, json, uuid, socket
 from vms import config
+from vms import ffconf
 
 
 def disable_warnings():
@@ -105,13 +106,22 @@ def stop_ff_server(name):
 
 
 def get_all_ff_servers():
-    pass
+    ffs = []
+    for root, dirs, files in os.walk(config.ff_conf_path, topdown=True):
+        for f in files:
+            ffobj = ffconf.FF(f)
+            ffs.append(ffobj)
+    return ffs
 
 def start_all_ff_servers():
-    pass
+    ffs = get_all_ff_servers()
+    for f in ffs:
+        f.start()
 
 def stop_all_ff_servers():
-    pass
+    ffs = get_all_ff_servers()
+    for f in ffs:
+        f.stop()
 
 def write_pid():
     output = open("/tmp/vms.lock", "w")

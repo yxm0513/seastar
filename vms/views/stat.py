@@ -37,9 +37,10 @@ def stats():
     stat['disk_used'] = disk_used
     stat['disk_usage'] = disk_usage
     # ffserver
-    live, all = FF.get_instances(stat=True)
-    stat['ffserver_live'] = live
-    stat['ffserver_all'] = all
+    ffs = utils.get_all_ff_servers()
+    live = [f.live for f in ffs if f.live]
+    stat['ffserver_live'] = len(live)
+    stat['ffserver_all'] = len(ffs)
     # rtsps
     all = models.RTSP.query.order_by(models.RTSP.id.desc()).all()
     stat['rtsp'] = len(all)

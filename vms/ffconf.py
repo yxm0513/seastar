@@ -141,10 +141,13 @@ class FF():
         if self.pid:
             if utils.stop_ff_server(self.filename):
                 self.pid = 0
+                self.live = False
                 return True
             else:
+                self.live = False
                 return False
         else:
+            self.live = False
             return True
 
     def restart(self):

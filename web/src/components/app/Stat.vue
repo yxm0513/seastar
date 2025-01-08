@@ -3,32 +3,32 @@
     <el-row :gutter="12">
       <el-col :span="5">
         <el-card shadow="always" class="stat-item">
-          <i class="el-icon-files"></i>
+          <i class="el-icon-files stat-icon"></i>
           <span class="stat-value">Files: <span class="stat-value-num">{{stats.rtsp}}</span></span>
         </el-card>
       </el-col>
       <el-col :span="5">
         <el-card shadow="always" class="stat-item">
-          <i class="el-icon-s-flag"></i>
+          <i class="el-icon-s-flag stat-icon"></i>
           <span class="stat-value">FFserver: <span class="stat-value-num">{{stats.ffserver_live}}/{{stats.ffserver_all}}</span></span>
         </el-card>
       </el-col>
       <el-col :span="5">
         <el-card shadow="always" class="stat-item">
-          <i class="el-icon-cpu"></i>
+          <i class="el-icon-cpu stat-icon"></i>
           <span class="stat-value"> CPU: <span class="stat-value-num">{{stats.cpu_usage}}</span></span>
         </el-card>
       </el-col>
       <el-col :span="5">
         <el-card shadow="always" class="stat-item">
-          <i class="el-icon-c-scale-to-original"></i>
+          <i class="el-icon-c-scale-to-original stat-icon"></i>
           <span class="stat-value">Mem: <span class="stat-value-num">{{stats.mem_usage}}</span></span>
           <!--<span style="font-size: 0.8rem;">({{stats.mem_used}}/{{stats.mem_total}})</span>-->
         </el-card>
       </el-col>
       <el-col :span="4">
         <el-card shadow="always" class="stat-item">
-          <i class="el-icon-coin"></i>
+          <i class="el-icon-coin stat-icon"></i>
           <span class="stat-value">Disk: <span class="stat-value-num">{{stats.disk_usage}}</span></span>
         </el-card>
       </el-col>
@@ -103,5 +103,12 @@ export default {
 .stat-value-num {
   font-weight: 900;
 }
+
+.stat-icon {
+  color: #67b168;
+  font-weight: 900;
+  font-size: large;
+}
+
 
 </style>
