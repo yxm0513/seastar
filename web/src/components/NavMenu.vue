@@ -92,12 +92,13 @@ h2 {
   bottom: 0;
   width: 0;
   height: 1px;
-  background-color: #bce8f1;
+  background-color: black;
   transition: width 0.3s ease, left 0.3s ease;
 }
 
 .menu-item:hover {
-  color: #bce8f1;
+  color: black;
+  font-weight: 900;
 }
 
 .menu-item:hover::after {
