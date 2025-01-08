@@ -99,12 +99,14 @@ class FF():
         self.filename = filename
         self.ffconf = FfConf(self.filename)
         self.pid = 0
-        self.live = False
         FF.instances.append(self)
 
     def __del__(self):
         FF.instances.remove(self)
 
+    @property
+    def live(self):
+        return self.is_live()
     @classmethod
     def get_instances(cls, live=False, stat=False):
         if live or stat:
@@ -130,10 +132,8 @@ class FF():
     def is_live(self):
         self.pid = utils.get_pid_by_name(self.filename)
         if self.pid:
-            self.live = True
             return True
         else:
-            self.live = False
             return False
 
     def stop(self):
@@ -141,13 +141,10 @@ class FF():
         if self.pid:
             if utils.stop_ff_server(self.filename):
                 self.pid = 0
-                self.live = False
                 return True
             else:
-                self.live = False
                 return False
         else:
-            self.live = False
             return True
 
     def restart(self):
