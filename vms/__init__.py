@@ -8,7 +8,7 @@ from vms.models import db, RTSP, search, Scan, User
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager
 from datetime import timedelta
-import random
+import random, logging
 
 app = Flask(__name__, static_url_path='', static_folder='')
 CORS(app, resources={r"*": {"origins": "*"}})
@@ -22,6 +22,11 @@ app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
 from vms.worker import celery_app as celery
 if not hasattr(app, 'celery'):
     setattr(app, 'celery', celery)
+
+if app.debug:
+    logging.basicConfig(level=logging.INFO, filename='/tmp/dev.log')
+else:
+    logging.basicConfig(level=logging.WARNING, filename='/tmp/dev.log')
 
 jwt = JWTManager(app)
 db.init_app(app)

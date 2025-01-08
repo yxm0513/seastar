@@ -38,7 +38,7 @@ def stats():
     stat['disk_usage'] = disk_usage
     # ffserver
     ffs = utils.get_all_ff_servers()
-    live = [f.live for f in ffs if f.live]
+    live = [f for f in ffs if f.is_live()]
     stat['ffserver_live'] = len(live)
     stat['ffserver_all'] = len(ffs)
     # rtsps

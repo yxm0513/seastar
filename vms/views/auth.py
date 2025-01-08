@@ -10,7 +10,6 @@ auth_mod = Blueprint('auth', __name__)
 @auth_mod.route("/login", methods=["POST"])
 def login():
     data = request.get_json()
-    #logging.info(data)
     user = models.User.authenticate(**data)
     if not user:
         return jsonify({ 'message': '认证失败', 'authenticated': False }), 200

@@ -73,8 +73,13 @@ def stop_screen_job(name):
     return True
 
 def get_pid_by_name(process_name):
-    for proc in psutil.process_iter(['pid', 'name']):
-        if process_name in proc.info['name']:
+    logging.info(f"get pid of {process_name}")
+    for proc in psutil.process_iter(['pid', 'name', 'cmdline']):
+        print(f"get pid of {proc.info}")
+        logging.info(f"get pid of {proc.info}")
+        cmdline = proc.info.get('cmdline', '')
+        if process_name in cmdline:
+            print(f"pid is proc.info['pid'] for {process_name}")
             return proc.info['pid']
     return None
 
@@ -83,7 +88,7 @@ def start_ff_server(name, force=True):
         name = name.split("/")[-1]
     run_cmd("screen -ls")
     logging.info(f"start screen for {name}")
-    pid = get_pid_by_name(f"vms_ff_{name}")
+    pid = get_pid_by_name(f"ff_{name}")
     if pid: # 已经存在
         if force: #必须
             stop_ff_server(name)
