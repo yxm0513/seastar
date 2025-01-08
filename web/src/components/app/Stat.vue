@@ -26,7 +26,7 @@
           <!--<span style="font-size: 0.8rem;">({{stats.mem_used}}/{{stats.mem_total}})</span>-->
         </el-card>
       </el-col>
-      <el-col :span="4">
+      <el-col :span="5">
         <el-card shadow="always" class="stat-item">
           <i class="el-icon-coin stat-icon"></i>
           <span class="stat-value">Disk: <span class="stat-value-num">{{stats.disk_usage}}</span></span>
@@ -82,7 +82,11 @@ export default {
 
 </script>
 
-<style>
+<style scoped>
+.el-col-5{
+	width: 20%;
+}
+
 .stat-container {
   margin: 20px 30px;
   padding-bottom: 20px;
@@ -109,6 +113,5 @@ export default {
   font-weight: 900;
   font-size: large;
 }
-
 
 </style>
