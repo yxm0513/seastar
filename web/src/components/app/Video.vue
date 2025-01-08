@@ -1,7 +1,7 @@
 <template>
   <div class="table-container">
       <el-dropdown class="dropdown">
-        <button class="dropbtn el-icon-s-operation"></button>
+        <button class="dropbtn el-icon-caret-left"></button>
         <el-dropdown-menu slot="dropdown" class="dropdown-menu">
           <el-dropdown-item>
             <span @click="batchUpdate" :disabled="selected.length == 0">{{$t('批量更新')}}</span>
@@ -524,13 +524,9 @@ export default {
 }
 
 .dropbtn {
-  background-color: #4CAF50;
-  border-radius: 50%;
-  color: white;
-  padding: 3px;
+  color: black;
   font-size: 20px;
-  border: none;
-  cursor: pointer;
+  width: 40px;
 }
 .pagination-container {
   display: flex;
