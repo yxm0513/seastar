@@ -1,5 +1,16 @@
 <template>
   <div class="table-container">
+      <el-dropdown class="dropdown">
+        <button class="dropbtn el-icon-s-operation"></button>
+        <el-dropdown-menu slot="dropdown" class="dropdown-menu">
+          <el-dropdown-item>
+            <span @click="batchUpdate" :disabled="selected.length == 0">{{$t('批量更新')}}</span>
+          </el-dropdown-item>
+          <el-dropdown-item>
+            <span @click="batchDelete" :disabled="selected.length == 0">{{$t('批量删除')}}</span>
+          </el-dropdown-item>
+        </el-dropdown-menu>
+      </el-dropdown>
       <el-table
         :data="videos"
         ref="table"
@@ -118,17 +129,6 @@
           </template>
         </el-table-column>
       </el-table>
-      <el-dropdown class="dropdown">
-      <button class="dropbtn">☰</button>
-      <el-dropdown-menu slot="dropdown" class="dropdown-menu">
-        <el-dropdown-item>
-          <span @click="batchUpdate" :disabled="selected.length == 0">{{$t('批量更新')}}</span>
-        </el-dropdown-item>
-        <el-dropdown-item>
-          <span @click="batchDelete" :disabled="selected.length == 0">{{$t('批量删除')}}</span>
-        </el-dropdown-item>
-      </el-dropdown-menu>
-    </el-dropdown>
       <div class="pagination-container">
         <el-pagination
           background
@@ -519,17 +519,16 @@ export default {
 }
 
 .dropdown {
-  position: absolute;
-  top: 0;
-  right: 0;
-  z-index: 1000;
+  float: right;
+  margin: 3px 20px;
 }
 
 .dropbtn {
   background-color: #4CAF50;
+  border-radius: 50%;
   color: white;
   padding: 3px;
-  font-size: 16px;
+  font-size: 20px;
   border: none;
   cursor: pointer;
 }

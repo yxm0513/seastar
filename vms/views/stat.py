@@ -1,0 +1,48 @@
+from flask import Blueprint, request, jsonify, send_from_directory, make_response, current_app
+import logging, os, psutil
+from vms.ffconf import FF
+from vms import models
+from vms import utils
+from vms import config
+from vms import ffconf
+
+from flask_jwt_extended import jwt_required
+stat_mod = Blueprint('stat', __name__)
+
+@stat_mod.route("/stats", methods=["GET"])
+@jwt_required()
+def stats():
+    stat = {}
+    # CPU
+    cpu_usage = psutil.cpu_percent(interval=1)
+    stat['cpu_usage'] = f"{cpu_usage}%"
+    # mem
+    mem = psutil.virtual_memory()
+    mem_total = f"{mem.total / (1024 ** 3):.2f}GB"
+    mem_avail = f"{mem.available / (1024 ** 3):.2f}GB"
+    mem_used = f"{ mem.used / (1024 ** 3):.2f}GB"
+    mem_usage = f"{mem.percent}%"
+    stat['mem_total'] = mem_total
+    stat['mem_avail'] = mem_avail
+    stat['mem_used'] = mem_used
+    stat['mem_usage'] = mem_usage
+    # disk
+    disk_usage = psutil.disk_usage('/')
+    disk_total = f"{disk_usage.total / (1024 ** 3):.2f}GB"
+    disk_used = f"{disk_usage.used / (1024 ** 3):.2f}GB"
+    disk_avail = f"{disk_usage.free / (1024 ** 3):.2f}GB"
+    disk_usage = f"{disk_usage.percent}%"
+    stat['dis_total'] = disk_total
+    stat['disk_avail'] = disk_avail
+    stat['disk_used'] = disk_used
+    stat['disk_usage'] = disk_usage
+    # ffserver
+    live, all = FF.get_instances(stat=True)
+    stat['ffserver_live'] = live
+    stat['ffserver_all'] = all
+    # rtsps
+    all = models.RTSP.query.order_by(models.RTSP.id.desc()).all()
+    stat['rtsp'] = len(all)
+
+
+    return jsonify({"status": "ok", 'data': stat})

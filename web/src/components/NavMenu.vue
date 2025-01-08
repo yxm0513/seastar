@@ -16,10 +16,23 @@
           <a href="/vms" class="menu-item">{{$t('首 页')}}</a>
           <a href="/vms/scan" class="menu-item">{{$t('扫 描')}}</a>
           <a href="/vms/tags" class="menu-item"> Tags </a>
-          <a href="/vms/api" class="menu-item"> API </a>
-          <a href="/mds" class="menu-item"> {{$t('文 档')}} </a>
           <a href="/vms/setting" class="menu-item">{{$t('设 置')}}</a>
-          <a href="/vms/about" class="menu-item">{{$t('关 于')}}</a>
+          <el-dropdown>
+            <div class="el-dropdown-link">
+              <i class="el-icon-caret-bottom el-icon--right menu-item"> {{$t('文 档')}}  </i>
+            </div>
+            <el-dropdown-menu slot="dropdown" style="background-color: #67b168;">
+              <el-dropdown-item icon="el-icon-news">
+                <a href="/vms/api" class="menu-item"> API </a>
+              </el-dropdown-item>
+              <el-dropdown-item icon="el-icon-tickets">
+                <a href="/mds" class="menu-item"> {{$t('文 档')}} </a>
+              </el-dropdown-item>
+              <el-dropdown-item icon="el-icon-collection">
+                <a href="/vms/about" class="menu-item">{{$t('关 于')}}</a>
+              </el-dropdown-item>
+            </el-dropdown-menu>
+          </el-dropdown>
         </div>
       </div>
     </el-col>
@@ -64,9 +77,12 @@ h2 {
 
 .menu-item {
   color: white;
-  padding: 3px 10px;
+  padding: 0px 10px;
+  font-weight: bold;
   border-bottom: 2px solid transparent;
   position: relative;
+  height: 100%;
+  text-decoration: none;
 }
 
 .menu-item::after {
@@ -102,4 +118,7 @@ h2 {
   padding: 2px;
 }
 
+[class*=" el-icon-"], [class^=el-icon-] {
+  -webkit-font-smoothing: unset !important;
+}
 </style>

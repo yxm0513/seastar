@@ -93,31 +93,73 @@ MaxBandwidth 10000
 
 
 class FF():
+    instances = []
 
     def __init__(self, filename=''):
         self.filename = filename
         self.ffconf = FfConf(self.filename)
         self.pid = 0
+        self.live = False
+        FF.instances.append(self)
+
+    def __del__(self):
+        FF.instances.remove(self)
+
+    @classmethod
+    def get_instances(cls, live=False, stat=False):
+        if live or stat:
+            tmp = []
+            for i in cls.instances:
+                if i.is_live():
+                    tmp.append(i)
+            if stat:
+                return len(tmp), len(cls.instances)
+            else:
+                return tmp
+        else:
+            return cls.instances
 
     def start(self):
-        self.pid = utils.start_ff_server(self.filename)
-        return True
-
-    def is_live(self):
+        utils.start_ff_server(self.filename)
+        self.pid = utils.get_pid_by_name(self.filename)
         if self.pid:
             return True
         else:
             return False
 
-    def stop(self):
-        if utils.stop_ff_server(self.filename):
-            self.pid = 0
+    def is_live(self):
+        self.pid = utils.get_pid_by_name(self.filename)
+        if self.pid:
+            self.live = True
             return True
         else:
+            self.live = False
             return False
+
+    def stop(self):
+        self.pid = utils.get_pid_by_name(self.filename)
+        if self.pid:
+            if utils.stop_ff_server(self.filename):
+                self.pid = 0
+                return True
+            else:
+                return False
+        else:
+            return True
+
     def restart(self):
         self.stop()
         self.start()
+
+    def to_dict(self):
+        return {
+            'live': self.live,
+            'filename': self.filename,
+        }
+    @classmethod
+    def all_instance_to_list(cls):
+        return [i.to_dict() for i in cls.instances]
+
 
 
 if __name__ == '__main__':

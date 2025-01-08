@@ -3,6 +3,7 @@ from vms.views.rtsp import rtsp_mod
 from vms.views.auth import auth_mod
 from vms.views.admin import admin_mod
 from vms.views.markdown import md_mod
+from vms.views.stat import stat_mod
 from vms.models import db, RTSP, search, Scan, User
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager
@@ -29,6 +30,7 @@ app.register_blueprint(auth_mod)
 app.register_blueprint(admin_mod)
 app.register_blueprint(rtsp_mod)
 app.register_blueprint(md_mod)
+app.register_blueprint(stat_mod)
 
 def init_db():
     with app.app_context():

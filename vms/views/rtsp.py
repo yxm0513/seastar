@@ -121,6 +121,15 @@ def rtsps(page=None):
         return jsonify({"status": "ok"})
     return jsonify({"status": "ok"})
 
+
+# get all ffserver instances
+@rtsp_mod.route("/ffs", methods=["GET"])
+@jwt_required()
+def ffs():
+    data = ffconf.FF.all_instance_to_list()
+    return jsonify({"status": "ok", "data": data})
+
+
 # get all by md5
 @rtsp_mod.route("/md5/<string:md5>", methods=["GET"])
 @jwt_required()
