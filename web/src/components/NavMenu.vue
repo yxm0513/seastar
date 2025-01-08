@@ -21,14 +21,14 @@
             <div class="el-dropdown-link">
               <i class="el-icon-caret-bottom el-icon--right menu-item"> {{$t('文 档')}}  </i>
             </div>
-            <el-dropdown-menu slot="dropdown" style="background-color: #67b168;">
-              <el-dropdown-item icon="el-icon-news">
+            <el-dropdown-menu slot="dropdown" class="dropdown">
+              <el-dropdown-item class="el-dropdown-item" icon="el-icon-news">
                 <a href="/vms/api" class="menu-item"> API </a>
               </el-dropdown-item>
-              <el-dropdown-item icon="el-icon-tickets">
+              <el-dropdown-item class="el-dropdown-item" icon="el-icon-tickets">
                 <a href="/mds" class="menu-item"> {{$t('文 档')}} </a>
               </el-dropdown-item>
-              <el-dropdown-item icon="el-icon-collection">
+              <el-dropdown-item class="el-dropdown-item" icon="el-icon-collection">
                 <a href="/vms/about" class="menu-item">{{$t('关 于')}}</a>
               </el-dropdown-item>
             </el-dropdown-menu>
@@ -92,18 +92,27 @@ h2 {
   bottom: 0;
   width: 0;
   height: 1px;
-  background-color: black;
+  background-color: #66512c;
   transition: width 0.3s ease, left 0.3s ease;
 }
 
 .menu-item:hover {
-  color: black;
+  color: #66512c;
   font-weight: 900;
 }
 
 .menu-item:hover::after {
   width: 100%;
   left: 0;
+}
+
+.dropdown {
+  background-color: #67b168;
+}
+
+.el-dropdown-item:hover {
+  color: #66512c;
+  font-weight: 900;
 }
 
 .menu a {
