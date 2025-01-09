@@ -11,6 +11,16 @@
         </el-button>
       </div>
 
+      <el-dialog
+      title="确认停止扫描"
+      :visible.sync="dialogVisible"
+      width="30%">
+      <span>确定要停止扫描吗？</span>
+      <span slot="footer" class="dialog-footer">
+        <el-button @click="dialogVisible = false">取消</el-button>
+        <el-button type="primary" @click="confirm_stop_scan">确认</el-button>
+      </span>
+    </el-dialog>
       <el-table
         :data="scans"
         ref="scanTable"
@@ -65,6 +75,7 @@ export default {
       lastest_id: 0,
       loading: true,
       expands: [],
+      dialogVisible: false,
     };
   },
   methods: {
@@ -120,10 +131,17 @@ export default {
     },
     toggle_scan() {
       if (this.scanning) {
-        this.stop_scan();
+        this.show_stop_confirm();
       } else {
         this.start_scan();
       }
+    },
+    show_stop_confirm() {
+      this.dialogVisible = true;
+    },
+    confirm_stop_scan() {
+      this.dialogVisible = false;
+      this.stop_scan();
     },
     get_scans() {
       this.$axios

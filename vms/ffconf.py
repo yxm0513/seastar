@@ -123,21 +123,21 @@ class FF():
 
     def start(self):
         utils.start_ff_server(self.filename)
-        self.pid = utils.get_pid_by_name(self.filename)
+        self.pid = utils.get_pid_by_name(name='ffserver', conf=self.filename)
         if self.pid:
             return True
         else:
             return False
 
     def is_live(self):
-        self.pid = utils.get_pid_by_name(self.filename)
+        self.pid = utils.get_pid_by_name(name='ffserver', conf=self.filename)
         if self.pid:
             return True
         else:
             return False
 
     def stop(self):
-        self.pid = utils.get_pid_by_name(self.filename)
+        self.pid = utils.get_pid_by_name(name='ffserver', conf=self.filename)
         if self.pid:
             if utils.stop_ff_server(self.filename):
                 self.pid = 0

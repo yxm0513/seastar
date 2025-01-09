@@ -238,7 +238,8 @@ def keep_consistency():
             if not t.rtsp:
                 t.delete()
 
-@celery_app.task(QueueOnce)
+
+@celery_app.task(base=QueueOnce)
 def scan_main():
     utils.setup_log(file=True)
     try:

@@ -72,23 +72,30 @@ def stop_screen_job(name):
     out = os.system("screen -wipe 2>&1 > /dev/null")
     return True
 
-def get_pid_by_name(process_name):
-    logging.info(f"get pid of {process_name}")
+def get_pid_by_name(name='', conf=''):
+    logging.info(f"get pid of {name} + {conf}")
+    pids = []
     for proc in psutil.process_iter(['pid', 'name', 'cmdline']):
-        print(f"get pid of {proc.info}")
-        logging.info(f"get pid of {proc.info}")
-        cmdline = proc.info.get('cmdline', '')
-        if process_name in cmdline:
-            print(f"pid is proc.info['pid'] for {process_name}")
-            return proc.info['pid']
-    return None
+        pname = proc.info.get('name', '')
+        cmdline = proc.info.get('cmdline', [])
+        if name and cmdline and name == pname and conf == cmdline[-1].split('/')[-1]:
+            pids.append(proc.info['pid'])
+    if pids:
+        logging.info(f"pids are {pids} for {name} + {conf}")
+        if len(pids) == 1:
+            return pids[0]
+        else:
+            logging.info(f"More than one pid for {name} + {conf}")
+            return pids
+    else:
+        return None
 
 def start_ff_server(name, force=True):
     if name.startswith("/"):
         name = name.split("/")[-1]
     run_cmd("screen -ls")
     logging.info(f"start screen for {name}")
-    pid = get_pid_by_name(f"ff_{name}")
+    pid = get_pid_by_name(name='ffserver', conf=f"{name}")
     if pid: # 已经存在
         if force: #必须
             stop_ff_server(name)
@@ -96,11 +103,11 @@ def start_ff_server(name, force=True):
             return pid
     file = os.path.join(config.ff_conf_path, name)
     run_cmd(f"screen -S vms_ff_{name} -d -m bash -c 'ffserver -f {file}'")
-    pid = get_pid_by_name(f"vms_ff_{name}")
+    pid = get_pid_by_name(name='ffserver', conf=f"{name}")
     return pid
 
 def stop_ff_server(name):
-    pid = get_pid_by_name(f"vms_ff_{name}")
+    pid = get_pid_by_name(name='ffserver', conf=name)
     cmd = f"kill -9 {pid} 2>&1 > /dev/null"
     logging.info("kill ffserver: %s" % cmd)
     run_cmd(cmd)

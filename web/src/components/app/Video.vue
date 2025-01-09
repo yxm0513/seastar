@@ -292,15 +292,10 @@ export default {
   },
   methods: {
     get_video_url(row) {
-      console.log(row)
       return "http://" + this.$config.ip  + ":3700/video/" + row.id;
     },
     get_image(row) {
       return "http://" + this.$config.ip + ":3700/thumbnail/" + row.thumbnail;
-    },
-    showthumbnail(row) {},
-    formatter(row, column) {
-      return `${row.settings[0].value} - ${row.settings[1].value}`;
     },
     copyText(text) {
       const input = document.createElement('input');
