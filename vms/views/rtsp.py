@@ -1,5 +1,6 @@
 from flask import Blueprint, request, jsonify, send_from_directory, make_response, current_app
 import logging, os
+from celery_once import AlreadyQueued
 from vms import models
 from vms import utils
 from vms import config
@@ -437,11 +438,17 @@ def action():
     if request.method == "POST":
         if request.json["event_id"] == 1: # start scan
             if not config.task_id:
-                result = current_app.celery.send_task('vms.worker.scan_main', args=[], kwargs={})
-                task_id = result.id
-                logging.info(f'created task with id {task_id}')
+                try:
+                    result = current_app.celery.send_task('vms.worker.scan_main', args=[], kwargs={})
+                    config.task_id = result.id
+                    logging.info(f'created task with id {config.task_id}')
+                    return jsonify({"status": "ok", "data": f"{config.task_id}"})
+                except AlreadyQueued:
+                    logging.info(f"already has task running")
+                    return jsonify({"status": "fail", "data": "already running"})
             else:
-                logging.info(f"already has task running {task_id}")
+                logging.info(f"already has task running {config.task_id}")
+                return jsonify({"status": "fail", "data": "already running"})
         if request.json["event_id"] == 2: # check scan
             active_tasks = current_app.celery.control.inspect().active()
             # 检查任务是否正在运行

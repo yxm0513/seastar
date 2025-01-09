@@ -1,7 +1,7 @@
 <template>
   <div class="table-container">
       <el-dropdown class="dropdown">
-        <el-button class="dropbtn" type="success" plain size="mini">操作 <i class="el-icon-menu el-icon--right"></i></el-button>
+        <el-button class="dropbtn" type="success" plain size="mini">操作 <i class="el-icon-caret-right el-icon--right"></i></el-button>
         <el-dropdown-menu slot="dropdown" class="dropdown-menu">
           <el-dropdown-item>
             <span @click="batchUpdate" :disabled="selected.length == 0">{{$t('批量更新')}}</span>

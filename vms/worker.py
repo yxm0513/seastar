@@ -1,4 +1,5 @@
 from celery import Celery
+from celery_once import QueueOnce
 import os, logging, sys
 dir_path = os.path.dirname(os.path.realpath(__file__))
 sys.path.append(os.path.join(dir_path, ".."))
@@ -9,6 +10,14 @@ broker = 'redis://localhost:6379/0'
 backend = 'redis://localhost:6379/0'
 
 celery_app = Celery('vms', broker=broker, backend=backend)
+
+celery_app.conf.ONCE = {
+  'backend': 'celery_once.backends.Redis',
+  'settings': {
+    'url': broker,
+    'default_timeout': 60 * 60
+  }
+}
 
 def get_total_files():
     total = 0
@@ -229,11 +238,12 @@ def keep_consistency():
             if not t.rtsp:
                 t.delete()
 
-@celery_app.task
+@celery_app.task(QueueOnce)
 def scan_main():
     utils.setup_log(file=True)
     try:
-        scan(config.smb)
+        return scan(config.smb)
     except Exception as e:
         logging.info(e)
         keep_consistency()
+        return False

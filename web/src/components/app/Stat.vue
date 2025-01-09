@@ -99,6 +99,12 @@ export default {
   align-items: center;
 }
 
+.stat-item:hover {
+  background-color: #7ec699;
+  border: #3c763d 1px solid;
+  color: white;
+}
+
 .stat-value {
   font-family: "Tsukimi Rounded", serif;
   font-style: normal;
