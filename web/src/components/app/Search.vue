@@ -78,8 +78,6 @@ export default {
   border-color: #9d9d9d;
   outline: none;
   box-shadow: 0 0 5px #4a90e2;
-  background-color: #b0b0b0;
-  color: white;
 }
 
 .search span {

@@ -1,13 +1,12 @@
 import Vue from "vue";
 
-import ElementUI, { Message } from "element-ui";
-import JwPagination from "jw-vue-pagination";
+import ElementUI from "element-ui";
 import "element-ui/lib/theme-chalk/index.css";
 import "@/assets/fontawesome-free-5.15.4-web/css/all.css";
 import DonMessage from "utils"
 import i18n from '@/lang';
 
-import "@/assets/element.scss";
+//import "@/assets/element.scss";
 import "@/assets/main.css";
 import App from "@/App.vue";
 import router from "@/router";
@@ -32,7 +31,6 @@ Vue.prototype.$Message = new DonMessage();
 // use plugin
 Vue.use(ElementUI, {i18n: (key, value) => i18n.t(key, value)});
 Vue.use(Plugin);
-Vue.component("jw-pagination", JwPagination);
 Vue.use(VueMarkdownEditor);
 
 Vue.config.productionTip = false;

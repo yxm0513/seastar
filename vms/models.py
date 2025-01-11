@@ -92,6 +92,29 @@ class RTSP(db.Model, mixins):
         logging.info("最新的ff conf 内视频数量: %s" % count)
         return count
 
+    @classmethod
+    def get_all_tags(cls):
+        all = cls.query.filter(cls.status.isnot(-1)).all()
+        tags = {}
+        for a in all:
+            tmp = [x.strip() for x in a.tags.replace('，', ',').split(',')]
+            for t in tmp:
+                if not t:
+                    continue
+                if t in tags:
+                    tags[t].append(a)
+                else:
+                    tags[t] = [a]
+        ret = []
+        for t in tags:
+            tmp = {}
+            tmp['tags'] = t
+            tmp['count'] = len(tags[t])
+            tmp['obj'] = tags[t]
+            ret.append(tmp)
+        # order by count desc
+        ret.sort(key=lambda x: x['count'], reverse=True)
+        return ret
 @dataclass
 class Scan(db.Model, mixins):
     id: int

@@ -1,0 +1,116 @@
+<template>
+    <div class="md-container">
+      <el-table :data="AfterChangeData" v-loading="loading"
+        :row-key="getRowKeys"
+        :expand-row-keys="expands"
+        @expand-change="expandSelect"
+        stripe
+      >
+        <el-table-column type="expand">
+          <template slot-scope="props">
+            <el-row>
+              <el-col :span="12">
+                <ul>
+                  <li
+                    v-for="item in props.row.obj"
+                    v-if="item.rtsp"
+                    class="Selector"
+                  >
+                    <span @click="getDetail(item)"
+                      >{{ item.rtsp }}
+                      <i class="el-icon-info" style="margin-left: 10px"></i>
+                    </span>
+                    <el-divider></el-divider>
+                  </li>
+                </ul>
+              </el-col>
+              <el-col
+                :span="12"
+                v-html="detail"
+                style="padding-left: 10px"
+              ></el-col>
+            </el-row>
+          </template>
+        </el-table-column>
+        <el-table-column prop="tags" label="Tags" sortable> </el-table-column>
+        <el-table-column prop="count" label="Count" sortable> </el-table-column>
+      </el-table>
+      <div
+        style="
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          margin: 20px 0 30px 0;
+        "
+      >
+        <el-pagination
+        background
+        layout="prev, pager, next"
+        @current-change="handleCurrentChange"
+        :page-size="pageSize"
+        :total="total"
+        >
+      </el-pagination>
+
+      </div>
+    </div>
+</template>
+
+<script>
+import i18n from '../../lang/index'
+
+export default {
+  components: {
+  },
+  data() {
+    return {
+      ffservers: [],
+      pageOfItems: [],
+      loading: true,
+      detail: "",
+      expands: [],
+      pageSize: 20,
+      page: 1,
+      total: 0,
+    };
+  },
+  methods: {
+   getRowKeys(row) {  return row.tags },
+   getFFservers() {
+      this.$axios
+        .get("ffservers")
+        .then((res) => {
+          this.ffservers = res.data.data;
+          this.total = res.data.data.length;
+          this.loading = false;
+        })
+        .catch((error) => {
+          console.log(error);
+        });
+    },
+   handleCurrentChange(val) {
+        this.page = val;
+     }
+  },
+  computed: {
+    AfterChangeData() {
+        let start = (this.page - 1) * this.pageSize;
+        let end = this.page * this.pageSize;
+        return this.tags.slice(start, end)
+    }
+  },
+  created() {
+    this.getFFservers();
+  },
+};
+</script>
+
+<style scoped>
+ul {
+  list-style-type: none;
+}
+.Selector {
+  cursor: pointer;
+}
+
+</style>

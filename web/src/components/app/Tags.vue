@@ -83,7 +83,7 @@ export default {
         row ? this.expands.push(row.tags) : ''
       }
     },
-    getDetail(item) {
+   getDetail(item) {
       this.detail =
         "<img src=http://" +
         this.$config.ip +
@@ -112,7 +112,7 @@ export default {
         item.info +
         "</pre>";
     },
-    getTags() {
+   getTags() {
       this.$axios
         .get("tags")
         .then((res) => {
@@ -124,9 +124,9 @@ export default {
           console.log(error);
         });
     },
-     handleCurrentChange(val) {
+   handleCurrentChange(val) {
         this.page = val;
-     }
+   }
   },
   computed: {
     AfterChangeData() {

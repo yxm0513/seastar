@@ -110,7 +110,19 @@
                @click="copyText(row.rtsp)"></i>
           </template>
         </el-table-column>
-        <el-table-column prop="tags" label="Tags" sortable> </el-table-column>
+        <el-table-column label="Tags" sortable>
+          <template v-slot="scope">
+            <div v-if="scope.row.tags && scope.row.tags.trim() !== ''">
+            <el-tag
+              v-for="tag in scope.row.tags.split(',')"
+              :key="tag"
+              style="margin: 0 2px;"
+            >
+              {{ tag.trim() }}
+            </el-tag>
+            </div>
+      </template>
+        </el-table-column>
         <el-table-column label="Actions" width="100px">
           <template slot-scope="props">
             <span
@@ -143,8 +155,9 @@
         :title="$t('更新')"
         :close-on-click-modal="false"
         :visible.sync="editVisible"
+        @close="handleCloseEdit"
       >
-        <el-form :model="form">
+        <el-form :model="form" label-position="left">
           <el-form-item :label="$t('文件名')" :label-width="formLabelWidth">
             <el-input
               v-model="form.file"
@@ -155,11 +168,31 @@
             ></el-input>
           </el-form-item>
           <el-form-item label="Tags" :label-width="formLabelWidth">
+            <div class="input-with-tags">
             <el-input
-              v-model="form.tags"
-              autocomplete="off"
-              size="mini"
-            ></el-input>
+            v-model="form.tags"
+            ref="saveTagInput"
+            size="small"
+            @keyup.enter.native="handleInputConfirm"
+            @blur="handleInputConfirm"
+            class="input-with-tags-input"
+            >
+              <template v-slot:prepend>
+                <div class="tags-container" v-if="tags.length > 0">
+                  <el-tag
+                  v-for="tag in tags"
+                  :key="tag"
+                  closable
+                  size="small"
+                  @close="handleClose(tag)"
+                  style="margin: 0 2px;"
+                  >
+                  {{ tag }}
+                  </el-tag>
+                </div>
+              </template>
+            </el-input>
+            </div>
           </el-form-item>
           <el-form-item :label="$t('备注')" :label-width="formLabelWidth">
             <el-input
@@ -261,6 +294,7 @@ export default {
   },
   data() {
     return {
+      tags: [],
       editVisible: false,
       batchUpdateVisible: false,
       batchDeleteVisible: false,
@@ -343,6 +377,16 @@ export default {
     },
     handleSelectionChange(val) {
       this.selected = val;
+    },
+    handleClose(tag) {
+      this.tags.splice(this.tags.indexOf(tag), 1);
+    },
+    handleInputConfirm() {
+      const value = this.form.tags.trim();
+      if (value && this.tags.indexOf(value) === -1) {
+        this.tags.push(value);
+      }
+      this.form.tags = '';
     },
     batchUpdate() {
       const files = this.selected.map(function (element) {
@@ -457,9 +501,19 @@ export default {
     editVideo(obj) {
       this.editVisible = true;
       this.form = obj;
+      if(this.form.tags.includes(',')){
+        this.tags = this.form.tags.split(',');
+      } else{
+        this.tags = [];
+      }
+      this.form.tags = '';
+    },
+    handleCloseEdit(){
+      this.form.tags = this.tags.join(',')
     },
     submitVideo(id) {
       this.editVisible = false;
+      this.form.tags = this.tags.join(',');
       this.$axios
         .put("rtsp/" + id, this.form)
         .then((res) => {
@@ -506,7 +560,7 @@ export default {
 };
 </script>
 
-<style scoped>
+<style>
 .table-container {
   position: relative;
   width: 100%;
@@ -531,5 +585,27 @@ export default {
 .details {
   padding: 5px;
   text-wrap: normal;
+}
+
+.input-with-tags {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: wrap;
+  width: 100%;
+}
+
+.el-input__inner {
+  min-width: 200px;
+}
+
+.el-tag {
+  line-height: unset;
+  height: unset;
+}
+
+.el-input-group__prepend {
+  max-width: 100%;
+  background-color: #fff;
+  padding: 0px;
 }
 </style>

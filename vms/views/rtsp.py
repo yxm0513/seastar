@@ -258,27 +258,8 @@ def tags():
         }
     """
     if request.method == "GET":
-        all = models.RTSP.query.filter(models.RTSP.status.isnot(-1)).all()
-        tags = {}
-        for a in all:
-            tmp = [x.strip() for x in a.tags.replace('，',',').split(',')]
-            for t in tmp:
-                if not t:
-                    continue
-                if t in tags:
-                    tags[t].append(a)
-                else:
-                    tags[t] = [a]
-        ret = []
-        for t in tags:
-            tmp = {}
-            tmp['tags'] = t
-            tmp['count'] = len(tags[t])
-            tmp['obj'] = tags[t]
-            ret.append(tmp)
-        # order by count desc
-        ret.sort(key=lambda x:x['count'],reverse=True)
-    return jsonify({"status": "ok", "data": ret})
+        tags = models.RTSP.get_all_tags()
+    return jsonify({"status": "ok", "data": tags})
 
 
 @rtsp_mod.route("/tag/<string:tag>", methods=["GET"])

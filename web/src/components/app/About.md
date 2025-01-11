@@ -11,9 +11,11 @@
 2.  页面点选扫描
 3.  查看新生成的记录获取 RTSP 流及相关信息
 
-<img src="../../assets/1.png" alt="drawing" width="250"/>
-<img src="../../assets/2.png" alt="drawing" width="250"/>
-<img src="../../assets/3.png" alt="drawing" width="250"/>
+[//]: # (<img src="../../assets/1.png" alt="drawing" width="250"/>)
+
+[//]: # (<img src="../../assets/2.png" alt="drawing" width="250"/>)
+
+[//]: # (<img src="../../assets/3.png" alt="drawing" width="250"/>)
 
 单机版本(可以自行部署)
 - 网页： http://:8001

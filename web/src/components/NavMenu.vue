@@ -1,38 +1,37 @@
 <template>
   <el-row>
-    <el-col :span="15">
+    <el-col :span="16">
       <div class="grid-content bg-purple-dark">
         <h2><a href="/vms" class="title" >Streamify RTSP</a></h2>
       </div>
     </el-col>
-    <el-col :span="9">
+    <el-col :span="8">
       <div class="actions">
         <el-row>
           <el-col :span="16"><Search /></el-col>
           <el-col :span="8"><User /></el-col>
         </el-row>
-
         <div class="menu">
           <a href="/vms" class="menu-item">{{$t('首 页')}}</a>
           <a href="/vms/scan" class="menu-item">{{$t('扫 描')}}</a>
-          <a href="/vms/tags" class="menu-item"> Tags </a>
           <a href="/vms/setting" class="menu-item">{{$t('设 置')}}</a>
-          <el-dropdown>
-            <div class="el-dropdown-link">
-              <i class="el-icon-caret-bottom el-icon--right menu-item"> {{$t('文 档')}}  </i>
-            </div>
-            <el-dropdown-menu slot="dropdown" class="dropdown">
-              <el-dropdown-item class="el-dropdown-item" icon="el-icon-news">
-                <a href="/vms/api" class="menu-item"> API </a>
-              </el-dropdown-item>
-              <el-dropdown-item class="el-dropdown-item" icon="el-icon-tickets">
-                <a href="/mds" class="menu-item"> {{$t('文 档')}} </a>
-              </el-dropdown-item>
-              <el-dropdown-item class="el-dropdown-item" icon="el-icon-collection">
-                <a href="/vms/about" class="menu-item">{{$t('关 于')}}</a>
-              </el-dropdown-item>
-            </el-dropdown-menu>
-          </el-dropdown>
+          <a href="/vms/about" class="menu-item">{{$t('关 于')}}</a>
+<!--          <el-dropdown>-->
+<!--            <div class="el-dropdown-link">-->
+<!--              <i class="el-icon-caret-bottom el-icon&#45;&#45;right menu-item"> {{$t('文 档')}}  </i>-->
+<!--            </div>-->
+<!--            <el-dropdown-menu slot="dropdown" class="dropdown">-->
+<!--              <el-dropdown-item class="el-dropdown-item" icon="el-icon-news">-->
+<!--                <a href="/vms/api" class="menu-item"> API </a>-->
+<!--              </el-dropdown-item>-->
+<!--              <el-dropdown-item class="el-dropdown-item" icon="el-icon-tickets">-->
+<!--                <a href="/mds" class="menu-item"> {{$t('文 档')}} </a>-->
+<!--              </el-dropdown-item>-->
+<!--              <el-dropdown-item class="el-dropdown-item" icon="el-icon-collection">-->
+<!--                <a href="/vms/about" class="menu-item">{{$t('关 于')}}</a>-->
+<!--              </el-dropdown-item>-->
+<!--            </el-dropdown-menu>-->
+<!--          </el-dropdown>-->
         </div>
       </div>
     </el-col>
@@ -72,7 +71,6 @@ h2 {
   font-weight: bold;
   display:flex;
   justify-content: space-between;
-
 }
 
 .menu-item {

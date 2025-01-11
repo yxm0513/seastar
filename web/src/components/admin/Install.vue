@@ -308,7 +308,7 @@ export default {
 };
 </script>
 
-<style>
+<style scoped>
 
 .content {
   width: 70%;

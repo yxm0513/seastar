@@ -42,8 +42,10 @@ def stats():
     stat['ffserver_live'] = len(live)
     stat['ffserver_all'] = len(ffs)
     # rtsps
-    all = models.RTSP.query.order_by(models.RTSP.id.desc()).all()
-    stat['rtsp'] = len(all)
-
+    rtsp = models.RTSP.query.order_by(models.RTSP.id).all()
+    stat['rtsp'] = len(rtsp)
+    # tags
+    tags = models.RTSP.get_all_tags()
+    stat['tags'] = len(tags)
 
     return jsonify({"status": "ok", 'data': stat})
