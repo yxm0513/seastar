@@ -116,7 +116,7 @@
             <el-tag
               v-for="tag in scope.row.tags.split(',')"
               :key="tag"
-              style="margin: 0 2px;"
+              style="margin: 0px 2px;"
             >
               {{ tag.trim() }}
             </el-tag>
@@ -499,16 +499,23 @@ export default {
       });
     },
     editVideo(obj) {
+      console.log(obj);
       this.editVisible = true;
       this.form = obj;
       if(this.form.tags.includes(',')){
         this.tags = this.form.tags.split(',');
       } else{
-        this.tags = [];
+        if(this.form.tags.trim() && !this.tags.includes(this.form.tags.trim())){
+          this.tags.push(this.form.tags.trim());
+        }else{
+          this.tags = [];
+        }
       }
+      console.log(this.tags)
       this.form.tags = '';
     },
     handleCloseEdit(){
+      this.editVisible = false;
       this.form.tags = this.tags.join(',')
     },
     submitVideo(id) {
@@ -588,10 +595,10 @@ export default {
 }
 
 .input-with-tags {
-  display: flex;
-  flex-direction: column;
-  flex-wrap: wrap;
   width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  flex-direction: column;
 }
 
 .el-input__inner {
@@ -607,5 +614,7 @@ export default {
   max-width: 100%;
   background-color: #fff;
   padding: 0px;
+  border-right: none;
 }
+
 </style>
