@@ -499,7 +499,6 @@ export default {
       });
     },
     editVideo(obj) {
-      console.log(obj);
       this.editVisible = true;
       this.form = obj;
       if(this.form.tags.includes(',')){
@@ -508,15 +507,15 @@ export default {
         if(this.form.tags.trim() && !this.tags.includes(this.form.tags.trim())){
           this.tags.push(this.form.tags.trim());
         }else{
-          this.tags = [];
+          this.tags = []
         }
       }
-      console.log(this.tags)
       this.form.tags = '';
     },
     handleCloseEdit(){
       this.editVisible = false;
-      this.form.tags = this.tags.join(',')
+      this.form.tags = this.tags.join(',');
+      this.tags = [];
     },
     submitVideo(id) {
       this.editVisible = false;
