@@ -1,13 +1,13 @@
 <template>
   <div class="table-container">
       <el-dropdown class="dropdown">
-        <el-button class="dropbtn" type="success" plain size="mini">操作 <i class="el-icon-caret-right el-icon--right"></i></el-button>
+        <el-button class="dropbtn" type="success" plain size="mini">{{$t('批量')}} <i class="el-icon-caret-right el-icon--right"></i></el-button>
         <el-dropdown-menu slot="dropdown" class="dropdown-menu">
           <el-dropdown-item>
-            <span @click="batchUpdate" :disabled="selected.length == 0">{{$t('批量更新')}}</span>
+            <span @click="batchUpdate" :disabled="selected.length == 0">{{$t('更新')}}</span>
           </el-dropdown-item>
           <el-dropdown-item>
-            <span @click="batchDelete" :disabled="selected.length == 0">{{$t('批量删除')}}</span>
+            <span @click="batchDelete" :disabled="selected.length == 0">{{$t('删除')}}</span>
           </el-dropdown-item>
         </el-dropdown-menu>
       </el-dropdown>
@@ -168,31 +168,12 @@
             ></el-input>
           </el-form-item>
           <el-form-item label="Tags" :label-width="formLabelWidth">
-            <div class="input-with-tags">
-            <el-input
-            v-model="form.tags"
-            ref="saveTagInput"
-            size="small"
-            @keyup.enter.native="handleInputConfirm"
-            @blur="handleInputConfirm"
-            class="input-with-tags-input"
-            >
-              <template v-slot:prepend>
-                <div class="tags-container" v-if="tags.length > 0">
-                  <el-tag
-                  v-for="tag in tags"
-                  :key="tag"
-                  closable
-                  size="small"
-                  @close="handleClose(tag)"
-                  style="margin: 0 2px;"
-                  >
-                  {{ tag }}
-                  </el-tag>
-                </div>
-              </template>
-            </el-input>
-            </div>
+            <vue-tags-input
+              v-model="tag"
+              :tags="tags"
+              @tags-changed="newTags => tags = newTags"
+              class="tags-input"
+            />
           </el-form-item>
           <el-form-item :label="$t('备注')" :label-width="formLabelWidth">
             <el-input
@@ -216,27 +197,17 @@
       >
         <el-form :model="form">
           <el-form-item :label="$t('文件名')" :label-width="formLabelWidth">
-            <ul>
-              <li
-                v-for="file in form.files"
-                size="mini"
-                style="
-                  list-style-type: none;
-                  padding: 0;
-                  mrgin: 0;
-                  line-height: 18px;
-                "
-              >
+            <span v-for="file in form.files">
                 {{ file }}
-              </li>
-            </ul>
+            </span>
           </el-form-item>
           <el-form-item label="Tags" :label-width="formLabelWidth">
-            <el-input
-              v-model="form.tags"
-              autocomplete="off"
-              size="mini"
-            ></el-input>
+            <vue-tags-input
+              v-model="tag"
+              :tags="tags"
+              @tags-changed="newTags => tags = newTags"
+              class="tags-input"
+            />
           </el-form-item>
           <el-form-item :label="$t('备注')" :label-width="formLabelWidth">
             <el-input
@@ -255,23 +226,12 @@
           >
         </div>
       </el-dialog>
-      <el-dialog :title="$t('批量删除')" :visible.sync="batchDeleteVisible">
+      <el-dialog :title="deletedialogTitle" :visible.sync="batchDeleteVisible">
         <el-form :model="form">
           <el-form-item :label="$t('文件名')" :label-width="formLabelWidth">
-            <ul>
-              <li
-                v-for="file in form.files"
-                size="mini"
-                style="
-                  list-style-type: none;
-                  padding: 0;
-                  mrgin: 0;
-                  line-height: 18px;
-                "
-              >
-                {{ file }}
-              </li>
-            </ul>
+            <span v-for="file in form.files">
+              {{ file }}
+            </span>
           </el-form-item>
         </el-form>
         <div slot="footer" class="dialog-footer">
@@ -288,12 +248,15 @@
 
 <script>
 import i18n from '../../lang/index'
+import VueTagsInput from '@johmun/vue-tags-input';
 
 export default {
   components: {
+    VueTagsInput
   },
   data() {
     return {
+      tag: '',
       tags: [],
       editVisible: false,
       batchUpdateVisible: false,
@@ -307,6 +270,7 @@ export default {
         rtsp: "",
         tags: "",
         comments: "",
+        files:[],
       },
       formLabelWidth: "120px",
       loading: true,
@@ -323,6 +287,14 @@ export default {
   },
   created:function() {
     this.getVideos(this.page);
+  },
+  computed: {
+    deletedialogTitle() {
+      console.log(this.form)
+      if (this.form.files){
+        return this.$t('批量删除') + ':' + this.form.files.length + ' ' + this.$t('文件');
+      }
+    }
   },
   methods: {
     get_video_url(row) {
@@ -378,27 +350,22 @@ export default {
     handleSelectionChange(val) {
       this.selected = val;
     },
-    handleClose(tag) {
-      this.tags.splice(this.tags.indexOf(tag), 1);
-    },
-    handleInputConfirm() {
-      const value = this.form.tags.trim();
-      if (value && this.tags.indexOf(value) === -1) {
-        this.tags.push(value);
-      }
-      this.form.tags = '';
-    },
     batchUpdate() {
-      const files = this.selected.map(function (element) {
-        return element.file;
-      });
-      this.form.files = files;
-      this.batchUpdateVisible = true;
+      if(this.selected.length > 0){
+        this.batchUpdateVisible = true;
+        const files = this.selected.map(function (element) {
+          return element.file;
+        });
+        this.form.files = files;
+      }else{
+        this.$Message.success(i18n.t('请先选择文件'));
+      }
     },
     batchUpdateSubmit() {
       const ids = this.selected.map(function (element) {
         return element.id;
       });
+      this.form.tags = this.tags.map(tag => tag.text).join(',');
       const data = { ids: ids, form: this.form };
       this.$axios
         .put("rtsps", data)
@@ -418,11 +385,15 @@ export default {
         });
     },
     batchDelete() {
-      const files = this.selected.map(function (element) {
-        return element.file;
-      });
-      this.form.files = files;
-      this.batchDeleteVisible = true;
+      if(this.selected.length > 0){
+        const files = this.selected.map(function (element) {
+          return element.file;
+        });
+        this.form.files = files;
+        this.batchDeleteVisible = true;
+      }else{
+        this.$Message.success(i18n.t('请先选择文件'));
+      }
     },
     batchDeleteSubmit() {
       const ids = this.selected.map(function (element) {
@@ -502,10 +473,13 @@ export default {
       this.editVisible = true;
       this.form = obj;
       if(this.form.tags.includes(',')){
-        this.tags = this.form.tags.split(',');
+        this.tags = this.form.tags.split(',').map(item => ({
+          text: item.trim(),
+          tiClasses: ["ti-valid"]
+        }));
       } else{
-        if(this.form.tags.trim() && !this.tags.includes(this.form.tags.trim())){
-          this.tags.push(this.form.tags.trim());
+        if(this.form.tags.trim() && !this.tags.includes(this.form.tags.trim())) {
+          this.tags.push({text: this.form.tags.trim(), tiClasses: ["ti-valid"]});
         }else{
           this.tags = []
         }
@@ -514,12 +488,12 @@ export default {
     },
     handleCloseEdit(){
       this.editVisible = false;
-      this.form.tags = this.tags.join(',');
+      this.form.tags = this.tags.map(tag => tag.text).join(',');
       this.tags = [];
     },
     submitVideo(id) {
       this.editVisible = false;
-      this.form.tags = this.tags.join(',');
+      this.form.tags = this.tags.map(tag => tag.text).join(',');
       this.$axios
         .put("rtsp/" + id, this.form)
         .then((res) => {
@@ -592,28 +566,15 @@ export default {
   padding: 5px;
   text-wrap: normal;
 }
-
-.input-with-tags {
+.tags-input {
   width: 100%;
-  display: flex;
-  flex-wrap: wrap;
-  flex-direction: column;
+  max-width: unset !important;
+  height: 28px;
+  line-height: 28px;
+  border-radius: 4px;
 }
-
-.el-input__inner {
-  min-width: 200px;
-}
-
-.el-tag {
-  line-height: unset;
-  height: unset;
-}
-
-.el-input-group__prepend {
-  max-width: 100%;
-  background-color: #fff;
-  padding: 0px;
-  border-right: none;
+.ti-input {
+  padding: 0px !important;
 }
 
 </style>

@@ -11,6 +11,7 @@
   "dependencies": {
     "@babel/cli": "^7.15.4",
     "@babel/node": "^7.15.4",
+    "@johmun/vue-tags-input": "^2.1.0",
     "@kangc/v-md-editor": "^1.7.7",
     "axios": "^0.21.1",
     "babel-core": "^6.26.3",
@@ -18,7 +19,6 @@
     "copy-webpack-plugin": "^4.6.0",
     "element-ui": "^2.15.5",
     "html-loader": "^2.1.2",
-    "jw-vue-pagination": "^1.0.3",
     "popper.js": "^1.12.9",
     "v-fit-columns": "^0.2.0",
     "velocity-animate": "^1.5.2",

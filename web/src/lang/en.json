@@ -50,6 +50,7 @@
 	"批量更新": "Batch Update",
 	"批量删除": "Batch Delete",
 	"更新": "Update",
+	"删除": "Delete",
 	"文件名": "Filename",
 	"备注": "Comments",
 	"批量更新成功": "Batch update successfully.",
@@ -75,5 +76,9 @@
 	"文 档": "Documents",
 	"编辑": "Edit",
 	"保存失败": "Save failed.",
-	"预览": "Preview"
+	"预览": "Preview",
+	"文件": "File",
+	"请先选择文件": "Please select files firstly.",
+	"操作": "Perform",
+	"批量": "Batch"
 }
