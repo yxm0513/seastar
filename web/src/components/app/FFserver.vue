@@ -5,9 +5,24 @@
         @expand-change="expandSelect"
         stripe
       >
-        <el-table-column prop="conf" label="Conf" sortable> </el-table-column>
-        <el-table-column prop="status" label="Status" sortable> </el-table-column>
-
+        <el-table-column prop="filename" label="Filename" sortable> </el-table-column>
+        <el-table-column prop="pid" label="PID"> </el-table-column>
+        <el-table-column label="Status" sortable>
+          <template v-slot="scope">
+            <span :class="{'status-online': scope.row.live, 'status-offline': !scope.row.live}">
+          {{ scope.row.live ? $t('在线') : $t('离线') }}
+            </span>
+          </template>
+        </el-table-column>
+         <el-table-column :label="$t('执行')" width="100px">
+          <template v-slot="scope">
+            <el-switch
+              v-model="scope.row.live"
+              active-color="#13ce66"
+              inactive-color="#ff4949">
+            </el-switch>
+          </template>
+        </el-table-column>
       </el-table>
     </div>
 </template>
@@ -22,7 +37,7 @@ export default {
     return {
       ffservers: [],
       confs: [],
-      switch: true,
+      value: true,
       loading: true,
     };
   },
@@ -57,4 +72,11 @@ export default {
 </script>
 
 <style scoped>
+.status-online {
+  color: #67b168;
+}
+
+.status-offline {
+  color: red;
+}
 </style>

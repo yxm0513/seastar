@@ -57,17 +57,18 @@ export default {
   mounted() {
     this.startGetStat();
   },
-  beforeDestroy() {
-    this.stopGetStat();
-  },
+  // beforeDestroy() {
+  //   this.stopGetStat();
+  // },
   methods: {
     emitChangeComponent(index) {
       EventBus.$emit('change-component', index);
     },
     startGetStat() {
-      this.intervalId = setInterval(() => {
-        this.getStat();
-      }, 1000);
+      // this.intervalId = setInterval(() => {
+      //   this.getStat();
+      // }, 5000);
+      this.getStat();
     },
     stopGetStat() {
       if (this.intervalId) {

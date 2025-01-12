@@ -51,11 +51,18 @@ def stats():
     return jsonify({"status": "ok", 'data': stat})
 
 
+# @stat_mod.route("/ffservers", methods=["GET"])
+# @jwt_required()
+# def ffservers():
+#     ffs = utils.get_all_ff_servers()
+#     return jsonify({"status": "ok", 'data': [f.to_dict for f in ffs]})
+
+# get all ffserver instances
 @stat_mod.route("/ffservers", methods=["GET"])
 @jwt_required()
 def ffservers():
-    ffs = utils.get_all_ff_servers()
-    return jsonify({"status": "ok", 'data': ffs})
+    data = ffconf.FF.all_instance_to_list()
+    return jsonify({"status": "ok", "data": data})
 
 @stat_mod.route("/ffserver", methods=["POST"])
 @jwt_required()

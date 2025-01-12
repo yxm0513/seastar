@@ -94,6 +94,11 @@ MaxBandwidth 10000
 
 class FF():
     instances = []
+    def __new__(cls, filename=''):
+        for instance in cls.instances:
+            if instance.filename == filename:
+                return instance
+        return super().__new__(cls)
 
     def __init__(self, filename=''):
         self.filename = filename
@@ -155,6 +160,7 @@ class FF():
         return {
             'live': self.live,
             'filename': self.filename,
+            'pid': self.pid
         }
     @classmethod
     def all_instance_to_list(cls):
