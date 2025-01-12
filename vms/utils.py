@@ -91,6 +91,10 @@ def get_pid_by_name(name='', conf=''):
         return None
 
 def start_ff_server(name, force=True):
+    ffs = get_all_ff_servers(live=True)
+    if len(ffs) > config.ffserver_max:
+        logging.info(f"already have max ffserver")
+        return False
     if name.startswith("/"):
         name = name.split("/")[-1]
     run_cmd("screen -ls")
@@ -117,21 +121,26 @@ def stop_ff_server(name):
     return True
 
 
-def get_all_ff_servers():
+def get_all_ff_servers(live = None):
     ffs = []
     for root, dirs, files in os.walk(config.ff_conf_path, topdown=True):
         for f in files:
             ffobj = ffconf.FF(f)
             ffs.append(ffobj)
-    return ffs
+    if live == True:
+        return [f for f in ffs if f.live]
+    elif live == False:
+        return [f for f in ffs if not f.live]
+    else:
+        return ffs
 
 def start_all_ff_servers():
-    ffs = get_all_ff_servers()
+    ffs = get_all_ff_servers(live=False)
     for f in ffs:
         f.start()
 
 def stop_all_ff_servers():
-    ffs = get_all_ff_servers()
+    ffs = get_all_ff_servers(live=True)
     for f in ffs:
         f.stop()
 
@@ -299,7 +308,9 @@ def read_file(file):
 
 
 def delete_file(file):
+    return True
     if os.path.exists(file):
         os.system(f"rm -rf {file}")
+        return True
     else:
         return True

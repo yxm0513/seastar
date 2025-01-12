@@ -32,12 +32,12 @@
             </el-row>
           </template>
         </el-table-column>
-        <el-table-column label="Tags" sortable>
+        <el-table-column :label="$t('标签')" sortable>
           <template slot-scope="props">
             <el-tag>{{props.row.tags}}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="count" label="Count" sortable> </el-table-column>
+        <el-table-column prop="count" :label="$t('数量')" sortable> </el-table-column>
       </el-table>
       <div
         style="

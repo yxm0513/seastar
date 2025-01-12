@@ -10,19 +10,20 @@ import {EventBus} from "components/app/event-bus";
 import Stat from "components/app/Stat.vue";
 import Video from "components/app/Video.vue";
 import Tags from "components/app/Tags.vue";
-import FFsserver from "components/app/FFserver.vue";
+import FFserver from "components/app/FFserver.vue";
 
 
 export default {
   components: {
     Stat,
     Video,
-    Tags
+    Tags,
+    FFserver
   },
   data (){
     return {
       active : 0,
-      components : ['Video', 'FFsserver', 'Tags']
+      components : ['Video', 'FFserver', 'Tags']
     }
   },
   computed: {

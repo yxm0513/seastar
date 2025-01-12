@@ -457,15 +457,6 @@ def action():
     return jsonify({"status": "ok"})
 
 
-@rtsp_mod.route("/ffservers", methods=["GET"])
-@jwt_required()
-def ffservers():
-    pass
-
-@rtsp_mod.route("/ffserver/<port>", methods=["POST"])
-@jwt_required()
-def ffserver():
-    pass
 
 @rtsp_mod.route('/thumbnail/<path>', methods=["GET"])
 #@jwt_required()

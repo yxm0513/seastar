@@ -68,7 +68,7 @@ def update_rtsp_record(index, fobj):
     tmp = models.RTSP.query.filter(models.RTSP.status.isnot(-1)).filter_by(id=index).first()
     # update database
     tmp.rtsp = config.rtsp_base + ":%s/%s" % (fobj.port, tmp.id)
-    tmp.ff_conf = fobj.filename.split('/'[-1])
+    tmp.ff_conf = fobj.filename.split('/')[-1]
     logging.info("%s :%s updated with %s %s" % (tmp.id, tmp.file, tmp.rtsp, tmp.ff_conf))
     tmp.save()
 

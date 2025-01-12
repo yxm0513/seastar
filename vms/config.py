@@ -1,12 +1,13 @@
 import os, logging, json, sqlite3
-smb = '/tmp/smb'
+smb = '/Users/xinming/smb'
 path = os.path.join(os.path.dirname(os.path.realpath(__file__)), "..")
 logging.info("root path :%s" % path)
 
 port_max = 9100
 
 be_port = 3700
-ff_conf_max = 10
+ff_conf_max = 10 # 配置文件内文件数量
+ffserver_max = 10 # 同时启动的ffserver
 ff_conf_path = os.path.join(path, "data/ffconf")
 thumbnail_path = os.path.join(path, "data/thumbnail")
 db_path = os.path.join(path, "data/db")

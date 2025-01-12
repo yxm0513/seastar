@@ -49,3 +49,15 @@ def stats():
     stat['tags'] = len(tags)
 
     return jsonify({"status": "ok", 'data': stat})
+
+
+@stat_mod.route("/ffservers", methods=["GET"])
+@jwt_required()
+def ffservers():
+    ffs = utils.get_all_ff_servers()
+    return jsonify({"status": "ok", 'data': ffs})
+
+@stat_mod.route("/ffserver", methods=["POST"])
+@jwt_required()
+def ffserver():
+    return jsonify({"status": "ok", 'data': []})

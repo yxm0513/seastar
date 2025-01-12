@@ -4,7 +4,7 @@
       <el-col :span="4">
         <el-card shadow="always" class="stat-item" @click.native="emitChangeComponent(0)">
           <i class="el-icon-files stat-icon"></i>
-          <span class="stat-value">Files: <span class="stat-value-num">{{stats.rtsp}}</span></span>
+          <span class="stat-value">{{$t('文件')}}: <span class="stat-value-num">{{stats.rtsp}}</span></span>
         </el-card>
       </el-col>
       <el-col :span="4">
@@ -16,7 +16,7 @@
       <el-col :span="4">
         <el-card shadow="always" class="stat-item" @click.native="emitChangeComponent(2)">
           <i class="el-icon-collection-tag stat-icon"></i>
-          <span class="stat-value">Tags: <span class="stat-value-num">{{stats.tags}}</span></span>
+          <span class="stat-value">{{$t('标签')}}: <span class="stat-value-num">{{stats.tags}}</span></span>
         </el-card>
       </el-col>
       <el-col :span="4">
@@ -62,7 +62,6 @@ export default {
   },
   methods: {
     emitChangeComponent(index) {
-      console.log('hh');
       EventBus.$emit('change-component', index);
     },
     startGetStat() {

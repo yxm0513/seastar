@@ -91,7 +91,7 @@
             </el-row>
           </template>
         </el-table-column>
-        <el-table-column prop="file" label="File" sortable>
+        <el-table-column prop="file" :label="$t('文件')" sortable>
           <template slot-scope="props">
             <el-popover placement="top-start" width="200" trigger="hover">
               <el-image :src="get_image(props.row)"></el-image>
@@ -110,7 +110,7 @@
                @click="copyText(row.rtsp)"></i>
           </template>
         </el-table-column>
-        <el-table-column label="Tags" sortable>
+        <el-table-column :label="$t('标签')" sortable>
           <template v-slot="scope">
             <div v-if="scope.row.tags && scope.row.tags.trim() !== ''">
             <el-tag
@@ -123,7 +123,7 @@
             </div>
       </template>
         </el-table-column>
-        <el-table-column label="Actions" width="100px">
+        <el-table-column :label="$t('执行')" width="100px">
           <template slot-scope="props">
             <span
               style="color: Dodgerblue; margin-right: 10px"
@@ -197,9 +197,12 @@
       >
         <el-form :model="form">
           <el-form-item :label="$t('文件名')" :label-width="formLabelWidth">
-            <span v-for="file in form.files">
+            <div class="flex-container">
+              <span v-for="file in form.files">
                 {{ file }}
-            </span>
+              </span>
+            </div>
+
           </el-form-item>
           <el-form-item label="Tags" :label-width="formLabelWidth">
             <vue-tags-input
@@ -358,7 +361,7 @@ export default {
         });
         this.form.files = files;
       }else{
-        this.$Message.success(i18n.t('请先选择文件'));
+        this.$Message.info(i18n.t('请先选择文件'));
       }
     },
     batchUpdateSubmit() {
@@ -392,7 +395,7 @@ export default {
         this.form.files = files;
         this.batchDeleteVisible = true;
       }else{
-        this.$Message.success(i18n.t('请先选择文件'));
+        this.$Message.info(i18n.t('请先选择文件'));
       }
     },
     batchDeleteSubmit() {
@@ -577,4 +580,10 @@ export default {
   padding: 0px !important;
 }
 
+.flex-container {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  padding: 1px;
+}
 </style>

@@ -80,5 +80,9 @@
 	"文件": "File",
 	"请先选择文件": "Please select files firstly.",
 	"操作": "Perform",
-	"批量": "Batch"
+	"批量": "Batch",
+	"文件": "File",
+	"标签": "Tag",
+	"执行": "Actions",
+	"数量": "Count"
 }

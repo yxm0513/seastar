@@ -16,13 +16,6 @@ export default {
 </script>
 
 <style scoped>
-.md-container {
-  max-width: 85%;
-  margin-left: auto;
-  margin-right: auto;
 
-  margin-top: 20px;
-  margin-bottom: 20px;
-}
 </style>
 
