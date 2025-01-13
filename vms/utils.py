@@ -106,7 +106,7 @@ def start_ff_server(name, force=True):
         else:# 不必须, 已经存在
             return pid
     file = os.path.join(config.ff_conf_path, name)
-    run_cmd(f"screen -S vms_ff_{name} -d -m bash -c 'ffserver -f {file}'")
+    run_cmd(f"screen -S ff_{name} -d -m bash -c 'ffserver -f {file}'")
     pid = get_pid_by_name(name='ffserver', conf=f"{name}")
     return pid
 

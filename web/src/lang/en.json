@@ -84,5 +84,7 @@
 	"文件": "File",
 	"标签": "Tag",
 	"执行": "Actions",
-	"数量": "Count"
+	"数量": "Count",
+	"在线": "Online",
+	"离线": "Offline"
 }

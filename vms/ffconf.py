@@ -98,13 +98,17 @@ class FF():
         for instance in cls.instances:
             if instance.filename == filename:
                 return instance
-        return super().__new__(cls)
+        instance = super().__new__(cls)
+        instance.__init__(filename)
+        return instance
 
     def __init__(self, filename=''):
-        self.filename = filename
-        self.ffconf = FfConf(self.filename)
-        self.pid = 0
-        FF.instances.append(self)
+        if not hasattr(self, 'initialized'):
+            self.filename = filename
+            self.ffconf = FfConf(self.filename)
+            self.pid = 0
+            FF.instances.append(self)
+            self.initialized = True
 
     def __del__(self):
         FF.instances.remove(self)
