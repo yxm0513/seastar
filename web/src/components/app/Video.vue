@@ -6,7 +6,7 @@
           <el-dropdown-item>
             <span @click="batchUpdate" :disabled="selected.length == 0">{{$t('更新')}}</span>
           </el-dropdown-item>
-          <el-dropdown-item>
+          <el-dropdown-item v-if="isAdmin">
             <span @click="batchDelete" :disabled="selected.length == 0">{{$t('删除')}}</span>
           </el-dropdown-item>
         </el-dropdown-menu>
@@ -94,20 +94,29 @@
         <el-table-column prop="file" :label="$t('文件')" sortable>
           <template slot-scope="props">
             <el-popover placement="top-start" width="200" trigger="hover">
-              <el-image :src="get_image(props.row)"></el-image>
-              <span slot="reference">{{ props.row.file }}</span>
+              <el-image v-if="props.row.thumbnail" :src="get_image(props.row)"></el-image>
+              <span v-else class="muted">No thumbnail</span>
+              <span slot="reference">
+                {{ props.row.file }}
+                <el-tag v-if="isPending(props.row)" size="mini" type="info" effect="plain">pending</el-tag>
+              </span>
             </el-popover>
           </template>
         </el-table-column>
         <el-table-column prop="rtsp" label="RTSP" sortable>
           <template #default="{ row }">
-            <el-link :underline="false">
-              {{ row.rtsp }}
-            </el-link>
-            <i v-if="row.rtsp"
-               style="margin-left: 4px; cursor: pointer"
-               class="el-icon-document-copy"
-               @click="copyText(row.rtsp)"></i>
+            <template v-if="row.rtsp">
+              <el-link :underline="false">{{ row.rtsp }}</el-link>
+              <i
+                style="margin-left: 4px; cursor: pointer"
+                class="el-icon-document-copy"
+                title="Copy RTSP URL"
+                @click="copyText(row.rtsp)"
+              ></i>
+            </template>
+            <span v-else class="muted">
+              {{ isPending(row) ? 'Pending assignment to an engine' : '—' }}
+            </span>
           </template>
         </el-table-column>
         <el-table-column :label="$t('标签')" sortable>
@@ -134,8 +143,9 @@
             <span
               style="color: Tomato"
               class="myhover"
+              title="Delete video (admin)"
               @click="deleteVideo(props.row.id, props.row.file)"
-              v-if="last_action != 'getDeletedVideos'"
+              v-if="isAdmin && last_action != 'getDeletedVideos'"
               ><i class="el-icon-delete"></i
             ></span>
           </template>
@@ -252,6 +262,7 @@
 <script>
 import i18n from '../../lang/index'
 import VueTagsInput from '@johmun/vue-tags-input';
+import { encodePath, errorMessage, mediaUrl } from '../../utils/api';
 
 export default {
   components: {
@@ -289,9 +300,19 @@ export default {
     };
   },
   created:function() {
-    this.getVideos(this.page);
+    // Support landing on /vms with ?search_value=... (Search is in the header
+    // on every page, so the component may be created with a search already set).
+    if (this.$route.query && this.$route.query.search_value) {
+      this.$store.commit("set_search", this.$route.query.search_value);
+      this.search(1);
+    } else {
+      this.getVideos(1);
+    }
   },
   computed: {
+    isAdmin() {
+      return this.$store.getters.isAdmin;
+    },
     deletedialogTitle() {
       console.log(this.form)
       if (this.form.files){
@@ -301,10 +322,16 @@ export default {
   },
   methods: {
     get_video_url(row) {
-      return "http://" + this.$config.ip  + ":3700/video/" + row.id;
+      return mediaUrl("/video/" + encodeURIComponent(row.id));
     },
     get_image(row) {
-      return "http://" + this.$config.ip + ":3700/thumbnail/" + row.thumbnail;
+      if (!row.thumbnail) return "";
+      return mediaUrl("/thumbnail/" + encodePath(row.thumbnail));
+    },
+    isPending(row) {
+      if (!row) return false;
+      if (row.state) return row.state === "pending";
+      return !row.rtsp;
     },
     copyText(text) {
       const input = document.createElement('input');
@@ -319,11 +346,13 @@ export default {
       var that = this;
       this.$axios.get("rtsp/" + id)
         .then((res) => {
-          that.detail = res.data.info.replace(/(^[ \t]*\n)/gm, "");
+          const body = res.data || {};
+          const d = body.data !== undefined && body.data !== null ? body.data : body;
+          that.detail = String((d && d.info) || body.info || "").replace(/(^[ \t]*\n)/gm, "");
           that.drawer = true;
         })
         .catch((error) => {
-          console.log(error);
+          that.$Message.error(errorMessage(error, "Could not load details."));
         });
     },
     getRowKeys(row) {
@@ -415,7 +444,7 @@ export default {
           this.$Message.success(i18n.t('批量删除成功'));
         })
         .catch((error) => {
-          console.log(error);
+          this.$Message.error(errorMessage(error, "Batch delete failed."));
         });
     },
     getVideos(val) {
@@ -425,12 +454,14 @@ export default {
       this.$axios
         .get("rtsps/" + val)
         .then((res) => {
-          this.videos = res.data.data.items;
-          this.total = res.data.data.total;
+          const d = res.data.data || {};
+          this.videos = d.items || [];
+          this.total = d.total || 0;
           this.loading = false;
         })
         .catch((error) => {
-          console.log(error);
+          this.loading = false;
+          this.$Message.error(errorMessage(error, "Could not load videos."));
         });
     },
     getChange(val) {
@@ -442,7 +473,7 @@ export default {
     },
     getVideoInfo(id) {
       this.$axios
-        .get("trsp/" + id)
+        .get("rtsp/" + id)
         .then((res) => {
           this.video_info = res.data.data;
         })
@@ -466,28 +497,25 @@ export default {
             this.$Message.success(i18n.t('删除 {0} 成功.', [name]));
             const index = this.videos.findIndex((video) => video.id === id);
             if (~index) this.videos.splice(index, 1);
+            if (this.total > 0) this.total -= 1;
           })
           .catch((error) => {
-            console.log(error);
+            this.$Message.error(errorMessage(error, "Could not delete the video."));
           });
-      });
+      }).catch(() => {});
     },
     editVideo(obj) {
       this.editVisible = true;
-      this.form = obj;
-      if(this.form.tags.includes(',')){
-        this.tags = this.form.tags.split(',').map(item => ({
-          text: item.trim(),
-          tiClasses: ["ti-valid"]
-        }));
-      } else{
-        if(this.form.tags.trim() && !this.tags.includes(this.form.tags.trim())) {
-          this.tags.push({text: this.form.tags.trim(), tiClasses: ["ti-valid"]});
-        }else{
-          this.tags = []
-        }
-      }
-      this.form.tags = '';
+      // Work on a copy so cancelling never mutates the table row.
+      this.form = Object.assign({}, obj, { files: this.form.files || [] });
+      const tagText = String(obj.tags || "").trim();
+      this.tags = tagText
+        ? tagText
+            .split(",")
+            .map((item) => item.trim())
+            .filter((text) => text)
+            .map((text) => ({ text: text, tiClasses: ["ti-valid"] }))
+        : [];
     },
     handleCloseEdit(){
       this.editVisible = false;
@@ -495,15 +523,21 @@ export default {
       this.tags = [];
     },
     submitVideo(id) {
+      const payload = Object.assign({}, this.form, {
+        tags: this.tags.map((tag) => tag.text).join(","),
+        comments: this.form.comments || "",
+      });
+      const fileLabel = payload.file || String(id);
       this.editVisible = false;
-      this.form.tags = this.tags.map(tag => tag.text).join(',');
       this.$axios
-        .put("rtsp/" + id, this.form)
+        .put("rtsp/" + id, payload)
         .then((res) => {
-          this.$Message.success(i18n.t('更新 {0} 成功.', [name]));
+          this.$Message.success(i18n.t('更新 {0} 成功.', [fileLabel]));
+          this.tags = [];
+          this.getVideos(this.page);
         })
         .catch((error) => {
-          console.log(error);
+          this.$Message.error(errorMessage(error, "Could not update the video."));
         });
     },
     search(val) {
@@ -511,34 +545,31 @@ export default {
       this.loading = true;
       this.page = val;
       this.$axios
-        .get("search?q=" + this.$store.state.search_value + "&page=" + val)
+        .get("search", { params: { q: this.$store.state.search_value, page: val } })
         .then((res) => {
-          this.videos = res.data.data.items;
-          this.total = res.data.data.total;
+          const body = res.data || {};
+          const d = body.data !== undefined && body.data !== null ? body.data : body;
+          this.videos = (d && d.items) || [];
+          this.total = (d && d.total) || 0;
           this.loading = false;
         })
         .catch((error) => {
-          console.log(error);
+          this.loading = false;
+          this.$Message.error(errorMessage(error, "Search failed."));
         });
-    },
-    handleSelect(event, element) {
-      if (element === i18n.t('全部')) {
-        this.getVideos();
-      }
-      if (element === i18n.t('已删除')) {
-        this.getDeletedVideos();
-      }
     },
   },
   watch: {
-    // 如果是搜索，search.vue 点击之后会往router里push 也就是跳转
+    // Search.vue pushes { path: '/', query: { search_value } }.
     $route(to, from) {
-      if (to.query.search_value) {
+      const toSearch = to.query && to.query.search_value;
+      const fromSearch = from && from.query && from.query.search_value;
+      if (toSearch) {
         this.search(1);
-      }else{
-        this.$router.go(0)
+      } else if (fromSearch) {
+        this.getVideos(1);
       }
-    }
+    },
   }
 };
 </script>
@@ -564,6 +595,10 @@ export default {
   align-items: center;
   justify-content: center;
   margin: 20px 0 30px 0;
+}
+.muted {
+  color: #909399;
+  font-size: 12px;
 }
 .details {
   padding: 5px;

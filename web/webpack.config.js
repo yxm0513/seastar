@@ -11,6 +11,11 @@ module.exports = {
     filename: "build.js",
   },
   plugins: [
+    new webpack.DefinePlugin({
+      "process.env.NODE_ENV": JSON.stringify(
+        process.env.NODE_ENV || "development"
+      ),
+    }),
     new HtmlWebpackPlugin({
       filename: "index.html",
       template: "public/index.html",
@@ -28,12 +33,7 @@ module.exports = {
       {
         test: /\.vue$/,
         loader: "vue-loader",
-        options: {
-          loaders: {
-            scss: "style-loader!css-loader!sass-loader",
-            sass: "style-loader!css-loader!sass-loader?indentedSyntax",
-          },
-        },
+        options: {},
       },
       {
         test: /\.js$/,
@@ -48,14 +48,6 @@ module.exports = {
       {
         test: /\.css$/,
         use: ["style-loader", "css-loader"],
-      },
-      {
-        test: /\.scss$/,
-        use: [
-        'style-loader',
-        'css-loader',
-        'sass-loader'
-        ],
       },
       {
         test: /\.(png|jpg|gif|svg)$/,
@@ -87,6 +79,16 @@ module.exports = {
     noInfo: true,
     host: "0.0.0.0",
     port: 8000,
+    // In development the app calls all API/media URLs under /__api (see
+    // src/utils/api.js). The prefix keeps SPA routes such as /login from
+    // colliding with API paths; the proxy strips it before forwarding.
+    proxy: {
+      "/__api": {
+        target: "http://127.0.0.1:3700",
+        changeOrigin: true,
+        pathRewrite: { "^/__api": "" },
+      },
+    },
   },
   performance: {
     hints: false,
@@ -98,11 +100,6 @@ if (process.env.NODE_ENV === "production") {
   module.exports.devtool = "#source-map";
   // http://vue-loader.vuejs.org/en/workflow/production.html
   module.exports.plugins = (module.exports.plugins || []).concat([
-    new webpack.DefinePlugin({
-      "process.env": {
-        NODE_ENV: '"production"',
-      },
-    }),
     // 不支持ES6 所以mark插件会出错
     // new webpack.optimize.UglifyJsPlugin({
     //   sourceMap: true,

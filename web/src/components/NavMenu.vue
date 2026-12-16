@@ -2,7 +2,7 @@
   <el-row>
     <el-col :span="16">
       <div class="grid-content bg-purple-dark">
-        <h2><a href="/vms" class="title" >Streamify RTSP</a></h2>
+        <h2><router-link to="/vms" class="title">Streamify RTSP</router-link></h2>
       </div>
     </el-col>
     <el-col :span="8">
@@ -12,26 +12,13 @@
           <el-col :span="8"><User /></el-col>
         </el-row>
         <div class="menu">
-          <a href="/vms" class="menu-item">{{$t('首 页')}}</a>
-          <a href="/vms/scan" class="menu-item">{{$t('扫 描')}}</a>
-          <a href="/vms/setting" class="menu-item">{{$t('设 置')}}</a>
-          <a href="/vms/about" class="menu-item">{{$t('关 于')}}</a>
-<!--          <el-dropdown>-->
-<!--            <div class="el-dropdown-link">-->
-<!--              <i class="el-icon-caret-bottom el-icon&#45;&#45;right menu-item"> {{$t('文 档')}}  </i>-->
-<!--            </div>-->
-<!--            <el-dropdown-menu slot="dropdown" class="dropdown">-->
-<!--              <el-dropdown-item class="el-dropdown-item" icon="el-icon-news">-->
-<!--                <a href="/vms/api" class="menu-item"> API </a>-->
-<!--              </el-dropdown-item>-->
-<!--              <el-dropdown-item class="el-dropdown-item" icon="el-icon-tickets">-->
-<!--                <a href="/mds" class="menu-item"> {{$t('文 档')}} </a>-->
-<!--              </el-dropdown-item>-->
-<!--              <el-dropdown-item class="el-dropdown-item" icon="el-icon-collection">-->
-<!--                <a href="/vms/about" class="menu-item">{{$t('关 于')}}</a>-->
-<!--              </el-dropdown-item>-->
-<!--            </el-dropdown-menu>-->
-<!--          </el-dropdown>-->
+          <router-link to="/vms" class="menu-item" exact>{{$t('首 页')}}</router-link>
+          <router-link to="/vms/ffservers" class="menu-item">FFservers</router-link>
+          <router-link to="/vms/scan" class="menu-item">{{$t('扫 描')}}</router-link>
+          <router-link to="/vms/tags" class="menu-item">{{$t('标签')}}</router-link>
+          <router-link v-if="isAdmin" to="/vms/setting" class="menu-item">{{$t('设 置')}}</router-link>
+          <router-link v-if="isAdmin" to="/admin/user" class="menu-item">Users</router-link>
+          <router-link to="/vms/about" class="menu-item">{{$t('关 于')}}</router-link>
         </div>
       </div>
     </el-col>
@@ -39,18 +26,19 @@
 </template>
 
 <script>
-import i18n from '../lang/index'
-
 import Search from "./app/Search.vue";
 import User from "./auth/User.vue";
 
 export default {
-  methods: {
-  },
   components: {
     Search,
-    User
-  }
+    User,
+  },
+  computed: {
+    isAdmin() {
+      return this.$store.getters.isAdmin;
+    },
+  },
 };
 </script>
 
@@ -69,20 +57,21 @@ h2 {
 .menu {
   margin-top: 15px;
   font-weight: bold;
-  display:flex;
+  display: flex;
   justify-content: space-between;
+  flex-wrap: wrap;
 }
-
 .menu-item {
   color: white;
-  padding: 0px 10px;
+  padding: 0px 8px;
   font-weight: bold;
   border-bottom: 2px solid transparent;
   position: relative;
   height: 100%;
   text-decoration: none;
+  font-size: 13px;
+  white-space: nowrap;
 }
-
 .menu-item::after {
   content: '';
   position: absolute;
@@ -93,40 +82,23 @@ h2 {
   background-color: #66512c;
   transition: width 0.3s ease, left 0.3s ease;
 }
-
 .menu-item:hover {
   color: #66512c;
   font-weight: 900;
 }
-
 .menu-item:hover::after {
   width: 100%;
   left: 0;
 }
-
-.dropdown {
-  background-color: #67b168;
+.menu-item.router-link-active {
+  border-bottom-color: #66512c;
+  color: #fff3cd;
 }
-
-.el-dropdown-item:hover {
-  color: #66512c;
-  font-weight: 900;
-}
-
-.menu a {
-  text-decoration: none;
-}
-
 .title {
   text-decoration: none;
   color: white;
 }
-
 .title:hover {
   padding: 2px;
-}
-
-[class*=" el-icon-"], [class^=el-icon-] {
-  -webkit-font-smoothing: unset !important;
 }
 </style>

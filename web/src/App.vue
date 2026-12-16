@@ -9,6 +9,7 @@
       </el-header>
       <el-container>
         <el-main>
+          <SystemBanner v-if="showBanner"></SystemBanner>
           <router-view :key="$route.path"></router-view>
         </el-main>
       </el-container>
@@ -17,18 +18,23 @@
 </template>
 
 <script>
-import i18n from './lang/index'
-
+import SystemBanner from "./components/app/SystemBanner.vue";
 import NavMenu from "./components/NavMenu.vue";
 import LanguageSelector from "./components/LangSelect.vue";
 
 export default {
   components: {
+    SystemBanner,
     NavMenu,
-    LanguageSelector
+    LanguageSelector,
   },
-  data() {
-    return {};
+  computed: {
+    showBanner() {
+      return (
+        !!this.$store.state.token &&
+        !(this.$route.meta && this.$route.meta.plain)
+      );
+    },
   },
 };
 </script>
@@ -52,7 +58,6 @@ body {
   height: unset !important;
   position: relative;
 }
-
 .header .language-select {
   position: absolute;
   right: 30px;

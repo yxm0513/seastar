@@ -1,6 +1,22 @@
 <template>
+  <div>
+    <Stat></Stat>
     <div class="md-container">
-      <el-table :data="AfterChangeData" v-loading="loading"
+      <div class="page-head">
+        <h3 class="page-title">{{$t('标签')}}</h3>
+        <el-button size="mini" icon="el-icon-refresh" :loading="loading" @click="getTags">Refresh</el-button>
+      </div>
+      <el-alert
+        v-if="loadError"
+        type="error"
+        :title="loadError"
+        :closable="false"
+        show-icon
+        class="mb"
+      />
+      <el-table
+        :data="pagedTags"
+        v-loading="loading"
         :row-key="getRowKeys"
         :expand-row-keys="expands"
         @expand-change="expandSelect"
@@ -8,136 +24,147 @@
       >
         <el-table-column type="expand">
           <template slot-scope="props">
-            <el-row>
-              <el-col :span="12">
-                <ul>
+            <el-row :gutter="16">
+              <el-col :span="10">
+                <ul class="rtsp-list">
                   <li
                     v-for="item in props.row.obj"
-                    v-if="item.rtsp"
-                    class="Selector"
+                    :key="item.id"
+                    class="selector"
                   >
-                    <span @click="getDetail(item)"
-                      >{{ item.rtsp }}
-                      <i class="el-icon-info" style="margin-left: 10px"></i>
+                    <span @click="getDetail(item)">
+                      <template v-if="item.rtsp">{{ item.rtsp }}</template>
+                      <template v-else>
+                        <el-tag size="mini" type="info" effect="plain">pending</el-tag>
+                        <span class="muted"> #{{ item.id }} {{ item.file }}</span>
+                      </template>
+                      <i class="el-icon-info icon-gap"></i>
                     </span>
                     <el-divider></el-divider>
                   </li>
+                  <li v-if="!props.row.obj || !props.row.obj.length" class="muted">
+                    No streams carry this tag.
+                  </li>
                 </ul>
               </el-col>
-              <el-col
-                :span="12"
-                v-html="detail"
-                style="padding-left: 10px"
-              ></el-col>
+              <el-col :span="14">
+                <div v-if="detailItem" class="detail-pane">
+                  <img
+                    v-if="detailThumb"
+                    :src="detailThumb"
+                    class="detail-thumb"
+                    alt="thumbnail"
+                  />
+                  <p><b>Scan ID:</b> {{ detailItem.scan_id }}</p>
+                  <p><b>Added Time:</b> {{ detailItem.date_added }}</p>
+                  <p><b>Engine config:</b> {{ detailItem.ff_conf || '—' }}</p>
+                  <p><b>Path:</b> {{ detailItem.path }}</p>
+                  <p><b>File:</b> {{ detailItem.file }}</p>
+                  <p><b>Comments:</b> {{ detailItem.comments || '—' }}</p>
+                  <pre class="detail-info">{{ detailItem.info || '—' }}</pre>
+                </div>
+                <div v-else class="muted detail-pane">
+                  Select an RTSP entry to see its details.
+                </div>
+              </el-col>
             </el-row>
           </template>
         </el-table-column>
         <el-table-column :label="$t('标签')" sortable>
           <template slot-scope="props">
-            <el-tag>{{props.row.tags}}</el-tag>
+            <el-tag>{{ props.row.tags }}</el-tag>
           </template>
         </el-table-column>
-        <el-table-column prop="count" :label="$t('数量')" sortable> </el-table-column>
+        <el-table-column prop="count" :label="$t('数量')" sortable></el-table-column>
       </el-table>
-      <div
-        style="
-          display: flex;
-          align-items: center;
-          justify-content: center;
-          margin: 20px 0 30px 0;
-        "
-      >
+      <div v-if="!loading && !tags.length && !loadError" class="empty-state">
+        No tags yet. Tags are filled in from the video table.
+      </div>
+      <div v-if="total > pageSize" class="pagination-wrap">
         <el-pagination
-        background
-        layout="prev, pager, next"
-        @current-change="handleCurrentChange"
-        :page-size="pageSize"
-        :total="total"
-        >
-      </el-pagination>
-
+          background
+          layout="prev, pager, next"
+          @current-change="handleCurrentChange"
+          :page-size="pageSize"
+          :current-page="page"
+          :total="total"
+        ></el-pagination>
       </div>
     </div>
+  </div>
 </template>
 
 <script>
-import i18n from '../../lang/index'
+import Stat from "components/app/Stat.vue";
+import { encodePath, errorMessage, mediaUrl } from "../../utils/api";
 
 export default {
+  name: "Tags",
   components: {
+    Stat,
   },
   data() {
     return {
       tags: [],
-      pageOfItems: [],
       loading: true,
-      detail: "",
+      loadError: "",
       expands: [],
       pageSize: 20,
       page: 1,
-      total: 0,
+      detailItem: null,
     };
   },
+  computed: {
+    total() {
+      return this.tags.length;
+    },
+    pagedTags() {
+      const start = (this.page - 1) * this.pageSize;
+      const end = this.page * this.pageSize;
+      return this.tags.slice(start, end);
+    },
+    detailThumb() {
+      const item = this.detailItem;
+      if (!item || !item.thumbnail) return "";
+      return mediaUrl("/thumbnail/" + encodePath(item.thumbnail));
+    },
+  },
   methods: {
-   getRowKeys(row) {  return row.tags },
-   expandSelect(row, expandedRows) {
-      this.expands = []
-      this.detail = ""
-      if (expandedRows.length > 0) {
-        row ? this.expands.push(row.tags) : ''
-      }
+    getRowKeys(row) {
+      return row.tags;
     },
-   getDetail(item) {
-      this.detail =
-        "<img src=http://" +
-        this.$config.ip +
-        ":"+this.$config.port +"/thumbnail/" +
-        item.thumbnail +
-        ">" +
-        "<p><b>Scan ID:</b>   " +
-        item.scan_id +
-        "</p>" +
-        "<p><b>Added Time:</b>   " +
-        item.date_added +
-        "</p>" +
-        "<p><b>FFserver Config:</b>   " +
-        item.ff_conf +
-        "</p>" +
-        "<p><b>Path:</b>   " +
-        item.path +
-        "</p>" +
-        "<p><b>File:</b>   " +
-        item.file +
-        "</p>" +
-        "<p><b>comments:</b>   " +
-        item.comments +
-        "</p>" +
-        "<pre><b>Info:</b>   " +
-        item.info +
-        "</pre>";
+    expandSelect(row, expandedRows) {
+      const rows = Array.isArray(expandedRows) ? expandedRows : [];
+      const open = rows.some((r) => r.tags === row.tags);
+      this.expands = open ? [row.tags] : [];
+      if (!open) this.detailItem = null;
     },
-   getTags() {
+    getDetail(item) {
+      this.detailItem = item;
+    },
+    handleCurrentChange(val) {
+      this.page = val;
+    },
+    getTags() {
+      this.loading = true;
+      this.loadError = "";
       this.$axios
         .get("tags")
         .then((res) => {
-          this.tags = res.data.data;
-          this.total = res.data.data.length;
-          this.loading = false;
+          const body = res.data || {};
+          const d = body.data !== undefined ? body.data : body;
+          this.tags = Array.isArray(d) ? d : [];
+          if (this.page > 1 && (this.page - 1) * this.pageSize >= this.tags.length) {
+            this.page = 1;
+          }
         })
         .catch((error) => {
-          console.log(error);
+          this.loadError = errorMessage(error, "Could not load tags.");
+        })
+        .then(() => {
+          this.loading = false;
         });
     },
-   handleCurrentChange(val) {
-        this.page = val;
-   }
-  },
-  computed: {
-    AfterChangeData() {
-        let start = (this.page - 1) * this.pageSize;
-        let end = this.page * this.pageSize;
-        return this.tags.slice(start, end)
-    }
   },
   created() {
     this.getTags();
@@ -146,11 +173,66 @@ export default {
 </script>
 
 <style scoped>
-ul {
+.page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 10px;
+}
+.page-title {
+  margin: 0;
+}
+.mb {
+  margin-bottom: 10px;
+}
+.muted {
+  color: #909399;
+  font-size: 12px;
+}
+.icon-gap {
+  margin-left: 8px;
+}
+.rtsp-list {
   list-style-type: none;
+  padding-left: 0;
+  margin: 0;
 }
-.Selector {
+.selector {
   cursor: pointer;
+  word-break: break-all;
 }
-
+.detail-pane {
+  padding-left: 10px;
+  font-size: 13px;
+}
+.detail-pane p {
+  margin: 4px 0;
+}
+.detail-thumb {
+  max-width: 180px;
+  max-height: 180px;
+  display: block;
+  margin-bottom: 8px;
+  border-radius: 4px;
+}
+.detail-info {
+  white-space: pre-wrap;
+  word-break: break-word;
+  max-height: 260px;
+  overflow: auto;
+  background: #f5f7fa;
+  padding: 8px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+.pagination-wrap {
+  display: flex;
+  justify-content: center;
+  margin: 20px 0 30px;
+}
+.empty-state {
+  text-align: center;
+  color: #909399;
+  padding: 24px;
+}
 </style>

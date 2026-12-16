@@ -1,66 +1,171 @@
-from flask import Flask
-from vms.views.rtsp import rtsp_mod
-from vms.views.auth import auth_mod
-from vms.views.admin import admin_mod
-from vms.views.markdown import md_mod
-from vms.views.stat import stat_mod
-from vms.models import db, RTSP, search, Scan, User
-from flask_cors import CORS
-from flask_jwt_extended import JWTManager
+"""SeaStar Flask application factory.
+
+Runtime pieces:
+  - web: this app (gunicorn/Flask); reads/writes SQLite; never starts engines/scans.
+  - agent: python -m vms.agent; reconciles MediaMTX instances, runs scans/sampler.
+  - SQLite is shared; see docs/IMPLEMENTATION_PLAN.md.
+"""
+from __future__ import annotations
+
+import logging
+import os
 from datetime import timedelta
-import random, logging
+from pathlib import Path
 
-app = Flask(__name__, static_url_path='', static_folder='')
-CORS(app, resources={r"*": {"origins": "*"}})
-app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///../data/db/test.db'
-app.config['SQLALCHEMY_TRACK_MODIFICATIONS'] = True
-app.config['MSEARCH_ENABLE'] = True
-app.config['JWT_SECRET_KEY'] = 'something-super-secret-streamify'
-app.config["JWT_ACCESS_TOKEN_EXPIRES"] = timedelta(hours=1)
-app.config['SEND_FILE_MAX_AGE_DEFAULT'] = 0
+from flask import Flask, jsonify, request, send_from_directory
+from flask_jwt_extended import JWTManager
 
-from vms.worker import celery_app as celery
-if not hasattr(app, 'celery'):
-    setattr(app, 'celery', celery)
+from vms import config
+from vms.models import db
 
-if app.debug:
-    logging.basicConfig(level=logging.INFO, filename='/tmp/dev.log')
-else:
-    logging.basicConfig(level=logging.WARNING, filename='/tmp/dev.log')
+log = logging.getLogger(__name__)
 
-jwt = JWTManager(app)
-db.init_app(app)
-search.init_app(app)
-app.register_blueprint(auth_mod)
-app.register_blueprint(admin_mod)
-app.register_blueprint(rtsp_mod)
-app.register_blueprint(md_mod)
-app.register_blueprint(stat_mod)
+API_PREFIXES = {
+    "login", "logout", "me", "installed", "finish", "init_admin", "user", "sysinfo",
+    "rtsps", "md5", "rtsp", "tags", "tag", "search", "video", "thumbnail", "stats",
+    "ffservers", "ffserver", "settings", "scan", "scans", "action", "mds", "md",
+    "healthz",
+}
 
-def init_db():
+
+def create_app(register_blueprints=True, testing=False):
+    config.ensure_dirs()
+    app = Flask(__name__, static_folder=None, static_url_path=None)
+    app.config.update(
+        SECRET_KEY=config.get_jwt_secret(),
+        JWT_SECRET_KEY=config.get_jwt_secret(),
+        JWT_ACCESS_TOKEN_EXPIRES=timedelta(hours=config.jwt_token_hours()),
+        JWT_TOKEN_LOCATION=["headers"],
+        JWT_HEADER_TYPE="Bearer",
+        JWT_ERROR_MESSAGE_KEY="msg",
+        SQLALCHEMY_DATABASE_URI="sqlite:///" + str(config.DB_PATH),
+        SQLALCHEMY_TRACK_MODIFICATIONS=False,
+        SQLALCHEMY_ENGINE_OPTIONS={"connect_args": {"timeout": 15}, "pool_pre_ping": True},
+        JSON_AS_ASCII=False,
+        MAX_CONTENT_LENGTH=16 * 1024 * 1024,
+        TESTING=testing,
+    )
+    db.init_app(app)
+    jwt = JWTManager(app)
+
+    @jwt.unauthorized_loader
+    def _unauthorized(reason):
+        return jsonify({"status": "fail", "code": "unauthorized", "msg": reason or "authentication required"}), 401
+
+    @jwt.invalid_token_loader
+    def _invalid(reason):
+        return jsonify({"status": "fail", "code": "invalid_token", "msg": "invalid token"}), 401
+
+    @jwt.expired_token_loader
+    def _expired(_hdr, _payload):
+        return jsonify({"status": "fail", "code": "token_expired", "msg": "token expired"}), 401
+
+    @jwt.revoked_token_loader
+    def _revoked(_hdr, _payload):
+        return jsonify({"status": "fail", "code": "token_revoked", "msg": "token revoked"}), 401
+
+    @jwt.needs_fresh_token_loader
+    def _fresh(_hdr, _payload):
+        return jsonify({"status": "fail", "code": "fresh_token_required", "msg": "fresh token required"}), 401
+
+    @jwt.token_verification_failed_loader
+    def _verify_failed(_hdr, _payload):
+        return jsonify({"status": "fail", "code": "invalid_token", "msg": "token verification failed"}), 401
+
+    if register_blueprints:
+        from vms.views.auth import auth_mod
+        from vms.views.admin import admin_mod
+        from vms.views.rtsp import rtsp_mod
+        from vms.views.stat import stat_mod
+        from vms.views.settings_api import settings_mod
+        from vms.views.scans import scans_mod
+        from vms.views.markdown import md_mod
+        for blueprint in (auth_mod, admin_mod, rtsp_mod, stat_mod, settings_mod, scans_mod, md_mod):
+            app.register_blueprint(blueprint)
+
+    from vms.schema import ensure_schema
     with app.app_context():
-        db.reflect()
-        db.drop_all()
-        db.create_all()
+        ensure_schema()
+        try:
+            from vms.models import User
+            setup_required = User.query.count() == 0
+        except Exception:
+            setup_required = True
+        if setup_required:
+            token = config.get_setup_token()
+            if token:
+                app.logger.warning("Initial setup required. Setup token: %s (also in %s)", token, config.SETUP_TOKEN_FILE)
 
-def init_test_data(data=True, num=200):
-    with app.app_context():
-        user1 = User(name="admin", password="admin")
-        user1.save()
-        if data:
-            # add some fake data
-            # 1 成功， -1 失败  NUll in progress
-            test1 = Scan(percentage=100, status=1)
-            test1.save()
+    @app.after_request
+    def _headers(response):
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
+        response.headers.setdefault("Referrer-Policy", "no-referrer")
+        origins = config.cors_origins()
+        origin = request.headers.get("Origin")
+        if origin and (origin in origins or "*" in origins):
+            response.headers["Access-Control-Allow-Origin"] = origin
+            response.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type"
+            response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+            response.headers["Vary"] = "Origin"
+        return response
 
-            test2 = Scan(percentage=70, status=-1)
-            test2.save()
+    @app.route("/healthz", methods=["GET"])
+    def healthz():
+        return jsonify({"status": "ok"})
 
-            test3 = Scan(percentage=30)
-            test3.save()
+    web_dist = Path(config.BASE_DIR) / "web" / "dist"
+    if web_dist.is_dir() and (web_dist / "index.html").is_file():
+        def _is_api(path):
+            first = (path or "").split("/", 1)[0]
+            if first not in API_PREFIXES:
+                return False
+            # /login is POST-only API; GET /login is the SPA login page.
+            if first == "login" and request.method == "GET":
+                return False
+            return True
 
-            for i in range(num):
-                scan_id = random.choice([test1.id, test2.id, test3.id])
-                tags = random.choice(['人体','人脸', '人体，人脸', '机动车', '非机动车', '电梯', '园区'])
-                test = RTSP(md5='testmd5', rtsp='rtsp://xxxx/%s' % i , file="file %s" % i, path="path_%s" % i, ff_conf = "8100.conf", thumbnail="", tags=tags, info="test info",comments="hello", scan_id=scan_id)
-                test.save()
+        @app.route("/", defaults={"path": ""}, methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"])
+        @app.route("/<path:path>", methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"])
+        def spa(path):
+            # Non-GET requests never receive the SPA shell: API-looking paths get
+            # 405 (wrong method), everything else is a JSON 404.
+            if request.method not in ("GET", "HEAD"):
+                if _is_api(path):
+                    return jsonify({"status": "fail", "code": "method_not_allowed", "msg": "method not allowed"}), 405
+                return jsonify({"status": "fail", "code": "not_found", "msg": "not found"}), 404
+            # /login is POST-only API; GET /login is the SPA login page.
+            if _is_api(path) and not (path.strip("/") == "login"):
+                return jsonify({"status": "fail", "code": "not_found", "msg": "not found"}), 404
+            if path and (web_dist / path).is_file():
+                return send_from_directory(str(web_dist), path)
+            return send_from_directory(str(web_dist), "index.html")
+
+    @app.errorhandler(404)
+    def _not_found(_err):
+        return jsonify({"status": "fail", "code": "not_found", "msg": "not found"}), 404
+
+    @app.errorhandler(405)
+    def _method_not_allowed(_err):
+        return jsonify({"status": "fail", "code": "method_not_allowed", "msg": "method not allowed"}), 405
+
+    @app.errorhandler(500)
+    def _server_error(_err):
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
+        app.logger.exception("unhandled server error")
+        return jsonify({"status": "fail", "code": "internal_error", "msg": "internal server error"}), 500
+
+    return app
+
+
+app = None
+# Creating the app at import time is required for gunicorn (run:app) and for
+# compatibility with modules that import "from vms import app".  Tests can set
+# SEASTART_* env vars before importing this package, or use create_app().
+try:
+    app = create_app()
+except Exception as exc:  # pragma: no cover - allows tools to introspect modules before views exist
+    logging.getLogger(__name__).exception("could not create default app at import: %s", exc)

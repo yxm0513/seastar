@@ -15,6 +15,7 @@
             v-model="model.username"
             :placeholder="$t('用户名')"
             prefix-icon="fas fa-user"
+            autocomplete="username"
           ></el-input>
         </el-form-item>
         <el-form-item prop="password">
@@ -23,8 +24,17 @@
             :placeholder="$t('密码')"
             type="password"
             prefix-icon="fas fa-lock"
+            autocomplete="current-password"
           ></el-input>
         </el-form-item>
+        <el-alert
+          v-if="error"
+          type="error"
+          :title="error"
+          :closable="false"
+          show-icon
+          class="login-error"
+        ></el-alert>
         <el-form-item>
           <el-button
             :loading="loading"
@@ -42,8 +52,8 @@
 
 <script>
 import i18n from '../../lang/index'
-
 import LanguageSelector from "../LangSelect.vue";
+import { errorMessage, apiError } from "../../utils/api";
 
 export default {
   name: "login",
@@ -57,6 +67,7 @@ export default {
         password: "",
       },
       loading: false,
+      error: "",
       rules: {
         username: [
           {
@@ -64,52 +75,67 @@ export default {
             message: i18n.t('需要用户名'),
             trigger: "blur",
           },
-          {
-            min: 4,
-            message: i18n.t('用户名需要大于 4 字符'),
-            trigger: "blur",
-          },
         ],
         password: [
           { required: true, message: i18n.t('密码是必须项'), trigger: "blur" },
-          {
-            min: 4,
-            message: i18n.t('密码需要大于 4 字符'),
-            trigger: "blur",
-          },
         ],
       },
     };
   },
   methods: {
+    safeRedirect() {
+      const r = this.$route.query && this.$route.query.redirect;
+      return typeof r === "string" && r.charAt(0) === "/" && r.indexOf("//") !== 0
+        ? r
+        : "/";
+    },
     handleSubmit(name) {
       this.$refs[name].validate((valid) => {
-        if (valid) {
-          // 用户名密码简单验证后添加到axios的auth中
-          let data = {
-            username: this.model.username,
-            password: this.model.password,
-          };
-          this.$axios
-            .post("login", data)
-            .then((response) => {
-              let token = response.data.data.token;
-              let user = data.username;
-              if (token) {
-                this.$Message.success(i18n.t('登录成功'));
-                this.$store.commit("set_token", { token, user });
-                this.$router.push("/");
-              } else {
-                this.$Message.error(i18n.t('登录失败'));
-                this.$router.push("/login");
-              }
-            })
-            .catch((error) => {
-              this.$Message.error(i18n.t('登录失败'));
-            });
-        } else {
+        if (!valid) {
           this.$Message.error(i18n.t('表单验证失败!'));
+          return;
         }
+        if (this.loading) return;
+        this.loading = true;
+        this.error = "";
+        const username = (this.model.username || "").trim();
+        const data = {
+          username: username,
+          password: this.model.password,
+        };
+        this.$axios
+          .post("login", data)
+          .then((response) => {
+            const body = response.data || {};
+            const payload = body.data || body || {};
+            const token = payload.token;
+            if (!token) {
+              this.error = "Login failed: the server did not return a token.";
+              this.$Message.error(i18n.t('登录失败'));
+              return;
+            }
+            this.$store.commit("set_token", {
+              token: token,
+              user: {
+                name: payload.username || username,
+                admin: !!payload.admin,
+              },
+            });
+            this.$Message.success(i18n.t('登录成功'));
+            this.$router.replace(this.safeRedirect()).catch(() => {});
+          })
+          .catch((error) => {
+            const e = apiError(error);
+            if (e.status === 401 || e.code === "unauthenticated") {
+              this.error = "Invalid username or password.";
+            } else {
+              this.error = errorMessage(error, i18n.t('登录失败'));
+            }
+            this.$Message.error(i18n.t('登录失败'));
+          })
+          .then(() => {
+            this.loading = false;
+          });
       });
     },
   },
@@ -124,82 +150,61 @@ export default {
   align-items: center;
   margin-top: 100px;
 }
-
 .login-button {
   width: 100%;
-  margin-top: 40px;
+  margin-top: 20px;
 }
 .login-form {
   width: 290px;
 }
-.forgot-password {
-  margin-top: 10px;
+.login-error {
+  margin-bottom: 8px;
 }
-</style>
-<style lang="scss" scoped>
-$teal: #67b168;
-.login .el-button--primary {
-  background: $teal;
-  border-color: $teal;
-
-  &:hover,
-  &.active,
-  &:focus {
-    background: lighten($teal, 7);
-    border-color: lighten($teal, 7);
-  }
-}
-.login .el-input__inner:hover {
-  border-color: $teal;
-}
-.login .el-input__prefix {
-  background: rgb(238, 237, 234);
-  left: 0;
-  height: calc(100% - 2px);
-  left: 1px;
-  top: 1px;
-  border-radius: 3px;
-  .el-input__icon {
-    width: 30px;
-  }
-}
-.login .el-input input {
-  padding-left: 35px;
+.login h2 {
+  font-family: "Open Sans", Roboto, sans-serif;
+  letter-spacing: 1px;
+  padding-bottom: 20px;
 }
 .login .el-card {
   padding-top: 0;
   padding-bottom: 30px;
-}
-.login h2 {
-  font-family: "Open Sans";
-  letter-spacing: 1px;
-  font-family: Roboto, sans-serif;
-  padding-bottom: 20px;
-}
-.login a {
-  color: $teal;
-  text-decoration: none;
-  &:hover,
-  &:active,
-  &:focus {
-    color: lighten($teal, 7);
-  }
-}
-.login .el-card {
   width: 340px;
   display: flex;
   justify-content: center;
   position: relative;
 }
-
 .login .language-select {
   position: absolute;
   right: 30px;
   top: 1px;
 }
-
 .login .language-select select {
   color: black;
 }
-
+.login .el-button--primary {
+  background: #67b168;
+  border-color: #67b168;
+}
+.login .el-button--primary:hover,
+.login .el-button--primary:focus {
+  background: #7ec699;
+  border-color: #7ec699;
+}
+.login .el-input__inner:hover,
+.login .el-input__inner:focus {
+  border-color: #67b168;
+}
+.login .el-input__prefix {
+  background: rgb(238, 237, 234);
+  left: 1px;
+  top: 1px;
+  height: calc(100% - 2px);
+  border-radius: 3px;
+}
+.login .el-input__prefix .el-input__icon {
+  width: 30px;
+}
+.login .el-input input {
+  padding-left: 35px;
+}
 </style>

@@ -1,103 +1,181 @@
 <template>
-  <Markdown>
-    <div>
-      <el-button
-        type="primary"
-        @click="changeMode"
-        style="float: right; margin-right: 20px"
-        >{{ this.action }}</el-button
-      >
+  <div class="md-container">
+    <div class="page-head">
+      <div>
+        <h3 class="page-title">{{ name }}</h3>
+        <div class="muted"><router-link to="/docs" class="back-link">← All documents</router-link></div>
+      </div>
+      <div v-if="isAdmin && loaded && !loadError" class="head-actions">
+        <el-button size="mini" @click="changeMode">{{ action }}</el-button>
+        <el-button
+          v-if="mode === 'editable'"
+          type="primary"
+          size="mini"
+          :loading="saving"
+          @click="save()"
+        >Save</el-button>
+      </div>
     </div>
-    <v-md-editor
-      v-model="text"
-      height="100vh"
-      :mode="mode"
-      @save="save"
-    ></v-md-editor>
-  </Markdown>
+    <el-alert
+      v-if="loadError"
+      type="error"
+      :title="loadError"
+      :closable="false"
+      show-icon
+      class="mb"
+    />
+    <el-alert
+      v-if="!isAdmin && loaded"
+      type="info"
+      title="Read-only: admin permission is required to edit documents."
+      :closable="false"
+      show-icon
+      class="mb"
+    />
+    <div v-loading="loading" class="editor-wrap">
+      <v-md-editor
+        v-model="text"
+        height="70vh"
+        :mode="mode"
+        @save="onEditorSave"
+      ></v-md-editor>
+    </div>
+  </div>
 </template>
 
 <script>
-import i18n from '../../lang/index'
+import { apiError, errorMessage } from "../../utils/api";
 
-import Markdown from "./Markdown.vue";
 export default {
-  components: {
-    Markdown,
-  },
+  name: "MarkdownPage",
   data() {
     return {
       text: "",
-      loading: false,
+      loading: true,
+      loaded: false,
+      saving: false,
+      loadError: "",
       mode: "preview",
-      action: i18n.t('编辑'),
     };
   },
-  methods: {
-    getMarkdown() {
-      const name = window.location.pathname.split("/").pop();
-      if (name) {
-        this.$axios
-          .get("md/" + name)
-          .then((res) => {
-            this.text = res.data.data.content;
-            this.loading = false;
-          })
-          .catch((error) => {
-            console.error(error);
-          });
-      }
+  computed: {
+    isAdmin() {
+      return this.$store.getters.isAdmin;
     },
-    save(text, html) {
-      const name = window.location.pathname.split("/").pop();
-      if (name) {
-        let data = { name: name, content: text };
-        this.$axios
-          .post("/md/" + name, data)
-          .then((res) => {
-            this.text = res.data.data;
-            this.loading = false;
-            this.$Message.success(res.data.msg);
-            this.getMarkdown();
-          })
-          .catch((error) => {
-            console.error(error);
-            this.$Message.error(i18n.t('保存失败'));
-          });
-      }
+    name() {
+      return (this.$route.params && this.$route.params.name) || "";
     },
-    changeMode() {
-      if (this.mode === "editable") {
-        this.mode = "preview";
-        this.action = i18n.t('编辑');
-      } else {
-        this.mode = "editable";
-        this.action = i18n.t('预览');
-      }
+    action() {
+      return this.mode === "editable" ? "Preview" : "Edit";
+    },
+  },
+  watch: {
+    name() {
+      this.loadDocument();
     },
   },
   created() {
-    this.getMarkdown();
+    this.loadDocument();
+  },
+  methods: {
+    loadDocument() {
+      const name = this.name;
+      this.text = "";
+      this.loaded = false;
+      this.loadError = "";
+      this.mode = "preview";
+      if (!name) {
+        this.loading = false;
+        this.loadError = "No document name was provided.";
+        return;
+      }
+      this.loading = true;
+      this.$axios
+        .get("md/" + encodeURIComponent(name))
+        .then((res) => {
+          const body = res.data || {};
+          const d = body.data !== undefined ? body.data : body;
+          this.text = (d && d.content) || "";
+          this.loaded = true;
+          if (this.isAdmin && !this.text) this.mode = "editable";
+        })
+        .catch((error) => {
+          const e = apiError(error);
+          // A missing document is an expected state for admins creating a new one.
+          if (e.status === 404 && this.isAdmin) {
+            this.text = "";
+            this.loaded = true;
+            this.mode = "editable";
+          } else if (e.status === 404) {
+            this.loadError = "Document not found.";
+          } else {
+            this.loadError = errorMessage(error, "Could not load the document.");
+          }
+        })
+        .then(() => {
+          this.loading = false;
+        });
+    },
+    changeMode() {
+      this.mode = this.mode === "editable" ? "preview" : "editable";
+    },
+    onEditorSave(markdown) {
+      this.save(markdown);
+    },
+    save(markdown) {
+      if (!this.isAdmin || this.saving) return;
+      if (typeof markdown === "string") this.text = markdown;
+      const name = this.name;
+      if (!name) return;
+      this.saving = true;
+      this.$axios
+        .post("md/" + encodeURIComponent(name), { name: name, content: this.text })
+        .then((res) => {
+          const body = res.data || {};
+          if (body.status === "fail") {
+            throw new Error(body.msg || "Save failed.");
+          }
+          this.loaded = true;
+          this.loadError = "";
+          this.$Message.success(res.data && res.data.msg ? res.data.msg : "Saved.");
+        })
+        .catch((error) => {
+          this.$Message.error(errorMessage(error, "Save failed."));
+        })
+        .then(() => {
+          this.saving = false;
+        });
+    },
   },
 };
 </script>
 
 <style scoped>
-.active > .page-link {
-  background-color: #eee;
+.page-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  margin-bottom: 10px;
 }
-
-button {
-  border-radius: 0;
-  border: 1px solid #ddd;
-  padding: 5px 5px;
-  margin: 4px 0;
-  line-height: 1;
-  cursor: pointer;
-  font-family: inherit;
-  font-size: 8px;
-  font-weight: normal;
-  text-align: center;
-  letter-spacing: 0.5px;
+.page-title {
+  margin: 0 0 4px 0;
+}
+.muted {
+  color: #909399;
+  font-size: 12px;
+}
+.back-link {
+  color: #909399;
+  text-decoration: none;
+}
+.back-link:hover {
+  color: #409eff;
+}
+.mb {
+  margin-bottom: 10px;
+}
+.editor-wrap {
+  min-height: 200px;
 }
 </style>
