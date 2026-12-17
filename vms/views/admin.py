@@ -6,10 +6,12 @@ never accepts "installed" or arbitrary keys.
 """
 from __future__ import annotations
 
-from flask import Blueprint, jsonify
+import json
+
+from flask import Blueprint, jsonify, request
 
 from vms import models, security, settings
-from vms.views._helpers import audit, control_lock, json_body, validation_error
+from vms.views._helpers import audit, control_lock, json_body, parse_int, validation_error
 
 admin_mod = Blueprint("admin", __name__)
 
@@ -64,3 +66,48 @@ def sysinfo_post():
 def legacy_init_db():
     """Legacy destructive database reset was removed from the API."""
     return security.json_error("not_found", "/init_db has been removed", 404, data={"replacement": "python -m vms.migrate_legacy"})
+
+
+def _decode_detail(raw):
+    if raw is None or raw == "":
+        return {}
+    if isinstance(raw, (dict, list)):
+        return raw
+    try:
+        return json.loads(raw)
+    except (TypeError, ValueError):
+        return raw
+
+
+@admin_mod.route("/audit", methods=["GET"])
+@security.admin_required
+def audit_list():
+    limit = 100
+    limit_raw = request.args.get("limit")
+    if limit_raw not in (None, ""):
+        try:
+            limit = parse_int(limit_raw, 1, 500)
+        except ValueError:
+            return security.json_error("invalid_request", "limit must be an integer in 1..500", 400)
+    query = models.AuditLog.query
+    action = (request.args.get("action") or "").strip()
+    if action:
+        escaped = action.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        query = query.filter(models.AuditLog.action.like(escaped + "%", escape="\\"))
+    actor = (request.args.get("actor") or "").strip()
+    if actor:
+        query = query.filter(models.AuditLog.actor == actor)
+    rows = query.order_by(models.AuditLog.id.desc()).limit(limit).all()
+    data = [
+        {
+            "id": row.id,
+            "created_at": models.iso(row.created_at),
+            "actor": row.actor or "",
+            "action": row.action or "",
+            "target": row.target or "",
+            "result": row.result or "",
+            "detail": _decode_detail(row.detail),
+        }
+        for row in rows
+    ]
+    return jsonify({"status": "ok", "data": data})

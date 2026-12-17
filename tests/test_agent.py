@@ -163,8 +163,8 @@ def test_assignment_respects_max_readers_unrelated_but_stream_slots(app):
     # Instance with 2 streams / max_streams 2 is full; extra pending row not assigned
     settings.update({"ffserver.max_streams_per_instance": 2})
     inst = make_instance(app, 9100, observed="running", desired="running")
-    full_ids = [make_rtsp(app, rtsp="rtsp://1.2.3.4:9100/%d" % i, file="f%d.mp4" % i, path="/v",
-                          instance_id=inst, assignment_state="active") for i in (1, 2)]
+    [make_rtsp(app, rtsp="rtsp://1.2.3.4:9100/%d" % i, file="f%d.mp4" % i, path="/v",
+               instance_id=inst, assignment_state="active") for i in (1, 2)]
     extra = _pending_row(app, "extra.mp4")
     agent = _agent(app)
     flat = settings.get_flat()

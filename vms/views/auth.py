@@ -1,19 +1,37 @@
-"""Authentication, one-time setup and user management endpoints."""
+"""Authentication, one-time setup, account and user management endpoints."""
 from __future__ import annotations
 
+import hashlib
+import math
+import time
+
 from flask import Blueprint, g, jsonify, request
-from flask_jwt_extended import verify_jwt_in_request
+from flask_jwt_extended import get_jwt, verify_jwt_in_request
 from sqlalchemy.exc import IntegrityError
+from werkzeug.security import check_password_hash
 
 from vms import models, security
 from vms.views._helpers import audit, control_lock, json_body, validation_error
 
 auth_mod = Blueprint("auth", __name__)
 
+LOGIN_MAX_FAILURES = 5
+LOGIN_WINDOW_SECONDS = 300.0
+LOGIN_LOCK_SECONDS = 300.0
+LOGIN_KEY_PREFIX = "login_fail:"
+
+PASSWORD_MSG = "password must be 8-256 characters, not a common password, and not equal to the username"
+
 
 def _installed_flag():
     row = models.SiteConfig.query.filter_by(key="installed").first()
     return bool(row and row.value == "OK")
+
+
+def _password_errors(password, username, field="password"):
+    if security.password_ok(password, username):
+        return []
+    return [{"field": field, "code": "invalid", "msg": PASSWORD_MSG}]
 
 
 def _admin_user_or_error():
@@ -48,12 +66,7 @@ def _create_admin(data, require_setup=True):
             "code": "invalid",
             "msg": "username must be 3-64 characters and use letters, digits, . _ - @",
         })
-    if not security.password_ok(password):
-        errors.append({
-            "field": "password",
-            "code": "invalid",
-            "msg": "password must be 6-256 characters",
-        })
+    errors.extend(_password_errors(password, name))
     if errors:
         return None, validation_error(errors, "invalid username or password"), None
 
@@ -76,6 +89,53 @@ def _create_admin(data, require_setup=True):
         return body, None, token
 
 
+# ---------------------------------------------------------------------------
+# Login / logout throttle + revocation
+# ---------------------------------------------------------------------------
+def _client_ip():
+    return (request.remote_addr or "unknown").strip() or "unknown"
+
+
+def _throttle_key(ip, username):
+    digest = hashlib.sha256((ip + "|" + (username or "").strip().lower()).encode("utf-8")).hexdigest()
+    return LOGIN_KEY_PREFIX + digest
+
+
+def _read_throttle(key):
+    data = models.get_runtime(key, None)
+    if not isinstance(data, dict):
+        return None
+    try:
+        return {
+            "count": int(data.get("count") or 0),
+            "first_ts": float(data.get("first_ts") or 0),
+            "locked_until": float(data.get("locked_until") or 0),
+        }
+    except (TypeError, ValueError):
+        return None
+
+
+def _clear_throttle(key):
+    try:
+        row = models.db.session.get(models.RuntimeState, key)
+        if row is not None:
+            models.db.session.delete(row)
+            models.db.session.commit()
+    except Exception:
+        try:
+            models.db.session.rollback()
+        except Exception:
+            pass
+
+
+def _audit_login(username, ip, result, failures=None):
+    detail = {"ip": ip}
+    if failures is not None:
+        detail["failures"] = failures
+    uname = (username or "")[:128]
+    audit("auth.login", target=uname, actor=uname or "anonymous", result=result, detail=detail)
+
+
 @auth_mod.route("/login", methods=["POST"])
 def login():
     data = request.get_json(silent=True)
@@ -83,27 +143,84 @@ def login():
         return security.json_error("invalid_request", "JSON object body required", 400)
     username = data.get("username", data.get("name"))
     password = data.get("password")
-    user = models.User.authenticate(username, password) if isinstance(username, str) and isinstance(password, str) else None
-    if user is None:
-        return security.json_error("invalid_credentials", "invalid username or password", 401)
-    token = security.make_token(user)
-    return jsonify({
-        "status": "ok",
-        "message": "登录成功",
-        "data": {
-            "id": user.id,
-            "token": token,
-            "username": user.name,
-            "admin": bool(user.admin),
-        },
-    })
+    ip = _client_ip()
+    uname = username.strip() if isinstance(username, str) else ""
+    key = _throttle_key(ip, uname)
+    now = time.time()
+    state = _read_throttle(key)
+    if state and state["locked_until"] > now:
+        retry_after = max(1, int(math.ceil(state["locked_until"] - now)))
+        _audit_login(uname, ip, "throttled")
+        response, status = security.json_error(
+            "too_many_attempts",
+            "Too many failed login attempts. Try again later.",
+            429,
+            data={"retry_after": retry_after},
+        )
+        response.headers["Retry-After"] = str(retry_after)
+        return response, status
+    if state and (
+        (state["locked_until"] and state["locked_until"] <= now)
+        or (state["first_ts"] and now - state["first_ts"] > LOGIN_WINDOW_SECONDS)
+    ):
+        # Lock served or failure window expired: start a fresh window.
+        state = None
+    user = (
+        models.User.authenticate(username, password)
+        if isinstance(username, str) and isinstance(password, str)
+        else None
+    )
+    if user is not None:
+        _clear_throttle(key)
+        _audit_login(user.name, ip, "ok")
+        token = security.make_token(user)
+        return jsonify({
+            "status": "ok",
+            "message": "登录成功",
+            "data": {
+                "id": user.id,
+                "token": token,
+                "username": user.name,
+                "admin": bool(user.admin),
+            },
+        })
+    count = (state["count"] if state else 0) + 1
+    first_ts = state["first_ts"] if state and state["first_ts"] else now
+    locked_until = now + LOGIN_LOCK_SECONDS if count >= LOGIN_MAX_FAILURES else 0.0
+    try:
+        models.set_runtime(key, {"count": count, "first_ts": first_ts, "locked_until": locked_until})
+    except Exception:
+        try:
+            models.db.session.rollback()
+        except Exception:
+            pass
+    _audit_login(uname, ip, "failure", failures=count)
+    return security.json_error("invalid_credentials", "invalid username or password", 401)
 
 
 @auth_mod.route("/logout", methods=["POST"])
 def logout():
-    # JWT access tokens are stateless; the client discards the token.  A token
-    # can only be invalidated server-side by changing the password / deleting
-    # the user (token_version / missing user).
+    """Best-effort token revocation. Always returns 200, even for bad tokens."""
+    revoked = None
+    try:
+        verify_jwt_in_request(optional=True)
+        claims = get_jwt() or {}
+    except Exception:
+        claims = {}
+    jti = claims.get("jti") if isinstance(claims, dict) else None
+    if jti:
+        exp = claims.get("exp")
+        try:
+            exp_ts = float(exp)
+        except (TypeError, ValueError):
+            exp_ts = exp.timestamp() if hasattr(exp, "timestamp") else None
+        try:
+            security.revoke_token(jti, exp_ts)
+            revoked = str(jti)
+            sub = str(claims.get("sub") or "")
+            audit("auth.logout", target=sub[:128], actor=(sub or "anonymous")[:128], detail={"jti": revoked[:64]})
+        except Exception:
+            pass
     return jsonify({"status": "ok"})
 
 
@@ -112,6 +229,26 @@ def logout():
 def me():
     user = g.current_user
     return jsonify({"status": "ok", "data": user.to_dict()})
+
+
+@auth_mod.route("/me/password", methods=["POST"])
+@security.login_required
+def change_own_password():
+    data = json_body()
+    if data is None:
+        return security.json_error("invalid_request", "JSON object body required", 400)
+    user = g.current_user
+    current_password = data.get("current_password")
+    new_password = data.get("new_password")
+    if not isinstance(current_password, str) or not check_password_hash(user.pwd, current_password):
+        return security.json_error("invalid_password", "current password is incorrect", 403)
+    errors = _password_errors(new_password, user.name, field="new_password")
+    if errors:
+        return validation_error(errors, "invalid new password")
+    user.update_password(new_password)
+    token = security.make_token(user)
+    audit("auth.password_change", target=user.name)
+    return jsonify({"status": "ok", "data": {"token": token, "user": user.to_dict()}})
 
 
 @auth_mod.route("/installed", methods=["GET"])
@@ -195,12 +332,7 @@ def create_user():
             "code": "invalid",
             "msg": "username must be 3-64 characters and use letters, digits, . _ - @",
         })
-    if not security.password_ok(password):
-        errors.append({
-            "field": "password",
-            "code": "invalid",
-            "msg": "password must be 6-256 characters",
-        })
+    errors.extend(_password_errors(password, name))
     is_admin = data.get("admin", False)
     if not isinstance(is_admin, bool):
         errors.append({"field": "admin", "code": "invalid", "msg": "admin must be a boolean"})
@@ -219,6 +351,47 @@ def create_user():
     return jsonify({"status": "ok", "data": new_user.to_dict()})
 
 
+@auth_mod.route("/user/<string:username>", methods=["PATCH"])
+@security.admin_required
+def update_user_role(username):
+    data = json_body()
+    if data is None:
+        return security.json_error("invalid_request", "JSON object body required", 400)
+    if "admin" not in data or not isinstance(data.get("admin"), bool):
+        return validation_error(
+            [{"field": "admin", "code": "invalid", "msg": "admin must be a boolean"}],
+            "invalid admin value",
+        )
+    new_admin = bool(data["admin"])
+    actor = g.current_user
+    changed = False
+    with control_lock("users"):
+        user = models.User.query.filter_by(name=username).first()
+        if user is None:
+            return security.json_error("not_found", "user not found", 404)
+        if bool(user.admin) != new_admin:
+            if not new_admin and user.admin:
+                admin_count = models.User.query.filter_by(admin=True).count()
+                if admin_count <= 1:
+                    return security.json_error(
+                        "cannot_demote_last_admin",
+                        "the last administrator cannot be demoted",
+                        409,
+                    )
+            if not new_admin and user.id == actor.id:
+                return security.json_error("cannot_demote_self", "you cannot demote your own account", 409)
+            user.admin = new_admin
+            user.token_version = (user.token_version or 0) + 1
+            models.db.session.commit()
+            changed = True
+            result = user.to_dict()
+        else:
+            result = user.to_dict()
+    if changed:
+        audit("user.promote" if new_admin else "user.demote", target=username, detail={"admin": new_admin})
+    return jsonify({"status": "ok", "data": result})
+
+
 @auth_mod.route("/user/<string:username>", methods=["POST"])
 @security.admin_required
 def update_user_password(username):
@@ -226,11 +399,9 @@ def update_user_password(username):
     if data is None:
         return security.json_error("invalid_request", "JSON object body required", 400)
     password = data.get("password")
-    if not security.password_ok(password):
-        return validation_error(
-            [{"field": "password", "code": "invalid", "msg": "password must be 6-256 characters"}],
-            "invalid password",
-        )
+    errors = _password_errors(password, username)
+    if errors:
+        return validation_error(errors, "invalid password")
     user = models.User.query.filter_by(name=username).first()
     if user is None:
         return security.json_error("not_found", "user not found", 404)

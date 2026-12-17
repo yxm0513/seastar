@@ -9,7 +9,6 @@ import logging
 import os
 import shutil
 import time
-from pathlib import Path
 
 from vms import config, settings
 
@@ -147,3 +146,78 @@ def serialize_search_query(q):
         return "%"
     escaped = q.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
     return "%" + escaped + "%"
+
+
+# ---------------------------------------------------------------------------
+# Managed video root marker / upload staging / filename helpers
+# ---------------------------------------------------------------------------
+ROOT_MARKER_NAME = ".seastart-root"
+UPLOAD_STAGING_DIR = ".seastart-uploads"
+CHUNK_SIZE_BYTES = 4 * 1024 * 1024
+
+
+def root_marker_path(root=None):
+    return os.path.join(root or get_video_root(), ROOT_MARKER_NAME)
+
+
+def has_root_marker(root=None):
+    marker = root_marker_path(root)
+    try:
+        return os.path.isfile(marker) and not os.path.islink(marker)
+    except OSError:
+        return False
+
+
+def ensure_root_marker(root=None):
+    """Create the managed-root marker file (admin assertion that this is the live mount)."""
+    root = root or get_video_root()
+    marker = root_marker_path(root)
+    if has_root_marker(root):
+        return True
+    try:
+        os.makedirs(root, exist_ok=True)
+        tmp = marker + ".tmp.%s" % os.getpid()
+        with open(tmp, "w", encoding="utf-8") as fh:
+            fh.write("seastart-managed-root\n")
+            fh.flush()
+            os.fsync(fh.fileno())
+        os.replace(tmp, marker)
+        return True
+    except OSError as exc:
+        log.warning("could not create root marker %s: %s", marker, exc)
+        return False
+
+
+def upload_staging_dir(root=None):
+    return os.path.join(root or get_video_root(), UPLOAD_STAGING_DIR)
+
+
+def staging_file_path(upload_id, root=None):
+    return os.path.join(upload_staging_dir(root), "%s.part" % upload_id)
+
+
+def free_bytes(path):
+    try:
+        st = os.statvfs(path)
+        return int(st.f_bavail * st.f_frsize)
+    except OSError:
+        return 0
+
+
+def sanitize_upload_filename(filename):
+    """Validate a client-supplied basename for upload; return it or raise LibraryError."""
+    if not isinstance(filename, str):
+        raise LibraryError("filename must be a string")
+    name = filename.strip()
+    if not name or len(name) > 200:
+        raise LibraryError("filename must be 1-200 characters")
+    if "/" in name or "\\" in name or "\x00" in name:
+        raise LibraryError("filename must not contain path separators")
+    if name in (".", "..") or name.startswith("."):
+        raise LibraryError("filename must not be hidden")
+    if any(ord(ch) < 32 or ord(ch) == 127 for ch in name):
+        raise LibraryError("filename contains control characters")
+    ext = name.rsplit(".", 1)[-1].lower() if "." in name else ""
+    if ext not in config.AVAILABLE_VIDEO_FORMATS:
+        raise LibraryError("unsupported video format: %s" % (ext or "no extension"))
+    return name

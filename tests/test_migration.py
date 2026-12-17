@@ -9,7 +9,6 @@ import subprocess
 import sys
 from pathlib import Path
 
-import pytest
 from werkzeug.security import check_password_hash, generate_password_hash
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "legacy"
@@ -169,6 +168,18 @@ def test_migration_cli_imports_legacy_fixture(tmp_path):
         assert scan["percentage"] == old["percentage"]
         expected_state = {1: "success", -1: "failed", 2: "stopped", None: "stopped"}.get(old["status"])
         assert scan["state"] == expected_state, (scan["id"], old["status"], scan["state"])
+        # Phase-2 scan columns get safe defaults for imported history
+        assert scan["trigger"] == "manual"
+        for count_col in ("added_count", "updated_count", "missing_count",
+                          "removed_count", "unchanged_count"):
+            assert scan[count_col] == 0, (scan["id"], count_col)
+    # Phase-2 schema is present on the migrated DB (empty upload table, RTSP
+    # incremental/missing columns default to "never fingerprinted / not missing")
+    assert _rows(db_path, "SELECT COUNT(*) AS n FROM upload_session")[0]["n"] == 0
+    for row in rtsps:
+        assert row["missing_since"] is None
+        assert row["file_size"] is None and row["mtime_ns"] is None
+        assert row["updated_at"] is not None
     # unfinished legacy scans (status NULL) were marked stopped, not left active
     assert not _rows(db_path, "SELECT id FROM scan WHERE state IN ('queued','running','paused','stopping')")
     # RTSP.scan_id remaps to the new scan ids and stays linked

@@ -8,6 +8,8 @@ import Tags from "./components/app/Tags.vue";
 import FFserver from "./components/app/FFserver.vue";
 import Setting from "./components/app/Setting.vue";
 import Scan from "./components/app/Scan.vue";
+import Upload from "./components/app/Upload.vue";
+import Audit from "./components/app/Audit.vue";
 import About from "./components/app/About.vue";
 import API from "./components/app/API.vue";
 import Login from "./components/auth/Login.vue";
@@ -50,9 +52,21 @@ const router = new Router({
     },
     {
       path: "/vms/ffservers",
-      name: "FFservers",
+      name: "Engines",
       component: FFserver,
       meta: { requiresAuth: true },
+    },
+    {
+      path: "/vms/upload",
+      name: "Upload",
+      component: Upload,
+      meta: { requiresAuth: true, requiresAdmin: true },
+    },
+    {
+      path: "/vms/audit",
+      name: "Audit",
+      component: Audit,
+      meta: { requiresAuth: true, requiresAdmin: true },
     },
     {
       path: "/vms/tags",

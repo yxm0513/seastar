@@ -36,6 +36,13 @@ export function joinApi(path) {
   return /^https?:\/\//i.test(p) ? p : apiBase() + (p.charAt(0) === "/" ? p : "/" + p);
 }
 
+// Unwrap the common {status, data} envelope (returns body when there is no
+// data field). Shared by components and the uploader helpers.
+export function unwrap(body) {
+  if (body && typeof body === "object" && body.data !== undefined) return body.data;
+  return body;
+}
+
 // Normalise an axios/network error into {status, code, message, data, errors}.
 export function apiError(error) {
   const res = error && error.response;

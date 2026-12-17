@@ -121,12 +121,6 @@ def migrate(args):
     finally:
         con.close()
     ff_map = load_ffconf_files(args.ffconf_dir)
-    legacy_root = None
-    for r in old_rtsp:
-        p = r.get("path") or ""
-        if p:
-            legacy_root = p
-            break
     target_root = os.path.abspath(os.path.expanduser(args.video_root)) if args.video_root else None
 
     # resolve ports for all legacy rows; build expected engine instances
@@ -165,7 +159,6 @@ def migrate(args):
         if bad_ports:
             # expand ranges to cover legacy ports by shifting start down if safe
             min_port = min(ports)
-            max_port = max(ports)
             if len(ports) > max_instances:
                 raise SystemExit("legacy uses %d RTSP ports but ffserver.max_instances=%d; raise the setting and retry" % (len(ports), max_instances))
             new_start = min_port

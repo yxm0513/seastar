@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import time
-from datetime import datetime
 from pathlib import Path
 
 import pytest
@@ -201,7 +200,8 @@ def test_login_logout_me(client, admin):
     r = client.post("/login")
     assert r.status_code == 400
 
-    # logout needs no token and is a no-op for stateless JWTs
+    # logout without a bearer token is a 200 no-op (nothing to revoke); token
+    # revocation with a bearer is covered in test_auth_phase2.py
     r = client.post("/logout")
     assert r.status_code == 200 and r.get_json()["status"] == "ok"
     assert client.get("/me", headers=_h(admin)).status_code == 200
@@ -306,16 +306,16 @@ def test_user_list_create_validation(client, admin, regular):
     assert r.status_code == 422
     assert {e["field"] for e in r.get_json()["errors"]} == {"username", "password"}
     r = client.post(
-        "/user", json={"username": "okname", "password": "okpass1", "admin": "yes"}, headers=_h(admin)
+        "/user", json={"username": "okname", "password": "okpass123", "admin": "yes"}, headers=_h(admin)
     )
     assert r.status_code == 422
     assert {e["field"] for e in r.get_json()["errors"]} == {"admin"}
     r = client.post("/user", data="nope", content_type="application/json", headers=_h(admin))
     assert r.status_code == 400
     # non-admin and anonymous cannot create users
-    r = client.post("/user", json={"username": "sneaky", "password": "sneaky1"}, headers=_h(regular))
+    r = client.post("/user", json={"username": "sneaky", "password": "sneaky123"}, headers=_h(regular))
     assert r.status_code == 403
-    r = client.post("/user", json={"username": "sneaky", "password": "sneaky1"})
+    r = client.post("/user", json={"username": "sneaky", "password": "sneaky123"})
     assert r.status_code == 401
 
     # new users can log in; admin flag reflected
@@ -548,7 +548,7 @@ def test_settings_get_is_admin_only_and_has_full_bundle(client, admin, regular):
     assert body["status"] == "ok"
     assert body["values"] == settings.get_defaults()
     assert body["defaults"] == settings.get_defaults()
-    assert body["groups"] == ["network", "ffserver", "storage", "alerts", "governance"]
+    assert body["groups"] == ["network", "ffserver", "storage", "scan", "upload", "alerts", "governance"]
     assert body["revision"] == 0
     assert isinstance(body["schema"], list) and len(body["schema"]) == len(settings.FIELDS)
     schema = {f["key"]: f for f in body["schema"]}
@@ -556,6 +556,22 @@ def test_settings_get_is_admin_only_and_has_full_bundle(client, admin, regular):
     assert schema["ffserver.max_active_streams"]["type"] == "int"
     assert schema["governance.mode"]["options"] == ["observe", "manual", "auto"]
     assert schema["network.public_ip"]["group"] == "network"
+    # Phase-2 scan/upload groups are exposed with defaults/types in the schema
+    for key, default, typ in (
+        ("scan.auto_enabled", False, "bool"),
+        ("scan.interval_seconds", 600, "int"),
+        ("scan.on_startup", True, "bool"),
+        ("scan.require_root_marker", True, "bool"),
+        ("scan.missing_grace_seconds", 3600, "int"),
+        ("upload.enabled", True, "bool"),
+        ("upload.max_file_size_gb", 20, "int"),
+        ("upload.session_retention_hours", 24, "int"),
+    ):
+        assert schema[key]["default"] == default and type(schema[key]["default"]) is type(default), key
+        assert schema[key]["type"] == typ, key
+        assert body["values"][key] == default and type(body["values"][key]) is type(default), key
+    assert schema["scan.interval_seconds"]["group"] == "scan"
+    assert schema["upload.max_file_size_gb"]["group"] == "upload"
     # typed values survive JSON: ints stay ints, floats stay floats, bool stays bool
     assert type(body["values"]["ffserver.max_instances"]) is int
     assert type(body["values"]["network.egress_budget_mbps"]) is float
@@ -644,6 +660,44 @@ def test_settings_put_validation_errors(client, admin):
     bundle = client.get("/settings", headers=_h(admin)).get_json()
     assert bundle["revision"] == 0
     assert bundle["values"] == settings.get_defaults()
+
+
+def test_settings_put_updates_scan_and_upload_groups(client, admin):
+    r = client.put(
+        "/settings",
+        json={"values": {
+            "scan.auto_enabled": True,
+            "scan.interval_seconds": 60,
+            "scan.on_startup": False,
+            "scan.missing_grace_seconds": 120,
+            "upload.enabled": False,
+            "upload.max_file_size_gb": 2,
+        }},
+        headers=_h(admin),
+    )
+    assert r.status_code == 200, r.get_data(as_text=True)
+    values = r.get_json()["values"]
+    assert values["scan.auto_enabled"] is True
+    assert values["scan.interval_seconds"] == 60
+    assert values["scan.on_startup"] is False
+    assert values["scan.missing_grace_seconds"] == 120
+    assert values["upload.enabled"] is False
+    assert values["upload.max_file_size_gb"] == 2
+    assert r.get_json()["revision"] == 1
+    # out-of-range values in the new groups are rejected with field errors
+    for payload, field in (
+        ({"scan.interval_seconds": 29}, "scan.interval_seconds"),
+        ({"scan.missing_grace_seconds": -1}, "scan.missing_grace_seconds"),
+        ({"upload.max_file_size_gb": 0}, "upload.max_file_size_gb"),
+        ({"upload.session_retention_hours": 1000}, "upload.session_retention_hours"),
+    ):
+        rr = client.put("/settings", json={"values": payload}, headers=_h(admin))
+        assert rr.status_code == 422, (payload, rr.status_code)
+        assert any(e["field"] == field for e in rr.get_json()["errors"]), (payload, rr.get_json())
+    # rejected updates did not change values or revision
+    bundle = client.get("/settings", headers=_h(admin)).get_json()
+    assert bundle["revision"] == 1
+    assert bundle["values"]["upload.max_file_size_gb"] == 2
 
 
 def test_settings_put_revision_conflict(client, admin):
@@ -1324,7 +1378,7 @@ def test_stats_shape_without_snapshot(client, admin, regular):
 
 def test_stats_reflects_engine_and_library_counts(client, app, admin, regular):
     i1 = make_instance(app, 9100, observed="running", desired="running", active_readers=3)
-    i2 = make_instance(app, 9101, observed="stopped", desired="stopped", active_readers=1)
+    make_instance(app, 9101, observed="stopped", desired="stopped", active_readers=1)
     make_instance(app, 9102, observed="failed", desired="running")
     make_rtsp(app, rtsp="rtsp://1.2.3.4:9100/1", file="a.mp4", path="/videos",
               instance_id=i1, assignment_state="active", tags="one,two")

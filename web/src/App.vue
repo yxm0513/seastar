@@ -8,7 +8,7 @@
         </div>
       </el-header>
       <el-container>
-        <el-main>
+        <el-main class="app-main">
           <SystemBanner v-if="showBanner"></SystemBanner>
           <router-view :key="$route.path"></router-view>
         </el-main>
@@ -65,5 +65,21 @@ body {
 }
 .header .language-select select {
   color: white;
+}
+.app-main {
+  padding: 10px 20px 24px;
+}
+@media (max-width: 768px) {
+  .header {
+    padding: 0 10px 8px;
+    margin-bottom: 10px;
+  }
+  .header .language-select {
+    right: 8px;
+    top: 8px;
+  }
+  .app-main {
+    padding: 10px 10px 20px;
+  }
 }
 </style>

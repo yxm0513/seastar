@@ -161,7 +161,6 @@ def _stats_payload():
     max_instances = counts["max_instances"]
     streams_max = counts["streams_max"]
     max_readers = _int_setting(flat, "ffserver.max_readers_per_stream", 16)
-    max_streams = counts["max_streams_per_instance"]
 
     cap_warn = _int_setting(flat, "alerts.capacity_warn_pct", 80)
     cap_crit = _int_setting(flat, "alerts.capacity_crit_pct", 95)

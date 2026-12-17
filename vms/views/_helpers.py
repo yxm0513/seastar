@@ -19,7 +19,19 @@ from datetime import datetime, timezone
 
 from flask import g, jsonify, request
 
-from vms import config, models, security, settings
+from vms import config, models, security
+
+
+def governance_status(now=None, flat=None):
+    """Compatibility wrapper; implementation lives in vms.governance."""
+    from vms.governance import governance_status as _impl
+    return _impl(now=now, flat=flat)
+
+
+def fresh_admission():
+    """Compatibility wrapper; implementation lives in vms.governance."""
+    from vms.governance import fresh_admission as _impl
+    return _impl()
 
 log = logging.getLogger(__name__)
 
@@ -141,60 +153,6 @@ def agent_status(now=None):
     return bool(online), ts
 
 
-def governance_status(now=None, flat=None):
-    """Return (snapshot, stale, age_seconds) from RuntimeState governance_snapshot."""
-    now = time.time() if now is None else now
-    try:
-        row = models.db.session.get(models.RuntimeState, "governance_snapshot")
-    except Exception:
-        return None, True, None
-    if row is None:
-        return None, True, None
-    try:
-        snapshot = json.loads(row.value)
-    except (TypeError, ValueError):
-        return None, True, None
-    if not isinstance(snapshot, dict):
-        return None, True, None
-    raw_ts = snapshot.get("ts")
-    ts = _coerce_epoch(raw_ts)
-    valid_ts = ts is not None
-    if ts is None:
-        # Use the row timestamp only to report an age; a missing/unparseable
-        # snapshot timestamp is itself a stale (malformed) snapshot.
-        ts = epoch_of(row.updated_at)
-    age = None if ts is None else max(0.0, now - ts)
-    if flat is None:
-        try:
-            flat = settings.get_flat()
-        except Exception:
-            flat = {}
-    try:
-        interval = float(flat.get("governance.sample_interval_s", 5))
-    except (TypeError, ValueError):
-        interval = 5.0
-    stale = (not valid_ts) or ts is None or age is None or age > max(AGENT_FRESH_SECONDS, 3.0 * interval)
-    if snapshot.get("stale") is True:
-        stale = True
-    return snapshot, bool(stale), age
-
-
-def fresh_admission():
-    """Return the current admission dict only when the snapshot is fresh.
-
-    A missing or stale snapshot means the agent is not producing fresh
-    governance data: gates are not enforced from stale data (the agent will
-    pause/cancel scans at boundaries itself, and requests are accepted).
-    """
-    snapshot, stale, _age = governance_status()
-    if snapshot is None or stale:
-        return None
-    admission = snapshot.get("admission")
-    if not isinstance(admission, dict):
-        return None
-    return admission
-
-
 # ---------------------------------------------------------------------------
 # Scans
 # ---------------------------------------------------------------------------
@@ -238,6 +196,17 @@ def scan_detail(scan):
 def json_body():
     data = request.get_json(silent=True)
     return data if isinstance(data, dict) else None
+
+
+def optional_body():
+    """Return a dict for an optional JSON body; None when the body is malformed."""
+    data = json_body()
+    if data is not None:
+        return data
+    raw = request.get_data(cache=True)
+    if raw and raw.strip():
+        return None
+    return {}
 
 
 def validation_error(errors, msg="validation failed", status=422, code="validation_error"):

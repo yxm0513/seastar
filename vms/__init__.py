@@ -8,7 +8,6 @@ Runtime pieces:
 from __future__ import annotations
 
 import logging
-import os
 from datetime import timedelta
 from pathlib import Path
 
@@ -24,7 +23,7 @@ API_PREFIXES = {
     "login", "logout", "me", "installed", "finish", "init_admin", "user", "sysinfo",
     "rtsps", "md5", "rtsp", "tags", "tag", "search", "video", "thumbnail", "stats",
     "ffservers", "ffserver", "settings", "scan", "scans", "action", "mds", "md",
-    "healthz",
+    "uploads", "audit", "healthz",
 }
 
 
@@ -72,6 +71,14 @@ def create_app(register_blueprints=True, testing=False):
     def _verify_failed(_hdr, _payload):
         return jsonify({"status": "fail", "code": "invalid_token", "msg": "token verification failed"}), 401
 
+    @jwt.token_in_blocklist_loader
+    def _token_revoked(_header, payload):
+        try:
+            from vms import security
+            return security.is_token_revoked(payload)
+        except Exception:
+            return False
+
     if register_blueprints:
         from vms.views.auth import auth_mod
         from vms.views.admin import admin_mod
@@ -80,7 +87,8 @@ def create_app(register_blueprints=True, testing=False):
         from vms.views.settings_api import settings_mod
         from vms.views.scans import scans_mod
         from vms.views.markdown import md_mod
-        for blueprint in (auth_mod, admin_mod, rtsp_mod, stat_mod, settings_mod, scans_mod, md_mod):
+        from vms.views.uploads import uploads_mod
+        for blueprint in (auth_mod, admin_mod, rtsp_mod, stat_mod, settings_mod, scans_mod, md_mod, uploads_mod):
             app.register_blueprint(blueprint)
 
     from vms.schema import ensure_schema
@@ -105,8 +113,9 @@ def create_app(register_blueprints=True, testing=False):
         origin = request.headers.get("Origin")
         if origin and (origin in origins or "*" in origins):
             response.headers["Access-Control-Allow-Origin"] = origin
-            response.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type"
+            response.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type, Upload-Offset, Upload-Length, Tus-Resumable"
             response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+            response.headers["Access-Control-Expose-Headers"] = "Retry-After, Upload-Offset, Location"
             response.headers["Vary"] = "Origin"
         return response
 

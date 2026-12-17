@@ -30,10 +30,69 @@ def _set_sqlite_pragmas(dbapi_connection, _connection_record):
         cursor.close()
 
 
+# Columns added after the first release; applied to existing SQLite databases
+# with ALTER TABLE ADD COLUMN (SQLite cannot add multiple at once, constraints
+# must be constants).  Fresh databases already get them from create_all.
+_COLUMN_UPGRADES = {
+    "RTSP": [
+        ("updated_at", "DATETIME"),
+        ("file_size", "BIGINT"),
+        ("mtime_ns", "BIGINT"),
+        ("missing_since", "DATETIME"),
+    ],
+    "scan": [
+        ("trigger", "VARCHAR(16) NOT NULL DEFAULT 'manual'"),
+        ("added_count", "INTEGER NOT NULL DEFAULT 0"),
+        ("updated_count", "INTEGER NOT NULL DEFAULT 0"),
+        ("missing_count", "INTEGER NOT NULL DEFAULT 0"),
+        ("removed_count", "INTEGER NOT NULL DEFAULT 0"),
+        ("unchanged_count", "INTEGER NOT NULL DEFAULT 0"),
+    ],
+    "engine_instance": [
+        ("observed_generation", "INTEGER NOT NULL DEFAULT 0"),
+    ],
+}
+
+
+def _existing_columns(table):
+    rows = models.db.session.execute(text('PRAGMA table_info("%s")' % table)).fetchall()
+    return {row[1] for row in rows}
+
+
+def _ensure_columns():
+    for table, columns in _COLUMN_UPGRADES.items():
+        try:
+            present = _existing_columns(table)
+        except Exception:
+            continue
+        if not present:
+            continue
+        for name, ddl in columns:
+            if name in present:
+                continue
+            try:
+                models.db.session.execute(text('ALTER TABLE "%s" ADD COLUMN %s %s' % (table, name, ddl)))
+                models.db.session.commit()
+                log.info("schema upgrade: added %s.%s", table, name)
+            except Exception:
+                models.db.session.rollback()
+                log.warning("could not add column %s.%s", table, name, exc_info=True)
+
+
+def _ensure_indexes():
+    try:
+        models.db.session.execute(text('CREATE INDEX IF NOT EXISTS ix_rtsp_path_file ON "RTSP" ("path", "file")'))
+        models.db.session.commit()
+    except Exception:
+        models.db.session.rollback()
+
+
 def ensure_schema():
-    """Create tables if missing. Safe to call repeatedly."""
+    """Create tables if missing and add new columns/indexes to existing databases."""
     config.ensure_dirs()
     models.db.create_all()
+    _ensure_columns()
+    _ensure_indexes()
     return True
 
 

@@ -3,6 +3,14 @@
     <el-card class="login-card">
       <LanguageSelector class="language-select"></LanguageSelector>
       <h2>{{$t('登录')}}</h2>
+      <el-alert
+        v-if="expired"
+        type="warning"
+        :title="$t('auth.expired')"
+        :closable="false"
+        show-icon
+        class="login-expired"
+      ></el-alert>
       <el-form
         class="login-form"
         :model="model"
@@ -68,6 +76,7 @@ export default {
       },
       loading: false,
       error: "",
+      expired: false,
       rules: {
         username: [
           {
@@ -81,6 +90,9 @@ export default {
         ],
       },
     };
+  },
+  created() {
+    this.expired = !!(this.$route.query && this.$route.query.expired);
   },
   methods: {
     safeRedirect() {
@@ -110,8 +122,7 @@ export default {
             const payload = body.data || body || {};
             const token = payload.token;
             if (!token) {
-              this.error = "Login failed: the server did not return a token.";
-              this.$Message.error(i18n.t('登录失败'));
+              this.error = this.$t('auth.noToken');
               return;
             }
             this.$store.commit("set_token", {
@@ -126,12 +137,21 @@ export default {
           })
           .catch((error) => {
             const e = apiError(error);
-            if (e.status === 401 || e.code === "unauthenticated") {
-              this.error = "Invalid username or password.";
+            const headers = (error.response && error.response.headers) || {};
+            if (e.status === 429 || e.code === "too_many_attempts") {
+              const d = e.data || {};
+              const retry =
+                d.retry_after_s || d.retry_after || headers["retry-after"] || 60;
+              this.error = this.$t('auth.tooManyAttempts', [String(retry)]);
+            } else if (
+              e.status === 401 ||
+              e.code === "unauthenticated" ||
+              e.code === "invalid_credentials"
+            ) {
+              this.error = this.$t('auth.invalid');
             } else {
-              this.error = errorMessage(error, i18n.t('登录失败'));
+              this.error = errorMessage(e, this.$t('登录失败'));
             }
-            this.$Message.error(i18n.t('登录失败'));
           })
           .then(() => {
             this.loading = false;
@@ -157,8 +177,10 @@ export default {
 .login-form {
   width: 290px;
 }
-.login-error {
-  margin-bottom: 8px;
+.login-error,
+.login-expired {
+  margin-bottom: 10px;
+  text-align: left;
 }
 .login h2 {
   font-family: "Open Sans", Roboto, sans-serif;
@@ -169,9 +191,21 @@ export default {
   padding-top: 0;
   padding-bottom: 30px;
   width: 340px;
+  max-width: calc(100vw - 24px);
   display: flex;
   justify-content: center;
   position: relative;
+}
+@media (max-width: 480px) {
+  .login {
+    margin-top: 32px;
+    padding: 0 12px;
+    align-items: flex-start;
+  }
+  .login-form {
+    width: 100%;
+    max-width: 290px;
+  }
 }
 .login .language-select {
   position: absolute;

@@ -2,22 +2,22 @@
   <div class="setting-page">
     <div class="page-head">
       <div>
-        <h3 class="page-title">Settings</h3>
+        <h3 class="page-title">{{ $t('settings.title') }}</h3>
         <div class="muted">
-          Engine, storage, alert thresholds and resource governance. Changes are read fresh by the web and agent processes; some limits apply to new instances/streams only.
-          <span v-if="revision !== null"> · Revision {{ revision }}</span>
+          {{ $t('settings.subtitle') }}
+          <span v-if="revision !== null"> · {{ $t('settings.revision', [String(revision)]) }}</span>
         </div>
       </div>
       <div class="head-actions">
-        <el-button size="mini" :disabled="!dirty || saving || !isAdmin" @click="discard">Discard</el-button>
-        <el-button size="mini" type="primary" :loading="saving" :disabled="!canSave || !isAdmin" @click="save">Save changes</el-button>
+        <el-button size="mini" :disabled="!dirty || saving || !isAdmin" @click="discard">{{ $t('common.discard') }}</el-button>
+        <el-button size="mini" type="primary" :loading="saving" :disabled="!canSave || !isAdmin" @click="save">{{ $t('settings.save') }}</el-button>
       </div>
     </div>
 
     <el-alert
       v-if="!isAdmin"
       type="error"
-      title="Admin permission required to view or change settings."
+      :title="$t('settings.adminRequired')"
       :closable="false"
       show-icon
       class="mb"
@@ -25,20 +25,20 @@
 
     <div v-if="loadError" class="load-error">
       <el-alert type="error" :title="loadError" :closable="false" show-icon />
-      <el-button size="mini" class="retry-btn" @click="load">Retry</el-button>
+      <el-button size="mini" class="retry-btn" @click="load">{{ $t('common.retry') }}</el-button>
     </div>
 
     <el-alert
       v-if="conflict"
       type="warning"
-      title="Settings were changed in another session. Reload to get the latest values before saving again."
+      :title="$t('settings.conflict')"
       :closable="false"
       show-icon
       class="mb"
     >
     </el-alert>
     <div v-if="conflict" class="conflict-actions">
-      <el-button size="mini" type="primary" plain @click="reloadAfterConflict">Reload settings</el-button>
+      <el-button size="mini" type="primary" plain @click="reloadAfterConflict">{{ $t('settings.reload') }}</el-button>
     </div>
 
     <el-alert
@@ -52,7 +52,7 @@
     <el-alert
       v-if="dirty && !conflict"
       type="info"
-      :title="changedKeys.length + ' unsaved change(s). Use Save changes or Discard.'"
+      :title="$t('settings.unsavedBar', [String(changedKeys.length)])"
       :closable="false"
       class="mb"
     />
@@ -64,6 +64,14 @@
       show-icon
       class="mb"
     />
+
+    <div v-if="advancedCount" class="advanced-toggle">
+      <el-button type="text" size="mini" @click="showAdvanced = !showAdvanced">
+        <i :class="showAdvanced ? 'el-icon-arrow-up' : 'el-icon-arrow-down'"></i>
+        {{ showAdvanced ? $t('settings.hideAdvanced') : $t('settings.showAdvanced', [String(advancedCount)]) }}
+      </el-button>
+      <span v-if="advancedErrorKeys.length && !showAdvanced" class="muted">· {{ $t('settings.advancedRevealed') }}</span>
+    </div>
 
     <div v-loading="loading" class="groups-wrap">
       <el-card
@@ -128,10 +136,10 @@
               <span v-if="field.unit" class="unit">{{ field.unit }}</span>
             </div>
             <div class="field-help">
-              <span v-if="field.defaultText !== ''">Default: {{ field.defaultText }}</span>
+              <span v-if="field.defaultText !== ''">{{ $t('settings.default') }}: {{ field.defaultText }}</span>
               <span v-if="field.applyText"> · {{ field.applyText }}</span>
               <span v-if="field.help"> · {{ field.help }}</span>
-              <span v-if="field.key === 'governance.mode'" class="help-strong"> · Observe reports only; Manual enforces blocks; Auto also evicts idle instances.</span>
+              <span v-if="field.key === 'governance.mode'" class="help-strong"> · {{ $t('settings.governanceModeHint') }}</span>
             </div>
           </el-form-item>
         </el-form>
@@ -141,18 +149,18 @@
         v-if="!loading && !groups.length && !loadError"
         class="empty-state"
       >
-        No settings are available from the API.
+        {{ $t('settings.empty') }}
       </div>
     </div>
 
     <div v-if="groups.length" class="save-bar">
       <span class="muted">
-        {{ dirty ? changedKeys.length + " unsaved change(s)" : "No unsaved changes" }}
-        <span v-if="clientErrorCount"> · {{ clientErrorCount }} field(s) need attention</span>
+        {{ dirty ? $t('settings.unsavedCount', [String(changedKeys.length)]) : $t('settings.noChanges') }}
+        <span v-if="clientErrorCount"> · {{ $t('settings.fieldErrors', [String(clientErrorCount)]) }}</span>
       </span>
       <div>
-        <el-button size="mini" :disabled="!dirty || saving || !isAdmin" @click="discard">Discard</el-button>
-        <el-button size="mini" type="primary" :loading="saving" :disabled="!canSave || !isAdmin" @click="save">Save changes</el-button>
+        <el-button size="mini" :disabled="!dirty || saving || !isAdmin" @click="discard">{{ $t('common.discard') }}</el-button>
+        <el-button size="mini" type="primary" :loading="saving" :disabled="!canSave || !isAdmin" @click="save">{{ $t('settings.save') }}</el-button>
       </div>
     </div>
   </div>
@@ -177,6 +185,16 @@ const GROUPS = [
     key: "storage",
     title: "Storage",
     description: "Video library root and disk headroom.",
+  },
+  {
+    key: "scan",
+    title: "Scan",
+    description: "Automatic scan scheduling, startup behavior and safety rails (sentinel marker, missing-file grace).",
+  },
+  {
+    key: "upload",
+    title: "Uploads",
+    description: "Browser upload limits and cleanup for resumable chunked uploads.",
   },
   {
     key: "alerts",
@@ -205,6 +223,14 @@ const LABELS = {
   "storage.video_root": "Video library root",
   "storage.min_free_gb": "Minimum free disk space",
   "storage.trash_retention_days": "Trash retention",
+  "scan.auto_enabled": "Automatic scans",
+  "scan.interval_seconds": "Scan interval",
+  "scan.on_startup": "Scan on startup",
+  "scan.require_root_marker": "Require root sentinel marker",
+  "scan.missing_grace_seconds": "Missing-file grace period",
+  "upload.enabled": "Enable uploads",
+  "upload.max_file_size_gb": "Max upload file size",
+  "upload.session_retention_hours": "Incomplete upload retention",
   "governance.mode": "Resource response mode",
   "governance.sample_interval_s": "Sample interval",
   "governance.sustain_s": "Sustain time before raising a level",
@@ -231,6 +257,14 @@ const NOTES = {
   "storage.video_root": "Absolute path scanned for videos and used for the disk budget. Applies to subsequent scans; records under other roots are not pruned.",
   "storage.min_free_gb": "Hard free-space reserve on the video filesystem.",
   "storage.trash_retention_days": "Days deleted files are kept under <video_root>/deleted.",
+  "scan.auto_enabled": "Agent runs incremental scans on the interval below when idle. Off = manual scans only.",
+  "scan.interval_seconds": "Delay between automatic scans (30 s – 24 h). Manual scans do not reset the schedule.",
+  "scan.on_startup": "Run an automatic scan shortly after the agent starts.",
+  "scan.require_root_marker": "Require <video_root>/.seastart-root before auto scans can prune. Manual scans create it on first use; without it auto scans fail safely without pruning.",
+  "scan.missing_grace_seconds": "Keep a missing file's record/URL for this long before removing it (0 = remove immediately). Protects against transient NFS/mount hiccups.",
+  "upload.enabled": "Allow admins to upload videos in the browser. Uploads are chunked, resumable and ingested by the agent.",
+  "upload.max_file_size_gb": "Maximum size per upload session.",
+  "upload.session_retention_hours": "How long incomplete upload sessions are kept before cleanup.",
   "governance.mode": "Kill switch: Observe reports only.",
   "governance.sample_interval_s": "How often metrics are sampled.",
   "governance.sustain_s": "How long a higher level must persist before it is raised; 0 = next sample.",
@@ -269,6 +303,16 @@ function normalizeApply(value) {
   return value ? String(value) : "";
 }
 
+function applyCode(value) {
+  const s = String(value || "").toLowerCase();
+  if (s === "live" || s === "immediate") return "live";
+  if (s === "new_streams" || s === "new_stream") return "new_streams";
+  if (s === "new_instances" || s === "new_instances_only" || s === "new_instance") return "new_instances";
+  if (s === "next_scan" || s === "new_scans" || s === "new_scan") return "new_scans";
+  if (s === "restart" || s === "restart_required") return "restart";
+  return "";
+}
+
 function prettyKey(key) {
   const tail = String(key).split(".").pop() || String(key);
   return tail
@@ -300,7 +344,8 @@ function unitFor(key, schemaUnit) {
   if (/_kbit_per_instance$/.test(key)) return "kbit/s";
   if (/_seconds$/.test(key) || /_s$/.test(key)) return "s";
   if (/_ms$/.test(key)) return "ms";
-  if (/_gb$/.test(key)) return "GiB";
+  if (/_hours$/.test(key)) return "hours";
+  if (/_gb$/.test(key)) return "GB";
   if (/_days$/.test(key)) return "days";
   if (/_instances$/.test(key)) return "processes";
   if (/_streams_per_instance$/.test(key)) return "streams";
@@ -364,6 +409,7 @@ export default {
       conflict: false,
       loadError: "",
       hasLoaded: false,
+      showAdvanced: false,
     };
   },
   computed: {
@@ -376,9 +422,28 @@ export default {
     flatFields() {
       return this.fields;
     },
+    advancedKeys() {
+      const map = {};
+      this.fields.forEach((f) => {
+        if (f.advanced) map[f.key] = true;
+      });
+      return map;
+    },
+    advancedCount() {
+      return this.fields.filter((f) => f.advanced).length;
+    },
+    advancedErrorKeys() {
+      const errors = this.displayErrors || {};
+      return Object.keys(errors).filter((k) => this.advancedKeys[k]);
+    },
+    effectiveShowAdvanced() {
+      return this.showAdvanced || this.advancedErrorKeys.length > 0;
+    },
     groups() {
       const buckets = {};
+      const showAdvanced = this.effectiveShowAdvanced;
       this.fields.forEach((field) => {
+        if (field.advanced && !showAdvanced) return;
         const key = field.groupKey;
         if (!buckets[key]) buckets[key] = [];
         buckets[key].push(field);
@@ -387,7 +452,14 @@ export default {
       GROUP_ORDER.forEach((g) => {
         if (buckets[g] && buckets[g].length) {
           const meta = GROUPS.find((x) => x.key === g) || { key: g, title: g, description: "" };
-          out.push({ key: g, title: meta.title, description: meta.description, fields: buckets[g] });
+          const titleKey = "settings.groups." + g;
+          const descKey = "settings.groupDesc." + g;
+          out.push({
+            key: g,
+            title: this.$te(titleKey) ? this.$t(titleKey) : meta.title,
+            description: this.$te(descKey) ? this.$t(descKey) : meta.description,
+            fields: buckets[g],
+          });
         }
       });
       Object.keys(buckets).forEach((g) => {
@@ -452,11 +524,11 @@ export default {
   beforeRouteLeave(to, from, next) {
     if (!this.dirty) return next();
     this.$confirm(
-      "You have unsaved settings changes. Leave without saving?",
-      "Unsaved changes",
+      this.$t('settings.leaveBody'),
+      this.$t('settings.unsavedTitle'),
       {
-        confirmButtonText: "Leave",
-        cancelButtonText: "Stay",
+        confirmButtonText: this.$t('settings.leaveConfirm'),
+        cancelButtonText: this.$t('settings.stay'),
         type: "warning",
         closeOnClickModal: false,
       }
@@ -507,22 +579,42 @@ export default {
         entry.default !== undefined ? entry.default : this.defaults[key];
       let options = [];
       if (type === "enum") options = normalizeOptions(entry.options || entry.enum, key);
-      let help = NOTES[key] || entry.help || entry.description || "";
+      const mapKey = String(key).replace(/\./g, "_");
+      const helpKey = "settings.help." + mapKey;
+      let help = this.$te(helpKey)
+        ? this.$t(helpKey)
+        : NOTES[key] || entry.help || entry.description || "";
       if (/^alerts\./.test(key) && !help) {
-        help =
+        const akey =
           key === "alerts.capacity_warn_pct" || key === "alerts.capacity_crit_pct"
-            ? "Stream-slot capacity level; full at 100% is always hard and not editable."
-            : "Warning/critical threshold; must be below the critical value and at most 99%.";
+            ? "settings.help.alertsCapacity"
+            : "settings.help.alertsOther";
+        help = this.$te(akey)
+          ? this.$t(akey)
+          : key === "alerts.capacity_warn_pct" || key === "alerts.capacity_crit_pct"
+          ? "Stream-slot capacity level; full at 100% is always hard and not editable."
+          : "Warning/critical threshold; must be below the critical value and at most 99%.";
       }
-      let applyText = normalizeApply(entry.apply || entry.applies_to || entry.scope);
-      if (!applyText) {
-        if (key === "network.public_ip") applyText = "Applies to new streams";
-        else if (/^network\./.test(key) || /^ffserver\.(max_clients|max_http|max_bandwidth)/.test(key)) applyText = "Applies to new instances";
-        else if (/^storage\./.test(key)) applyText = "Applies to subsequent scans";
+      let rawApply = entry.apply || entry.applies_to || entry.scope || "";
+      if (!rawApply) {
+        if (key === "network.public_ip") rawApply = "new_streams";
+        else if (/^network\./.test(key) || /^ffserver\.(max_clients|max_http|max_bandwidth)/.test(key)) rawApply = "new_instances";
+        else if (/^storage\./.test(key) || /^scan\./.test(key)) rawApply = "new_scans";
+        else rawApply = "live";
       }
+      const applyKind = applyCode(rawApply);
+      const applyText =
+        applyKind && this.$te("settings.apply." + applyKind)
+          ? this.$t("settings.apply." + applyKind)
+          : normalizeApply(rawApply);
+      const labelKey = "settings.fields." + mapKey;
+      const label = this.$te(labelKey)
+        ? this.$t(labelKey)
+        : entry.label || labelFor(key);
       return {
         key,
-        label: entry.label || labelFor(key),
+        label,
+        advanced: !!entry.advanced,
         type,
         integer,
         min: entry.min !== undefined && entry.min !== null ? Number(entry.min) : null,
@@ -708,7 +800,7 @@ export default {
         this.conflict = false;
         this.hasLoaded = true;
       } catch (error) {
-        this.loadError = errorMessage(error, "Could not load settings.");
+        this.loadError = errorMessage(error, this.$t('settings.loadError'));
       } finally {
         this.loading = false;
       }
@@ -716,18 +808,18 @@ export default {
     async reloadAfterConflict() {
       await this.load();
       if (!this.loadError) {
-        this.$Message.info("Settings reloaded.");
+        this.$Message.info(this.$t('settings.reloaded'));
       }
     },
     async discard() {
       if (!this.dirty) return;
       try {
         await this.$confirm(
-          "Discard your unsaved settings changes?",
-          "Discard changes",
+          this.$t('settings.discardBody'),
+          this.$t('settings.discardTitle'),
           {
-            confirmButtonText: "Discard",
-            cancelButtonText: "Stay",
+            confirmButtonText: this.$t('common.discard'),
+            cancelButtonText: this.$t('settings.stay'),
             type: "warning",
             closeOnClickModal: false,
           }
@@ -748,7 +840,7 @@ export default {
     async save() {
       if (this.saving) return;
       if (this.clientErrorCount > 0) {
-        this.$Message.warning("Fix the highlighted fields before saving.");
+        this.$Message.warning(this.$t('settings.fixErrors'));
         return;
       }
       const changes = {};
@@ -779,15 +871,15 @@ export default {
           this.revision += 1;
         }
         this.snapshot = JSON.stringify(this.values);
-        this.savedNote = "Settings saved. Changes are read fresh by the web and agent processes.";
-        this.$Message.success("Settings saved.");
+        this.savedNote = this.$t('settings.savedNote');
+        this.$Message.success(this.$t('settings.savedToast'));
       } catch (error) {
         const e = apiError(error);
         const isConflict =
           e.status === 409 || e.code === "revision_conflict" || e.code === "conflict";
         if (isConflict) {
           this.conflict = true;
-          Message.warning("Settings were changed elsewhere. Reload before saving again.");
+          Message.warning(this.$t('settings.conflictToast'));
         } else if (e.errors && e.errors.length) {
           const mapped = {};
           e.errors.forEach((item) => {
@@ -796,9 +888,9 @@ export default {
           });
           this.serverErrors = mapped;
           this.saveError =
-            e.message || "Some values were rejected. Fix the highlighted fields and try again.";
+            e.message || this.$t('settings.rejected');
         } else {
-          this.saveError = errorMessage(error, "Could not save settings.");
+          this.saveError = errorMessage(error, this.$t('settings.saveError'));
         }
       } finally {
         this.saving = false;
@@ -891,6 +983,12 @@ export default {
 .conflict-actions {
   margin: -4px 0 10px 0;
 }
+.advanced-toggle {
+  margin: 0 0 8px 2px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
 .save-bar {
   position: sticky;
   bottom: 0;
@@ -910,5 +1008,37 @@ export default {
   text-align: center;
   padding: 40px 20px;
   color: #909399;
+}
+@media (max-width: 700px) {
+  .page-head {
+    flex-direction: column;
+  }
+  .head-actions {
+    width: 100%;
+  }
+  .field-control {
+    flex-wrap: wrap;
+  }
+  .control-number,
+  .control-enum,
+  .control-text {
+    width: 100%;
+    max-width: 100%;
+  }
+  .control-number {
+    min-width: 140px;
+  }
+  .save-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+  .save-bar > div {
+    display: flex;
+    gap: 8px;
+  }
+  .save-bar .el-button {
+    flex: 1;
+  }
 }
 </style>

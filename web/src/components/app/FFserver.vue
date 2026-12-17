@@ -3,27 +3,27 @@
     <div class="page-head">
       <div>
         <h3 class="page-title">
-          Engine instances
-          <el-tag v-if="agentOnline === false" type="danger" size="mini" class="ml">Agent offline</el-tag>
-          <el-tag v-if="observeWouldBlock" type="info" size="mini" class="ml">Observe mode</el-tag>
-          <el-tag v-if="capacity && capacity.full" type="danger" size="mini" class="ml">Capacity full</el-tag>
+          {{ $t('engines.title') }}
+          <el-tag v-if="agentOnline === false" type="danger" size="mini" class="ml">{{ $t('engines.agentOffline') }}</el-tag>
+          <el-tag v-if="observeWouldBlock" type="info" size="mini" class="ml">{{ $t('engines.observeMode') }}</el-tag>
+          <el-tag v-if="capacity && capacity.full" type="danger" size="mini" class="ml">{{ $t('engines.capacityFull') }}</el-tag>
         </h3>
         <div class="muted">
-          MediaMTX engines managed by the agent. State changes are applied asynchronously and polled every 2s.
-          <span v-if="lastUpdated"> · Updated {{ updatedAgo }}</span>
+          {{ $t('engines.subtitle') }}
+          <span v-if="lastUpdated"> · {{ $t('engines.updated', [updatedAgo]) }}</span>
         </div>
       </div>
       <div class="head-actions">
-        <el-button size="mini" icon="el-icon-refresh" :loading="loading" @click="load(true)">Refresh</el-button>
+        <el-button size="mini" icon="el-icon-refresh" :loading="loading" @click="load(true)">{{ $t('common.refresh') }}</el-button>
       </div>
     </div>
 
     <div class="capacity-strip" v-if="capacity">
-      <span>Instances <b>{{ liveInstances }}/{{ maxInstances }}</b> live <span class="muted">({{ capacity.instance_rows || 0 }} total)</span></span>
+      <span>{{ $t('engines.capacity.instances') }} <b>{{ liveInstances }}/{{ maxInstances }}</b> {{ $t('engines.capacity.live') }} <span class="muted">({{ $t('engines.capacity.total', [String(capacity.instance_rows || 0)]) }})</span></span>
       <span class="sep">·</span>
-      <span>Streams <b>{{ capacity.streams == null ? '—' : capacity.streams }}/{{ capacity.streams_max == null ? '—' : capacity.streams_max }}</b></span>
+      <span>{{ $t('engines.capacity.streams') }} <b>{{ capacity.streams == null ? '—' : capacity.streams }}/{{ capacity.streams_max == null ? '—' : capacity.streams_max }}</b></span>
       <span class="sep">·</span>
-      <span :class="{ 'text-warn': Number(capacity.pending_streams) > 0 }">Pending <b>{{ capacity.pending_streams || 0 }}</b></span>
+      <span :class="{ 'text-warn': Number(capacity.pending_streams) > 0 }">{{ $t('engines.capacity.pending') }} <b>{{ capacity.pending_streams || 0 }}</b></span>
     </div>
 
     <el-alert
@@ -37,7 +37,7 @@
     <el-alert
       v-if="agentOnline === false"
       type="warning"
-      title="The agent is offline. Observed states are stale; start/stop actions are queued through desired state and take effect when the agent returns."
+      :title="$t('engines.agentOfflineHint')"
       :closable="false"
       show-icon
       class="mb"
@@ -45,19 +45,19 @@
     <el-alert
       v-if="startBlocked && !observeWouldBlock"
       type="warning"
-      :title="'New starts and restarts are blocked by resource admission' + blockReasonText + '. Use the global alerts above for details.'"
+      :title="$t('engines.startBlocked') + blockReasonText"
       :closable="false"
       show-icon
       class="mb"
     />
 
     <div v-if="isAdmin && selection.length" class="bulk-bar">
-      <span class="bulk-count">{{ selection.length }} selected</span>
-      <el-button size="mini" type="success" plain :disabled="busy || startBlocked || bulkCount('start') === 0" @click="onBulk('start')">Start</el-button>
-      <el-button size="mini" plain :disabled="busy || bulkCount('stop') === 0" @click="onBulk('stop')">Stop</el-button>
-      <el-button size="mini" plain :disabled="busy || startBlocked || bulkCount('restart') === 0" @click="onBulk('restart')">Restart</el-button>
-      <el-button size="mini" plain :disabled="busy || bulkCount('drain') === 0" @click="onBulk('drain')">Drain</el-button>
-      <el-button size="mini" plain :disabled="busy || bulkCount('cancel_drain') === 0" @click="onBulk('cancel_drain')">Cancel drain</el-button>
+      <span class="bulk-count">{{ $t('engines.selected', [String(selection.length)]) }}</span>
+      <el-button size="mini" type="success" plain :disabled="busy || startBlocked || bulkCount('start') === 0" @click="onBulk('start')">{{ $t('engines.actions.start') }}</el-button>
+      <el-button size="mini" plain :disabled="busy || bulkCount('stop') === 0" @click="onBulk('stop')">{{ $t('engines.actions.stop') }}</el-button>
+      <el-button size="mini" plain :disabled="busy || startBlocked || bulkCount('restart') === 0" @click="onBulk('restart')">{{ $t('engines.actions.restart') }}</el-button>
+      <el-button size="mini" plain :disabled="busy || bulkCount('drain') === 0" @click="onBulk('drain')">{{ $t('engines.actions.drain') }}</el-button>
+      <el-button size="mini" plain :disabled="busy || bulkCount('cancel_drain') === 0" @click="onBulk('cancel_drain')">{{ $t('engines.actions.cancelDrain') }}</el-button>
     </div>
 
     <el-table
@@ -69,47 +69,47 @@
       @selection-change="onSelectionChange"
     >
       <el-table-column v-if="isAdmin" type="selection" width="46" />
-      <el-table-column label="Engine" min-width="170">
+      <el-table-column :label="$t('engines.col.engine')" min-width="170">
         <template slot-scope="{ row }">
           <div class="engine-name">{{ row.filename || row.port + ".yml" }}</div>
-          <div class="muted">port {{ row.port }} · API {{ row.api_port == null ? '—' : row.api_port }}</div>
+          <div class="muted">{{ $t('engines.port') }} {{ row.port }} · {{ $t('engines.api') }} {{ row.api_port == null ? '—' : row.api_port }}</div>
           <el-tooltip v-if="row.last_error" :content="row.last_error" placement="top">
             <div class="row-error">{{ truncate(row.last_error, 60) }}</div>
           </el-tooltip>
         </template>
       </el-table-column>
-      <el-table-column label="State" width="150">
+      <el-table-column :label="$t('engines.col.state')" width="150">
         <template slot-scope="{ row }">
           <el-tag :type="stateType(row.state)" size="mini" effect="plain">{{ stateLabel(row.state) }}</el-tag>
-          <el-tooltip v-if="showDesired(row)" :content="'Desired state: ' + row.desired" placement="top">
+          <el-tooltip v-if="showDesired(row)" :content="$t('engines.desiredTooltip', [stateLabel(row.desired)])" placement="top">
             <i class="el-icon-info muted-icon"></i>
           </el-tooltip>
-          <div v-if="row.auto_evicted" class="muted small">auto-evicted</div>
-          <div v-if="row.desired && row.desired !== row.state" class="muted small">desired: {{ stateLabel(row.desired) }}</div>
+          <div v-if="row.auto_evicted" class="muted small">{{ $t('engines.autoEvicted') }}</div>
+          <div v-if="row.desired && row.desired !== row.state" class="muted small">{{ $t('engines.desired', [stateLabel(row.desired)]) }}</div>
         </template>
       </el-table-column>
-      <el-table-column label="Streams" width="80">
+      <el-table-column :label="$t('engines.col.streams')" width="80">
         <template slot-scope="{ row }">{{ row.streams == null ? '—' : row.streams }}</template>
       </el-table-column>
-      <el-table-column label="Readers" width="80">
+      <el-table-column :label="$t('engines.col.readers')" width="80">
         <template slot-scope="{ row }">{{ row.readers == null ? '—' : row.readers }}</template>
       </el-table-column>
-      <el-table-column label="PID" width="76">
+      <el-table-column :label="$t('engines.col.pid')" width="76">
         <template slot-scope="{ row }">{{ row.pid || '—' }}</template>
       </el-table-column>
-      <el-table-column label="Resident / CPU" width="140">
+      <el-table-column :label="$t('engines.col.resident')" width="140">
         <template slot-scope="{ row }">
           <span>{{ row.rss_bytes == null ? '—' : formatBytes(row.rss_bytes) }}</span>
           <span v-if="row.cpu_pct != null" class="muted"> · {{ fmtNum(row.cpu_pct) }}%</span>
         </template>
       </el-table-column>
-      <el-table-column label="Started" width="150">
+      <el-table-column :label="$t('engines.col.started')" width="150">
         <template slot-scope="{ row }">
           <span>{{ formatDate(row.started_at) }}</span>
           <div v-if="row.started_at" class="muted small">{{ ago(row.started_at) }}</div>
         </template>
       </el-table-column>
-      <el-table-column label="Actions" :width="isAdmin ? 330 : 80">
+      <el-table-column :label="$t('engines.col.actions')" :width="isAdmin ? 330 : 80">
         <template slot-scope="{ row }">
           <template v-if="isAdmin">
             <el-button
@@ -120,7 +120,7 @@
               :loading="busy && pendingRowId === row.id && pendingAction === 'start'"
               :disabled="busy || startBlocked"
               @click="onAction(row, 'start')"
-            >{{ row.state === 'failed' ? 'Retry' : 'Start' }}</el-button>
+            >{{ row.state === 'failed' ? $t('engines.actions.retry') : $t('engines.actions.start') }}</el-button>
             <el-button
               v-if="canPerform(row, 'stop')"
               size="mini"
@@ -129,7 +129,7 @@
               :loading="busy && pendingRowId === row.id && pendingAction === 'stop'"
               :disabled="busy"
               @click="onAction(row, 'stop')"
-            >{{ row.state === 'draining' ? 'Stop now' : 'Stop' }}</el-button>
+            >{{ row.state === 'draining' ? $t('engines.actions.stopNow') : $t('engines.actions.stop') }}</el-button>
             <el-button
               v-if="canPerform(row, 'restart')"
               size="mini"
@@ -137,7 +137,7 @@
               :loading="busy && pendingRowId === row.id && pendingAction === 'restart'"
               :disabled="busy || startBlocked"
               @click="onAction(row, 'restart')"
-            >Restart</el-button>
+            >{{ $t('engines.actions.restart') }}</el-button>
             <el-button
               v-if="canPerform(row, 'drain')"
               size="mini"
@@ -145,7 +145,7 @@
               :loading="busy && pendingRowId === row.id && pendingAction === 'drain'"
               :disabled="busy"
               @click="onAction(row, 'drain')"
-            >Drain</el-button>
+            >{{ $t('engines.actions.drain') }}</el-button>
             <el-button
               v-if="canPerform(row, 'cancel_drain')"
               size="mini"
@@ -153,25 +153,25 @@
               :loading="busy && pendingRowId === row.id && pendingAction === 'cancel_drain'"
               :disabled="busy"
               @click="onAction(row, 'cancel_drain')"
-            >Cancel drain</el-button>
+            >{{ $t('engines.actions.cancelDrain') }}</el-button>
             <el-button
               v-if="canPerform(row, 'remove')"
               size="mini"
               type="text"
               :disabled="busy"
               @click="onRemove(row)"
-            >Remove</el-button>
+            >{{ $t('engines.actions.remove') }}</el-button>
           </template>
-          <span v-else class="muted">Read-only</span>
+          <span v-else class="muted">{{ $t('engines.readOnly') }}</span>
         </template>
       </el-table-column>
     </el-table>
 
     <div v-if="!loading && !items.length && !loadError" class="empty-state">
       <i class="el-icon-cpu"></i>
-      <div class="empty-title">No engine instances yet</div>
-      <div class="muted">Instances are created automatically when a scan assigns streams. Run a scan and watch pending streams get placed.</div>
-      <el-button v-if="isAdmin" size="mini" type="primary" class="mt" @click="$router.push('/vms/scan')">Go to Scan</el-button>
+      <div class="empty-title">{{ $t('engines.emptyTitle') }}</div>
+      <div class="muted">{{ $t('engines.emptyBody') }}</div>
+      <el-button v-if="isAdmin" size="mini" type="primary" class="mt" @click="$router.push('/vms/scan')">{{ $t('engines.goScan') }}</el-button>
     </div>
   </div>
 </template>
@@ -285,6 +285,8 @@ export default {
       return STATE_TYPES[state] || "info";
     },
     stateLabel(state) {
+      const key = "engines.states." + (state || "unknown");
+      if (this.$te(key)) return this.$t(key);
       const labels = {
         stopped: "Stopped",
         starting: "Starting",
@@ -363,8 +365,8 @@ export default {
         this.loadedOnce = true;
       } catch (error) {
         this.loadError =
-          errorMessage(error, "Could not load engine instances.") +
-          " Use Refresh to retry.";
+          errorMessage(error, this.$t('engines.loadError')) +
+          " " + this.$t('engines.retryHint');
       } finally {
         this.loading = false;
         this.inFlight = false;
@@ -379,8 +381,8 @@ export default {
     async confirmBox(title, body, confirmText, type) {
       try {
         await this.$confirm(body, title, {
-          confirmButtonText: confirmText || "Confirm",
-          cancelButtonText: "Cancel",
+          confirmButtonText: confirmText || this.$t('common.confirm'),
+          cancelButtonText: this.$t('common.cancel'),
           type: type || "warning",
           closeOnClickModal: false,
         });
@@ -395,7 +397,7 @@ export default {
         return;
       }
       if (action === "start" && this.startBlocked) {
-        this.$Message.error("New starts are currently blocked by resource admission.");
+        this.$Message.error(this.$t('engines.startBlockedToast'));
         return;
       }
       if (action === "cancel_drain") {
@@ -409,9 +411,9 @@ export default {
     },
     async onRemove(row) {
       const ok = await this.confirmBox(
-        "Remove engine " + (row.filename || row.port) + "?",
-        "The stopped engine row and its generated config file will be removed. Streams assigned to it must be removed first (it must have 0 streams).",
-        "Remove",
+        this.$t('engines.removeTitle', [String(row.filename || row.port)]),
+        this.$t('engines.removeBody'),
+        this.$t('engines.actions.remove'),
         "warning"
       );
       if (!ok) return;
@@ -420,9 +422,9 @@ export default {
       this.pendingAction = "remove";
       try {
         await this.$axios.delete("ffservers/" + encodeURIComponent(row.id));
-        this.$Message.success("Engine removed.");
+        this.$Message.success(this.$t('engines.removed'));
       } catch (error) {
-        this.$Message.error(errorMessage(error, "Could not remove the engine."));
+        this.$Message.error(errorMessage(error, this.$t('engines.removeError')));
       } finally {
         this.busy = false;
         this.pendingRowId = null;
@@ -434,11 +436,11 @@ export default {
     async onBulk(action) {
       const rows = this.selection.filter((row) => this.canPerform(row, action));
       if (!rows.length) {
-        this.$Message.info("No selected engines support this action.");
+        this.$Message.info(this.$t('engines.noEligible'));
         return;
       }
       if (action === "start" && this.startBlocked) {
-        this.$Message.error("New starts are currently blocked by resource admission.");
+        this.$Message.error(this.$t('engines.startBlockedToast'));
         return;
       }
       const spec = this.confirmSpec(action, rows);
@@ -447,11 +449,12 @@ export default {
       await this.sendAction(action, rows.map((row) => row.id), { rows });
     },
     confirmSpec(action, rows) {
+      const t = (key, args) => this.$t(key, args);
       const n = rows.length;
       const one = n === 1 ? rows[0] : null;
       const name = one
-        ? one.filename || "engine " + one.port
-        : n + " engine" + (n === 1 ? "" : "s");
+        ? one.filename || t('engines.engineName', [String(one.port)])
+        : t('engines.engineCount', [String(n)]);
       const readers = rows.reduce(
         (sum, row) => sum + (Number(row.readers) || 0),
         0
@@ -461,62 +464,61 @@ export default {
         stateCount[r.state || "unknown"] = (stateCount[r.state || "unknown"] || 0) + 1;
       });
       const stateSummary = Object.keys(stateCount)
-        .map((s) => stateCount[s] + " " + s)
+        .map((s) => stateCount[s] + " " + this.stateLabel(s))
         .join(", ");
       switch (action) {
         case "stop": {
           const stopNow = rows.some((r) => r.state === "draining");
           const readerText = readers > 0
-            ? readers + " active reader" + (readers === 1 ? "" : "s") + " will be disconnected."
-            : "No active readers are reported; the process will be stopped.";
+            ? t(readers === 1 ? 'engines.confirm.readerOne' : 'engines.confirm.readerMany', [String(readers)])
+            : t('engines.confirm.noReaders');
           return {
-            title: stopNow ? "Stop " + name + " now?" : "Stop " + name + "?",
+            title: stopNow ? t('engines.confirm.stopNowTitle', [name]) : t('engines.confirm.stopTitle', [name]),
             body:
               (one ? "" : stateSummary + ". ") +
               readerText +
-              " Desired state is set to stopped and the agent applies it asynchronously.",
-            confirmText: stopNow ? "Stop now" : "Stop",
+              " " + t('engines.confirm.stopTail'),
+            confirmText: stopNow ? t('engines.actions.stopNow') : t('engines.actions.stop'),
             type: "warning",
           };
         }
         case "restart":
           return {
-            title: "Restart " + name + "?",
+            title: t('engines.confirm.restartTitle', [name]),
             body:
               (one ? "" : stateSummary + ". ") +
-              "Active readers will be disconnected briefly while the agent stops and starts the engine. New clients may retry once it is running.",
-            confirmText: "Restart",
+              t('engines.confirm.restartBody'),
+            confirmText: t('engines.actions.restart'),
             type: "warning",
           };
         case "drain":
           return {
-            title: "Drain " + name + "?",
-            body:
-              "New streams will stop being served on " + name + ". Existing readers can finish for up to the configured drain timeout, after which the engine stops.",
-            confirmText: "Drain",
+            title: t('engines.confirm.drainTitle', [name]),
+            body: t('engines.confirm.drainBody', [name]),
+            confirmText: t('engines.actions.drain'),
             type: "warning",
           };
         case "cancel_drain":
           return {
-            title: "Cancel drain on " + name + "?",
-            body: "The engine will return to desired state running and continue serving new streams.",
-            confirmText: "Cancel drain",
+            title: t('engines.confirm.cancelDrainTitle', [name]),
+            body: t('engines.confirm.cancelDrainBody'),
+            confirmText: t('engines.actions.cancelDrain'),
             type: "warning",
           };
         case "start":
           return {
-            title: "Start " + name + "?",
+            title: t('engines.confirm.startTitle', [name]),
             body:
               (one ? "" : stateSummary + ". ") +
-              "Desired state is set to running; the agent starts the engine and assigns pending streams as capacity allows.",
-            confirmText: "Start",
+              t('engines.confirm.startBody'),
+            confirmText: t('engines.actions.start'),
             type: "info",
           };
         default:
           return {
-            title: "Apply " + action + " to " + name + "?",
+            title: t('engines.confirm.genericTitle', [String(action), name]),
             body: "",
-            confirmText: "Confirm",
+            confirmText: t('common.confirm'),
             type: "warning",
           };
       }
@@ -542,36 +544,35 @@ export default {
         const okCount = results.filter((r) => r && r.ok !== false).length;
         if (failed.length) {
           const msg =
-            (okCount ? okCount + " accepted; " : "") +
-            failed.length +
-            " skipped: " +
+            (okCount ? this.$t('engines.result.accepted', [String(okCount)]) : "") +
+            this.$t('engines.result.skipped', [String(failed.length)]) +
             failed
               .map((r) => {
                 const err = r.error || {};
                 const text =
                   typeof err === "string"
                     ? err
-                    : err.code || err.msg || "not applied";
+                    : err.code || err.msg || this.$t('engines.result.notApplied');
                 return (r.id != null ? "#" + r.id + " " : "") + text;
               })
               .join("; ");
           this.$Message.warning(msg);
         } else {
           const titles = {
-            start: "Start requested",
-            stop: "Stop requested",
-            restart: "Restart requested",
-            drain: "Drain requested",
-            cancel_drain: "Drain cancelled",
+            start: this.$t('engines.toast.startRequested'),
+            stop: this.$t('engines.toast.stopRequested'),
+            restart: this.$t('engines.toast.restartRequested'),
+            drain: this.$t('engines.toast.drainRequested'),
+            cancel_drain: this.$t('engines.toast.drainCancelled'),
           };
           this.$Message.success(
-            (titles[action] || "Action requested") +
-              (targets.length > 1 ? " for " + targets.length + " engines" : "") +
+            (titles[action] || this.$t('engines.toast.actionRequested')) +
+              (targets.length > 1 ? this.$t('engines.toast.forEngines', [String(targets.length)]) : "") +
               "."
           );
         }
       } catch (error) {
-        this.$Message.error(errorMessage(error, "Action failed."));
+        this.$Message.error(errorMessage(error, this.$t('engines.actionError')));
       } finally {
         this.busy = false;
         this.pendingRowId = null;

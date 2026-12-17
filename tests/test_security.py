@@ -7,8 +7,6 @@ source/CORS exposure and token invalidation).
 from __future__ import annotations
 
 import datetime
-import hmac
-import os
 import stat
 
 import pytest
@@ -128,17 +126,53 @@ def test_username_validation(name, ok):
 @pytest.mark.parametrize(
     "password,ok",
     [
-        ("12345", False),
-        ("123456", True),
+        ("1234567", False),          # 7 chars: too short (Phase 2 min is 8)
+        ("a" * 7, False),
+        ("a" * 8, True),
+        ("a" * 8, True),
         ("a" * 256, True),
         ("a" * 257, False),
         ("", False),
         (None, False),
-        (123456, False),
+        (12345678, False),
+        (" password123 ", False),    # common password after strip/lowercase
+        ("PASSWORD123", False),
+        ("Password123", False),
+        ("12345678", False),
+        ("qwerty123", False),
+        ("admin123", False),
+        ("letmein1", False),
+        ("welcome123", False),
+        ("changeme", False),
+        ("seastart", False),
+        ("Seastart1", False),
+        ("iloveyou", False),
+        ("abc12345", False),
     ],
 )
 def test_password_validation(password, ok):
     assert security.password_ok(password) is ok
+
+
+def test_common_password_list_is_exposed_and_rejected():
+    assert isinstance(security.COMMON_PASSWORDS, (set, frozenset, tuple, list))
+    assert {"password", "password123", "12345678", "qwerty123", "admin123",
+            "letmein1", "welcome123", "changeme", "seastart"} <= set(security.COMMON_PASSWORDS)
+    for weak in security.COMMON_PASSWORDS:
+        assert security.password_ok(weak) is False, weak
+        assert security.password_ok(weak.upper()) is False, weak
+        assert security.password_ok(" " + weak + " ") is False, weak
+
+
+def test_password_must_not_equal_username_only_when_username_given():
+    assert security.password_ok("alicepass1", username="alicepass1") is False
+    assert security.password_ok("AlicePass1", username="alicepass1") is False
+    assert security.password_ok("alicepass1", username="alice") is True
+    assert security.password_ok("alicepass1") is True
+    # a common password is still rejected when a username is supplied
+    assert security.password_ok("password123", username="alice") is False
+    # too short with a username
+    assert security.password_ok("alice", username="alice") is False
 
 
 def test_password_is_hashed_not_stored_plaintext(core_app):

@@ -30,6 +30,15 @@ def test_defaults_match_plan(core_app):
     assert flat["storage.video_root"] == config.DEFAULT_VIDEO_ROOT
     assert flat["storage.min_free_gb"] == 5.0
     assert flat["storage.trash_retention_days"] == 7
+    # Phase-2 scan / upload groups
+    assert flat["scan.auto_enabled"] is False
+    assert flat["scan.interval_seconds"] == 600
+    assert flat["scan.on_startup"] is True
+    assert flat["scan.require_root_marker"] is True
+    assert flat["scan.missing_grace_seconds"] == 3600
+    assert flat["upload.enabled"] is True
+    assert flat["upload.max_file_size_gb"] == 20
+    assert flat["upload.session_retention_hours"] == 24
     for res in ("cpu", "mem", "disk", "bw", "clients"):
         assert flat["alerts.%s_warn_pct" % res] == 80
         assert flat["alerts.%s_crit_pct" % res] == 90
@@ -66,7 +75,23 @@ def test_schema_is_consistent(core_app):
             assert field["min"] is not None and field["max"] is not None
             assert field["min"] <= field["default"] <= field["max"]
         if field["type"] == "bool":
-            assert field["default"] is False
+            assert isinstance(field["default"], bool)
+    assert settings.GROUPS == ["network", "ffserver", "storage", "scan", "upload", "alerts", "governance"]
+    assert [f["key"] for f in schema if f["group"] == "scan"] == [
+        "scan.auto_enabled", "scan.interval_seconds", "scan.on_startup",
+        "scan.require_root_marker", "scan.missing_grace_seconds",
+    ]
+    assert [f["key"] for f in schema if f["group"] == "upload"] == [
+        "upload.enabled", "upload.max_file_size_gb", "upload.session_retention_hours",
+    ]
+    assert by_key["scan.interval_seconds"]["min"] == 30
+    assert by_key["scan.interval_seconds"]["max"] == 86400
+    assert by_key["scan.missing_grace_seconds"]["min"] == 0
+    assert by_key["scan.missing_grace_seconds"]["max"] == 604800
+    assert by_key["upload.max_file_size_gb"]["min"] == 1
+    assert by_key["upload.max_file_size_gb"]["max"] == 1024
+    assert by_key["upload.session_retention_hours"]["min"] == 1
+    assert by_key["upload.session_retention_hours"]["max"] == 168
     assert by_key["governance.mode"]["options"] == ["observe", "manual", "auto"]
     assert by_key["governance.scan_pause_at"]["options"] == ["never", "warn", "crit"]
     assert by_key["governance.evict_at"]["options"] == ["never", "crit"]
@@ -80,7 +105,7 @@ def test_bundle_shape_and_initial_revision(core_app):
     assert bundle["revision"] == 0
     assert bundle["values"] == settings.get_defaults()
     assert bundle["defaults"] == settings.get_defaults()
-    assert bundle["groups"] == ["network", "ffserver", "storage", "alerts", "governance"]
+    assert bundle["groups"] == ["network", "ffserver", "storage", "scan", "upload", "alerts", "governance"]
     assert len(bundle["schema"]) == len(settings.FIELDS)
 
 
@@ -106,6 +131,40 @@ def test_partial_update_persists_and_increments_revision(core_app):
     assert updated["values"]["governance.mode"] == "manual"
     assert settings.get_settings()["governance"]["mode"] == "manual"
     assert settings.get_settings()["ffserver"]["max_instances"] == 4
+
+
+def test_scan_and_upload_settings_update_and_persist(core_app):
+    updated = settings.update(
+        {
+            "scan.auto_enabled": True,
+            "scan.interval_seconds": 120,
+            "scan.on_startup": False,
+            "scan.require_root_marker": False,
+            "scan.missing_grace_seconds": 0,
+            "upload.enabled": False,
+            "upload.max_file_size_gb": 5,
+            "upload.session_retention_hours": 48,
+        }
+    )
+    assert updated["revision"] == 1
+    v = updated["values"]
+    assert v["scan.auto_enabled"] is True
+    assert v["scan.interval_seconds"] == 120 and type(v["scan.interval_seconds"]) is int
+    assert v["scan.on_startup"] is False
+    assert v["scan.require_root_marker"] is False
+    assert v["scan.missing_grace_seconds"] == 0
+    assert v["upload.enabled"] is False
+    assert v["upload.max_file_size_gb"] == 5
+    assert v["upload.session_retention_hours"] == 48
+    # numeric strings / integral floats are coerced for the new fields too
+    updated = settings.update({"scan.interval_seconds": "90", "upload.max_file_size_gb": 10.0})
+    assert updated["values"]["scan.interval_seconds"] == 90 and type(updated["values"]["scan.interval_seconds"]) is int
+    assert updated["values"]["upload.max_file_size_gb"] == 10 and type(updated["values"]["upload.max_file_size_gb"]) is int
+    # persisted flat keys
+    rows = {r.key: json.loads(r.value) for r in models.SiteConfig.query.all()}
+    assert rows["setting.scan.auto_enabled"] is True
+    assert rows["setting.scan.missing_grace_seconds"] == 0
+    assert rows["setting.upload.max_file_size_gb"] == 10
 
 
 def test_update_coerces_numeric_strings_and_floats(core_app):
@@ -239,6 +298,28 @@ def test_get_value_unknown_key_raises(core_app):
         ("governance.hysteresis_pct", 21),
         ("governance.scan_probe_budget_per_min", 0),
         ("governance.scan_yield_ms", 60001),
+        # Phase-2 scan settings
+        ("scan.auto_enabled", 1),
+        ("scan.auto_enabled", "true"),
+        ("scan.auto_enabled", None),
+        ("scan.interval_seconds", 29),
+        ("scan.interval_seconds", 86401),
+        ("scan.interval_seconds", "abc"),
+        ("scan.interval_seconds", 30.5),
+        ("scan.on_startup", "yes"),
+        ("scan.require_root_marker", 0),
+        ("scan.missing_grace_seconds", -1),
+        ("scan.missing_grace_seconds", 604801),
+        ("scan.missing_grace_seconds", True),
+        # Phase-2 upload settings
+        ("upload.enabled", "false"),
+        ("upload.enabled", 0),
+        ("upload.max_file_size_gb", 0),
+        ("upload.max_file_size_gb", 1025),
+        ("upload.max_file_size_gb", 2.5),
+        ("upload.session_retention_hours", 0),
+        ("upload.session_retention_hours", 169),
+        ("upload.session_retention_hours", "24h"),
     ],
 )
 def test_single_value_validation_errors(core_app, key, value):

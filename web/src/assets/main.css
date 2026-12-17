@@ -28,3 +28,68 @@ div.jsoneditor-menu {
   margin-top: 20px;
   margin-bottom: 20px;
 }
+
+/* ---------------------------------------------------------------------------
+   Phase 2 responsive / mobile polish
+   ------------------------------------------------------------------------- */
+@media (max-width: 768px) {
+  .md-container {
+    max-width: 100%;
+    margin-left: 0;
+    margin-right: 0;
+    margin-top: 10px;
+    margin-bottom: 10px;
+  }
+  .stat-container {
+    padding-bottom: 6px;
+  }
+  .stat-container .el-row {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .stat-container .el-row > .el-col-4 {
+    flex: 0 0 50%;
+    max-width: 50%;
+    margin-bottom: 8px;
+  }
+  .stat-container .stat-item {
+    min-height: 56px;
+  }
+  .el-dialog {
+    width: calc(100% - 24px) !important;
+    margin-top: 6vh !important;
+  }
+  .el-message-box {
+    width: calc(100% - 24px) !important;
+    max-width: 420px;
+  }
+  .el-message {
+    min-width: 0;
+    max-width: calc(100vw - 24px);
+  }
+  .el-table {
+    max-width: 100%;
+  }
+}
+@media (max-width: 600px) {
+  .el-form-item__label {
+    float: none !important;
+    display: block;
+    width: auto !important;
+    text-align: left !important;
+    padding: 0 0 4px 0 !important;
+    line-height: 1.4;
+  }
+  .el-form-item__content {
+    margin-left: 0 !important;
+  }
+  .el-form-item {
+    margin-bottom: 14px;
+  }
+  .el-dialog__body {
+    padding: 12px 14px;
+  }
+  .el-dialog__header {
+    padding: 14px 14px 8px;
+  }
+}

@@ -27,6 +27,7 @@ import time
 from datetime import datetime, timedelta
 
 import psutil
+from flask import has_app_context
 
 from vms import app as default_app
 from vms import config, library, models, settings
@@ -51,7 +52,9 @@ def _epoch(dt):
     if isinstance(dt, (int, float)):
         return float(dt)
     # model datetimes are naive UTC
-    return dt.replace(tzinfo=None).timestamp() - time.timezone if False else (dt - datetime(1970, 1, 1)).total_seconds()
+    if getattr(dt, "tzinfo", None) is not None:
+        return dt.timestamp()
+    return (dt - datetime(1970, 1, 1)).total_seconds()
 
 
 def _utcnow():
@@ -82,7 +85,6 @@ class Agent:
         self._last_evict_ts = 0.0
         self._last_restore_ts = 0.0
         self._last_trash_ts = 0.0
-        self._log_lock = threading.Lock()
 
     # -- logging/heartbeat --------------------------------------------------
     def _heartbeat(self):
@@ -524,6 +526,7 @@ class Agent:
                 pub = flat.get("network.public_ip", "127.0.0.1")
                 counts = {r.id: models.RTSP.query.filter_by(instance_id=r.id).count() for r in rows}
                 changed_ids = set()
+                assigned_count = 0
                 for row in pending:
                     target = None
                     for r in running:
@@ -537,10 +540,12 @@ class Agent:
                     row.ff_conf = target.conf_name
                     row.rtsp = library.build_rtsp_url(pub, target.port, row.id)
                     counts[target.id] = counts.get(target.id, 0) + 1
+                    target.stream_count = counts[target.id]
                     changed_ids.add(target.id)
+                    assigned_count += 1
                 if changed_ids:
                     models.db.session.commit()
-                    self._audit("streams.assigned", target="%d rows" % len(changed_ids),
+                    self._audit("streams.assigned", target="%d rows" % assigned_count,
                                 detail={"instances": sorted(changed_ids)})
 
         # Create new instances for remaining pending rows when allowed.
@@ -614,7 +619,13 @@ class Agent:
         models.db.session.commit()
 
     def _housekeeping(self, flat, now):
-        """Periodic non-critical work: trash retention purge."""
+        """Periodic non-critical work: trash retention, expired uploads, JWT revocations."""
+        if not has_app_context():
+            with self.app.app_context():
+                try:
+                    return self._housekeeping(flat, now)
+                finally:
+                    models.db.session.remove()
         if now - self._last_trash_ts < 60.0:
             return
         self._last_trash_ts = now
@@ -627,6 +638,46 @@ class Agent:
                 self._audit("trash.purge", target=str(root), detail={"removed": removed, "retention_days": days})
         except Exception:
             log.debug("trash purge failed", exc_info=True)
+        # Expire stale resumable uploads (staging file + session) and prune old
+        # upload history rows that are terminal.
+        try:
+            retention_h = float(flat.get("upload.session_retention_hours", 24) or 24)
+            cutoff = _utcnow() - timedelta(hours=retention_h)
+            stale = models.UploadSession.query.filter(
+                models.UploadSession.state == "uploading",
+                models.UploadSession.updated_at < cutoff,
+            ).all()
+            for up in stale:
+                try:
+                    part = library.staging_file_path(up.id, root)
+                    if os.path.isfile(part):
+                        os.unlink(part)
+                except OSError:
+                    log.debug("could not remove expired upload part", exc_info=True)
+                up.state = "expired"
+                up.error = "upload session expired after %s hour(s)" % retention_h
+                log.info("upload %s expired", up.id)
+            if stale:
+                models.db.session.commit()
+            rev_cutoff = _utcnow() - timedelta(days=7)
+            old_upl = models.UploadSession.query.filter(
+                models.UploadSession.state.in_(("ingested", "failed", "cancelled", "expired")),
+                models.UploadSession.updated_at < rev_cutoff,
+            ).limit(50).all()
+            for up in old_upl:
+                models.db.session.delete(up)
+            if old_upl:
+                models.db.session.commit()
+        except Exception:
+            models.db.session.rollback()
+            log.debug("upload housekeeping failed", exc_info=True)
+        try:
+            from vms import security
+            purged = security.purge_expired_revocations(now=now)
+            if purged:
+                log.info("purged %s expired JWT revocation(s)", purged)
+        except Exception:
+            log.debug("jwt revocation purge failed", exc_info=True)
 
     # -- auto eviction / recovery ------------------------------------------
     def _maybe_auto_scale(self, flat, adm):
@@ -721,9 +772,10 @@ class Agent:
             except Exception:
                 models.db.session.rollback()
                 log.exception("error stopping %s during shutdown", inst.conf_name)
-        # also clean orphan MediaMTX under our conf dir
+        # Clean only unowned configs/processes; owned rows keep their configs so
+        # the next agent can restart them (config is re-rendered if needed).
         try:
-            self._kill_orphans([])
+            self._kill_orphans(models.EngineInstance.query.all())
         except Exception:
             log.exception("orphan cleanup during shutdown failed")
 

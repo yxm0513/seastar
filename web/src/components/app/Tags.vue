@@ -4,7 +4,7 @@
     <div class="md-container">
       <div class="page-head">
         <h3 class="page-title">{{$t('标签')}}</h3>
-        <el-button size="mini" icon="el-icon-refresh" :loading="loading" @click="getTags">Refresh</el-button>
+        <el-button size="mini" icon="el-icon-refresh" :loading="loading" @click="getTags">{{ $t('common.refresh') }}</el-button>
       </div>
       <el-alert
         v-if="loadError"
@@ -33,9 +33,12 @@
                     class="selector"
                   >
                     <span @click="getDetail(item)">
-                      <template v-if="item.rtsp">{{ item.rtsp }}</template>
+                      <template v-if="item.rtsp">
+                        {{ item.rtsp }}
+                        <el-tag v-if="item.state === 'missing'" size="mini" type="warning" effect="plain" class="icon-gap">{{ $t('video.missing') }}</el-tag>
+                      </template>
                       <template v-else>
-                        <el-tag size="mini" type="info" effect="plain">pending</el-tag>
+                        <el-tag size="mini" type="info" effect="plain">{{ $t('video.pending') }}</el-tag>
                         <span class="muted"> #{{ item.id }} {{ item.file }}</span>
                       </template>
                       <i class="el-icon-info icon-gap"></i>
@@ -43,7 +46,7 @@
                     <el-divider></el-divider>
                   </li>
                   <li v-if="!props.row.obj || !props.row.obj.length" class="muted">
-                    No streams carry this tag.
+                    {{ $t('tags.noStreams') }}
                   </li>
                 </ul>
               </el-col>
@@ -55,16 +58,16 @@
                     class="detail-thumb"
                     alt="thumbnail"
                   />
-                  <p><b>Scan ID:</b> {{ detailItem.scan_id }}</p>
-                  <p><b>Added Time:</b> {{ detailItem.date_added }}</p>
-                  <p><b>Engine config:</b> {{ detailItem.ff_conf || '—' }}</p>
-                  <p><b>Path:</b> {{ detailItem.path }}</p>
-                  <p><b>File:</b> {{ detailItem.file }}</p>
-                  <p><b>Comments:</b> {{ detailItem.comments || '—' }}</p>
+                  <p><b>{{ $t('video.scanId') }}:</b> {{ detailItem.scan_id }}</p>
+                  <p><b>{{ $t('video.addedTime') }}:</b> {{ detailItem.date_added }}</p>
+                  <p><b>{{ $t('video.engineConfig') }}:</b> {{ detailItem.ff_conf || '—' }}</p>
+                  <p><b>{{ $t('video.path') }}:</b> {{ detailItem.path }}</p>
+                  <p><b>{{ $t('video.file') }}:</b> {{ detailItem.file }}</p>
+                  <p><b>{{ $t('video.comments') }}:</b> {{ detailItem.comments || '—' }}</p>
                   <pre class="detail-info">{{ detailItem.info || '—' }}</pre>
                 </div>
                 <div v-else class="muted detail-pane">
-                  Select an RTSP entry to see its details.
+                  {{ $t('tags.selectHint') }}
                 </div>
               </el-col>
             </el-row>
@@ -78,7 +81,7 @@
         <el-table-column prop="count" :label="$t('数量')" sortable></el-table-column>
       </el-table>
       <div v-if="!loading && !tags.length && !loadError" class="empty-state">
-        No tags yet. Tags are filled in from the video table.
+        {{ $t('tags.empty') }}
       </div>
       <div v-if="total > pageSize" class="pagination-wrap">
         <el-pagination
@@ -159,7 +162,7 @@ export default {
           }
         })
         .catch((error) => {
-          this.loadError = errorMessage(error, "Could not load tags.");
+          this.loadError = errorMessage(error, this.$t('tags.loadError'));
         })
         .then(() => {
           this.loading = false;

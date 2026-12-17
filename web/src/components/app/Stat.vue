@@ -11,7 +11,7 @@
         <el-card shadow="always" class="stat-item clickable" :class="capacityClass" @click.native="go('/vms/ffservers')">
           <i class="el-icon-s-platform stat-icon"></i>
           <div class="stat-body">
-            <span class="stat-value">Engines: <span class="stat-value-num">{{ ffText }}</span></span>
+            <span class="stat-value">{{ $t('engines.title') }}: <span class="stat-value-num">{{ ffText }}</span></span>
             <span class="stat-sub">{{ capacitySub }}</span>
           </div>
         </el-card>
@@ -26,7 +26,7 @@
         <el-card shadow="always" class="stat-item" :class="levelClass(cpu)">
           <i class="el-icon-cpu stat-icon"></i>
           <div class="stat-body">
-            <span class="stat-value">CPU: <span class="stat-value-num">{{ pctText(cpuPct) }}</span></span>
+            <span class="stat-value">{{ $t('stats.cpu') }}: <span class="stat-value-num">{{ pctText(cpuPct) }}</span></span>
             <span class="stat-sub">{{ thresholdSub(cpu) }}</span>
           </div>
         </el-card>
@@ -35,7 +35,7 @@
         <el-card shadow="always" class="stat-item" :class="levelClass(mem)">
           <i class="el-icon-c-scale-to-original stat-icon"></i>
           <div class="stat-body">
-            <span class="stat-value">Mem: <span class="stat-value-num">{{ pctText(memPct) }}</span></span>
+            <span class="stat-value">{{ $t('stats.mem') }}: <span class="stat-value-num">{{ pctText(memPct) }}</span></span>
             <span class="stat-sub">{{ memSub }}</span>
           </div>
         </el-card>
@@ -44,7 +44,7 @@
         <el-card shadow="always" class="stat-item" :class="levelClass(disk)">
           <i class="el-icon-coin stat-icon"></i>
           <div class="stat-body">
-            <span class="stat-value">Disk: <span class="stat-value-num">{{ pctText(diskPct) }}</span></span>
+            <span class="stat-value">{{ $t('stats.disk') }}: <span class="stat-value-num">{{ pctText(diskPct) }}</span></span>
             <span class="stat-sub">{{ diskSub }}</span>
           </div>
         </el-card>
@@ -110,14 +110,14 @@ export default {
       return (this.ffLive === null ? "—" : this.ffLive) + "/" + (this.ffMax === null ? "—" : this.ffMax);
     },
     capacitySub() {
-      if (!this.hasStats) return this.error && !this.loading ? "Unavailable" : "Loading…";
+      if (!this.hasStats) return this.error && !this.loading ? this.$t('stats.unavailable') : this.$t('stats.loading');
       const used = this.capacity.used;
       const max = this.capacity.max;
       const pending = Number(this.capacity.pending) || 0;
       let text = "";
-      if (used !== undefined && max !== undefined) text = "streams " + used + "/" + max;
-      if (pending > 0) text += (text ? " · " : "") + pending + " pending";
-      if (!text && this.capacity.full) text = "capacity full";
+      if (used !== undefined && max !== undefined) text = this.$t('stats.streams') + " " + used + "/" + max;
+      if (pending > 0) text += (text ? " · " : "") + pending + " " + this.$t('stats.pending');
+      if (!text && this.capacity.full) text = this.$t('stats.capacityFull');
       return text;
     },
     cpuPct() {
@@ -187,7 +187,7 @@ export default {
       const warn = block.warn_pct;
       const crit = block.crit_pct;
       if (warn === undefined && crit === undefined) return "";
-      return "warn " + (warn === undefined ? "—" : warn) + "% · crit " + (crit === undefined ? "—" : crit) + "%";
+      return this.$t('stats.warn') + " " + (warn === undefined ? "—" : warn) + "% · " + this.$t('stats.crit') + " " + (crit === undefined ? "—" : crit) + "%";
     },
   },
 };

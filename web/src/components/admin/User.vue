@@ -1,136 +1,140 @@
 <template>
-  <div class="md-container">
+  <div class="md-container users-page">
     <div class="page-head">
       <div>
-        <h3 class="page-title">Users</h3>
-        <div class="muted">Manage administrator and read-only accounts. Admin-only actions include settings, engine control, scans, deletes and markdown edits.</div>
+        <h3 class="page-title">{{ $t('users.title') }}</h3>
+        <div class="muted">{{ $t('users.subtitle') }}</div>
       </div>
-      <el-button type="primary" size="mini" icon="el-icon-plus" @click="openAdd">Add user</el-button>
+      <el-button type="primary" size="mini" icon="el-icon-plus" @click="openAdd">{{ $t('users.addUser') }}</el-button>
     </div>
 
-    <el-alert
-      v-if="loadError"
-      type="error"
-      :title="loadError"
-      :closable="false"
-      show-icon
-      class="mb"
-    />
-    <el-alert
-      v-if="actionError"
-      type="error"
-      :title="actionError"
-      :closable="false"
-      show-icon
-      class="mb"
-    />
+    <el-alert v-if="loadError" type="error" :title="loadError" :closable="false" show-icon class="mb" />
+    <el-alert v-if="actionError && !addVisible && !pwdVisible" type="error" :title="actionError" :closable="false" show-icon class="mb" />
 
-    <el-table :data="users" v-loading="loading" stripe>
-      <el-table-column prop="id" label="ID" width="70" sortable></el-table-column>
-      <el-table-column prop="name" label="Username" sortable></el-table-column>
-      <el-table-column label="Role" width="110">
+    <el-table :data="users" v-loading="loading" stripe class="users-table">
+      <el-table-column prop="id" label="ID" width="64" sortable></el-table-column>
+      <el-table-column prop="name" :label="$t('users.username')" min-width="130" sortable></el-table-column>
+      <el-table-column :label="$t('users.role')" width="110">
         <template slot-scope="{ row }">
           <el-tag :type="row.admin ? 'success' : 'info'" size="mini" effect="plain">
-            {{ row.admin ? 'Admin' : 'User' }}
+            {{ row.admin ? $t('account.admin') : $t('account.user') }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column label="Actions" width="200">
+      <el-table-column :label="$t('users.role') + ' / ' + $t('users.passwordBtn')" min-width="250">
         <template slot-scope="{ row }">
-          <el-button type="text" size="mini" @click="openPassword(row)">
-            <i class="el-icon-edit"></i> Password
-          </el-button>
-          <el-button
-            v-if="row.name !== currentUserName"
-            type="text"
-            size="mini"
-            class="danger-link"
-            @click="removeUser(row)"
-          >
-            <i class="el-icon-delete"></i> Delete
-          </el-button>
-          <span v-else class="muted self-hint">This is you</span>
+          <div class="row-actions">
+            <el-button type="text" size="mini" @click="openPassword(row)">
+              <i class="el-icon-edit"></i> {{ $t('users.passwordBtn') }}
+            </el-button>
+            <el-button
+              v-if="row.name !== currentUserName"
+              type="text"
+              size="mini"
+              :class="row.admin ? 'warn-link' : 'ok-link'"
+              @click="toggleRole(row)"
+            >
+              <i :class="row.admin ? 'el-icon-bottom' : 'el-icon-top'"></i>
+              {{ row.admin ? $t('users.demote') : $t('users.promote') }}
+            </el-button>
+            <el-button
+              v-if="row.name !== currentUserName"
+              type="text"
+              size="mini"
+              class="danger-link"
+              @click="removeUser(row)"
+            >
+              <i class="el-icon-delete"></i> {{ $t('users.deleteBtn') }}
+            </el-button>
+            <span v-else class="muted self-hint">{{ $t('users.selfHint') }}</span>
+          </div>
         </template>
       </el-table-column>
     </el-table>
 
     <div v-if="!loading && !users.length && !loadError" class="empty-state">
-      No users found.
+      {{ $t('users.empty') }}
     </div>
 
+    <!-- Add user -->
     <el-dialog
-      title="Add user"
+      :title="$t('users.addTitle')"
       :close-on-click-modal="false"
       :visible.sync="addVisible"
-      width="440px"
+      width="460px"
+      custom-class="users-dialog"
     >
-      <el-alert
-        type="info"
-        title="New accounts are read-only users: they can view and edit stream tags/comments and view scans/engines, but cannot change settings, start/stop engines or scans, delete videos or manage users."
-        :closable="false"
-        class="mb"
-      />
-      <el-form :model="addForm" :rules="addRules" ref="addForm" label-width="110px" size="mini">
-        <el-form-item label="Username" prop="username">
+      <el-alert v-if="actionError" type="error" :title="actionError" :closable="false" show-icon class="mb" />
+      <el-alert type="info" :title="$t('users.addInfo')" :closable="false" class="mb" />
+      <el-form :model="addForm" :rules="addRules" ref="addForm" label-width="120px" size="mini" @submit.native.prevent="submitAdd">
+        <el-form-item :label="$t('users.username')" prop="username">
           <el-input v-model="addForm.username" autocomplete="off" />
         </el-form-item>
-        <el-form-item label="Password" prop="password">
+        <el-form-item :label="$t('users.password')" prop="password">
           <el-input v-model="addForm.password" type="password" autocomplete="new-password" />
+          <div class="muted small">{{ $t('users.passwordHint') }}</div>
         </el-form-item>
-        <el-form-item label="Confirm" prop="confirm">
+        <el-form-item :label="$t('users.confirm')" prop="confirm">
           <el-input v-model="addForm.confirm" type="password" autocomplete="new-password" />
+        </el-form-item>
+        <el-form-item :label="$t('users.role')">
+          <el-checkbox v-model="addForm.admin">{{ $t('users.adminCheckbox') }}</el-checkbox>
+          <div class="muted small">{{ $t('users.adminHint') }}</div>
         </el-form-item>
       </el-form>
       <div slot="footer" class="dialog-footer">
-        <el-button size="mini" @click="addVisible = false">Cancel</el-button>
-        <el-button type="primary" size="mini" :loading="submitting" @click="submitAdd">Create user</el-button>
+        <el-button size="mini" @click="addVisible = false">{{ $t('common.cancel') }}</el-button>
+        <el-button type="primary" size="mini" :loading="submitting" @click="submitAdd">{{ $t('users.createUser') }}</el-button>
       </div>
     </el-dialog>
 
+    <!-- Update password -->
     <el-dialog
-      title="Update password"
+      :title="$t('users.passwordTitle')"
       :close-on-click-modal="false"
       :visible.sync="pwdVisible"
-      width="440px"
+      width="460px"
+      custom-class="users-dialog"
     >
-      <el-form :model="pwdForm" :rules="pwdRules" ref="pwdForm" label-width="110px" size="mini">
-        <el-form-item label="User">
+      <el-alert v-if="actionError" type="error" :title="actionError" :closable="false" show-icon class="mb" />
+      <el-form :model="pwdForm" :rules="pwdRules" ref="pwdForm" label-width="120px" size="mini" @submit.native.prevent="submitPassword">
+        <el-form-item :label="$t('users.user')">
           <el-input :value="pwdForm.name" disabled />
         </el-form-item>
-        <el-form-item label="New password" prop="password">
+        <el-form-item :label="$t('users.newPassword')" prop="password">
           <el-input v-model="pwdForm.password" type="password" autocomplete="new-password" />
+          <div class="muted small">{{ $t('users.passwordHint') }}</div>
         </el-form-item>
-        <el-form-item label="Confirm" prop="confirm">
+        <el-form-item :label="$t('users.confirm')" prop="confirm">
           <el-input v-model="pwdForm.confirm" type="password" autocomplete="new-password" />
         </el-form-item>
       </el-form>
       <div slot="footer" class="dialog-footer">
-        <el-button size="mini" @click="pwdVisible = false">Cancel</el-button>
-        <el-button type="primary" size="mini" :loading="submitting" @click="submitPassword">Update password</el-button>
+        <el-button size="mini" @click="pwdVisible = false">{{ $t('common.cancel') }}</el-button>
+        <el-button type="primary" size="mini" :loading="submitting" @click="submitPassword">{{ $t('users.updatePassword') }}</el-button>
       </div>
     </el-dialog>
   </div>
 </template>
 
 <script>
-import { errorMessage } from "../../utils/api";
-
-const minRule = (min, label) => ({
-  validator: (rule, value, callback) => {
-    if (value === undefined || value === null || String(value).length === 0) {
-      callback(new Error(label + " is required."));
-    } else if (String(value).length < min) {
-      callback(new Error(label + " must be at least " + min + " characters."));
-    } else {
-      callback();
-    }
-  },
-  trigger: "blur",
-});
+import { apiError, errorMessage, unwrap } from "../../utils/api";
 
 export default {
   name: "UserAdmin",
   data() {
+    const ruleRequired = (label, min) => ({
+      validator: (rule, value, callback) => {
+        if (value === undefined || value === null || String(value).length === 0) {
+          callback(new Error(this.$t('users.fieldRequired', [label])));
+        } else if (String(value).length < min) {
+          callback(new Error(this.$t('users.minChars', [label, String(min)])));
+        } else {
+          callback();
+        }
+      },
+      trigger: "blur",
+    });
     return {
       users: [],
       loading: true,
@@ -139,16 +143,16 @@ export default {
       addVisible: false,
       pwdVisible: false,
       submitting: false,
-      addForm: { username: "", password: "", confirm: "" },
+      addForm: { username: "", password: "", confirm: "", admin: false },
       pwdForm: { name: "", password: "", confirm: "" },
       addRules: {
-        username: [minRule(3, "Username")],
-        password: [minRule(6, "Password")],
-        confirm: [minRule(6, "Confirmation")],
+        username: [ruleRequired(this.$t('users.username'), 3)],
+        password: [ruleRequired(this.$t('users.password'), 8)],
+        confirm: [ruleRequired(this.$t('users.confirm'), 1)],
       },
       pwdRules: {
-        password: [minRule(6, "Password")],
-        confirm: [minRule(6, "Confirmation")],
+        password: [ruleRequired(this.$t('users.newPassword'), 8)],
+        confirm: [ruleRequired(this.$t('users.confirm'), 1)],
       },
     };
   },
@@ -167,12 +171,11 @@ export default {
       this.$axios
         .get("user")
         .then((res) => {
-          const body = res.data || {};
-          const d = body.data !== undefined ? body.data : body;
+          const d = unwrap(res.data || {});
           this.users = Array.isArray(d) ? d : [];
         })
         .catch((error) => {
-          this.loadError = errorMessage(error, "Could not load users.");
+          this.loadError = errorMessage(error, this.$t('users.loadError'));
         })
         .then(() => {
           this.loading = false;
@@ -180,7 +183,7 @@ export default {
     },
     openAdd() {
       this.actionError = "";
-      this.addForm = { username: "", password: "", confirm: "" };
+      this.addForm = { username: "", password: "", confirm: "", admin: false };
       this.addVisible = true;
       this.$nextTick(() => {
         if (this.$refs.addForm) this.$refs.addForm.clearValidate();
@@ -196,30 +199,29 @@ export default {
     },
     submitAdd() {
       if (this.submitting) return;
+      this.actionError = "";
       this.$refs.addForm.validate((valid) => {
         if (!valid) return;
         if (this.addForm.password !== this.addForm.confirm) {
-          this.actionError = "Passwords do not match.";
+          this.actionError = this.$t('users.mismatch');
           return;
         }
         this.submitting = true;
-        this.actionError = "";
         this.$axios
           .post("user", {
             username: this.addForm.username.trim(),
             password: this.addForm.password,
+            admin: !!this.addForm.admin,
           })
           .then((res) => {
             const body = res.data || {};
-            if (body.status === "fail") {
-              throw new Error(body.msg || "Could not create the user.");
-            }
-            this.$Message.success("User created.");
+            if (body.status === "fail") throw new Error(body.msg || this.$t('users.createError'));
+            this.$Message.success(this.$t('users.created'));
             this.addVisible = false;
             this.getUsers();
           })
           .catch((error) => {
-            this.actionError = errorMessage(error, "Could not create the user.");
+            this.actionError = this.userActionError(error, this.$t('users.createError'));
           })
           .then(() => {
             this.submitting = false;
@@ -228,28 +230,26 @@ export default {
     },
     submitPassword() {
       if (this.submitting) return;
+      this.actionError = "";
       this.$refs.pwdForm.validate((valid) => {
         if (!valid) return;
         if (this.pwdForm.password !== this.pwdForm.confirm) {
-          this.actionError = "Passwords do not match.";
+          this.actionError = this.$t('users.mismatch');
           return;
         }
         this.submitting = true;
-        this.actionError = "";
         this.$axios
           .post("user/" + encodeURIComponent(this.pwdForm.name), {
             password: this.pwdForm.password,
           })
           .then((res) => {
             const body = res.data || {};
-            if (body.status === "fail") {
-              throw new Error(body.msg || "Could not update the password.");
-            }
-            this.$Message.success("Password updated. Existing sessions for this user are now invalid.");
+            if (body.status === "fail") throw new Error(body.msg || this.$t('users.updatePwdError'));
+            this.$Message.success(this.$t('users.passwordUpdated'));
             this.pwdVisible = false;
             if (this.pwdForm.name === this.currentUserName) {
-              // The current token may have been invalidated by the backend's
-              // token_version bump; send the user to sign in again.
+              // The backend bumps token_version; use the self-service dialog to
+              // rotate a session in place, or sign in again here.
               this.$store.commit("del_token");
               this.$router.replace("/login").catch(() => {});
               return;
@@ -257,41 +257,76 @@ export default {
             this.getUsers();
           })
           .catch((error) => {
-            this.actionError = errorMessage(error, "Could not update the password.");
+            this.actionError = this.userActionError(error, this.$t('users.updatePwdError'));
           })
           .then(() => {
             this.submitting = false;
           });
       });
     },
+    toggleRole(row) {
+      const promote = !row.admin;
+      this.actionError = "";
+      const title = promote ? this.$t('users.promoteTitle') : this.$t('users.demoteTitle');
+      const body = promote
+        ? this.$t('users.promoteBody', [row.name])
+        : this.$t('users.demoteBody', [row.name]);
+      this.$confirm(body, title, {
+        confirmButtonText: promote ? this.$t('users.promote') : this.$t('users.demote'),
+        cancelButtonText: this.$t('common.cancel'),
+        type: promote ? "info" : "warning",
+        closeOnClickModal: false,
+      })
+        .then(() =>
+          this.$axios.patch("user/" + encodeURIComponent(row.name), { admin: promote })
+        )
+        .then((res) => {
+          const body = res.data || {};
+          if (body.status === "fail") throw new Error(body.msg || this.$t('users.roleError'));
+          this.$Message.success(promote ? this.$t('users.promoted', [row.name]) : this.$t('users.demoted', [row.name]));
+          this.getUsers();
+        })
+        .catch((error) => {
+          if (error === "cancel" || error === "close") return;
+          this.actionError = this.userActionError(error, this.$t('users.roleError'));
+        });
+    },
+    userActionError(error, fallback) {
+      const e = apiError(error);
+      if (e.code === "cannot_demote_self") return this.$t('users.cannotDemoteSelf');
+      if (e.code === "cannot_demote_last_admin") return this.$t('users.cannotDemoteLastAdmin');
+      if (e.code === "weak_password" || e.code === "invalid_password") {
+        return this.$t('users.weakPassword');
+      }
+      if (e.errors && e.errors.length) {
+        const msg = e.errors.map((x) => x.msg).filter(Boolean).join(" ");
+        if (msg) return msg;
+      }
+      return errorMessage(e, fallback);
+    },
     removeUser(row) {
       this.actionError = "";
       this.$confirm(
-        'Delete user "' + row.name + '"? Their active sessions will be invalidated.',
-        "Delete user",
+        this.$t('users.deleteBody', [row.name]),
+        this.$t('users.deleteTitle'),
         {
-          confirmButtonText: "Delete",
-          cancelButtonText: "Cancel",
+          confirmButtonText: this.$t('users.deleteBtn'),
+          cancelButtonText: this.$t('common.cancel'),
           type: "warning",
           closeOnClickModal: false,
         }
       )
-        .then(() => {
-          this.$axios
-            .delete("user/" + encodeURIComponent(row.name))
-            .then((res) => {
-              const body = res.data || {};
-              if (body.status === "fail") {
-                throw new Error(body.msg || "Could not delete the user.");
-              }
-              this.$Message.success("User deleted.");
-              this.getUsers();
-            })
-            .catch((error) => {
-              this.actionError = errorMessage(error, "Could not delete the user.");
-            });
+        .then(() => this.$axios.delete("user/" + encodeURIComponent(row.name)))
+        .then((res) => {
+          const body = res.data || {};
+          if (body.status === "fail") throw new Error(body.msg || this.$t('users.deleteError'));
+          this.$Message.success(this.$t('users.deleted'));
+          this.getUsers();
         })
-        .catch(() => {});
+        .catch((error) => {
+          if (error === "cancel" || error === "close") return;
+          this.actionError = this.userActionError(error, this.$t('users.deleteError'));
+        });
     },
   },
 };
@@ -303,6 +338,7 @@ export default {
   justify-content: space-between;
   align-items: flex-start;
   gap: 12px;
+  flex-wrap: wrap;
   margin-bottom: 12px;
 }
 .page-title {
@@ -312,11 +348,28 @@ export default {
   color: #909399;
   font-size: 12px;
 }
+.small {
+  font-size: 11px;
+  line-height: 1.5;
+  margin-top: 2px;
+}
 .mb {
   margin-bottom: 10px;
 }
+.row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px 4px;
+}
 .danger-link {
   color: #f56c6c;
+}
+.warn-link {
+  color: #e6a23c;
+}
+.ok-link {
+  color: #67c23a;
 }
 .self-hint {
   margin-left: 8px;
@@ -325,5 +378,12 @@ export default {
   text-align: center;
   color: #909399;
   padding: 24px;
+}
+@media (max-width: 600px) {
+  .users-page {
+    max-width: 100% !important;
+    margin-left: 0 !important;
+    margin-right: 0 !important;
+  }
 }
 </style>

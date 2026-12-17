@@ -8,6 +8,7 @@ route; they already perform JWT verification.
 from __future__ import annotations
 
 import hmac
+import time
 from functools import wraps
 
 from flask import g, jsonify, request
@@ -107,10 +108,29 @@ def get_current_user():
     return user
 
 
-def password_ok(password):
-    if not isinstance(password, str) or len(password) < 6:
+# Common/weak passwords rejected for new accounts and password changes.
+# Keep this list small and deterministic; handlers additionally reject a
+# password equal to the username.
+COMMON_PASSWORDS = {
+    "password", "password1", "password123", "12345678", "123456789",
+    "1234567890", "qwerty123", "qwertyuiop", "admin123", "admin1234",
+    "letmein1", "welcome1", "welcome123", "iloveyou", "abc12345",
+    "11111111", "00000000", "changeme", "changeme1", "seastart",
+    "seastart1",
+}
+
+
+def password_ok(password, username=None):
+    if not isinstance(password, str):
         return False
-    return len(password) <= 256
+    if len(password) < 8 or len(password) > 256:
+        return False
+    lowered = password.strip().lower()
+    if not lowered or lowered in COMMON_PASSWORDS:
+        return False
+    if username and lowered == str(username).strip().lower():
+        return False
+    return True
 
 
 def username_ok(username):
@@ -124,6 +144,78 @@ def username_ok(username):
 
 def make_token(user):
     return models.make_access_token(user)
+
+
+# ---------------------------------------------------------------------------
+# JWT revocation (logout) and blocklist support
+# ---------------------------------------------------------------------------
+REVOKED_PREFIX = "revoked_jti:"
+
+
+def revoke_token(jti, exp_ts=None):
+    """Record a JWT id as revoked until its expiry (epoch seconds)."""
+    if not jti:
+        return False
+    try:
+        exp = float(exp_ts)
+    except (TypeError, ValueError):
+        exp = time.time() + 8 * 3600
+    try:
+        models.set_runtime(REVOKED_PREFIX + str(jti), {"ts": time.time(), "exp": exp})
+        return True
+    except Exception:
+        try:
+            models.db.session.rollback()
+        except Exception:
+            pass
+        return False
+
+
+def is_token_revoked(payload):
+    """JWTManager token_in_blocklist_loader helper."""
+    if not isinstance(payload, dict):
+        return False
+    jti = payload.get("jti")
+    if not jti:
+        return False
+    try:
+        entry = models.get_runtime(REVOKED_PREFIX + str(jti))
+    except Exception:
+        return False
+    if not isinstance(entry, dict):
+        return False
+    try:
+        exp = float(entry.get("exp") or 0)
+    except (TypeError, ValueError):
+        exp = 0
+    # Expired tokens are rejected by the JWT layer anyway; treat as revoked.
+    return exp == 0 or exp > time.time()
+
+
+def purge_expired_revocations(now=None):
+    """Remove expired jti entries (called by agent housekeeping)."""
+    from vms.models import RuntimeState, db
+    now = time.time() if now is None else now
+    removed = 0
+    try:
+        rows = RuntimeState.query.filter(RuntimeState.key.like(REVOKED_PREFIX + "%")).all()
+        for row in rows:
+            try:
+                import json
+                entry = json.loads(row.value or "{}")
+                if float(entry.get("exp") or 0) <= now:
+                    db.session.delete(row)
+                    removed += 1
+            except Exception:
+                continue
+        if removed:
+            db.session.commit()
+    except Exception:
+        try:
+            db.session.rollback()
+        except Exception:
+            pass
+    return removed
 
 
 def request_json():

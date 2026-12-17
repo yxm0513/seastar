@@ -20,7 +20,7 @@ log = logging.getLogger(__name__)
 PREFIX = "setting."
 REVISION_KEY = "settings_revision"
 
-GROUPS = ["network", "ffserver", "storage", "alerts", "governance"]
+GROUPS = ["network", "ffserver", "storage", "scan", "upload", "alerts", "governance"]
 
 # key, type, default, min, max, options, group, apply, advanced
 FIELDS = [
@@ -38,6 +38,16 @@ FIELDS = [
     ("storage.video_root", "str", config.DEFAULT_VIDEO_ROOT, None, None, None, "storage", "new_scans", False),
     ("storage.min_free_gb", "float", 5.0, 0.0, 1000000.0, None, "storage", "live", False),
     ("storage.trash_retention_days", "int", 7, 0, 3650, None, "storage", "live", True),
+
+    ("scan.auto_enabled", "bool", False, None, None, None, "scan", "live", False),
+    ("scan.interval_seconds", "int", 600, 30, 86400, None, "scan", "live", False),
+    ("scan.on_startup", "bool", True, None, None, None, "scan", "live", True),
+    ("scan.require_root_marker", "bool", True, None, None, None, "scan", "live", True),
+    ("scan.missing_grace_seconds", "int", 3600, 0, 604800, None, "scan", "live", False),
+
+    ("upload.enabled", "bool", True, None, None, None, "upload", "live", False),
+    ("upload.max_file_size_gb", "int", 20, 1, 1024, None, "upload", "live", False),
+    ("upload.session_retention_hours", "int", 24, 1, 168, None, "upload", "live", True),
 
     ("alerts.cpu_warn_pct", "int", 80, 1, 99, None, "alerts", "live", False),
     ("alerts.cpu_crit_pct", "int", 90, 2, 99, None, "alerts", "live", False),

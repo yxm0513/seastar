@@ -1,25 +1,27 @@
 <template>
-  <el-row>
-    <el-col :span="16">
-      <div class="grid-content bg-purple-dark">
-        <h2><router-link to="/vms" class="title">Streamify RTSP</router-link></h2>
-      </div>
+  <el-row class="nav-row" type="flex">
+    <el-col :span="16" :xs="24" class="brand-col">
+      <h2>
+        <router-link to="/vms" class="title">Streamify RTSP</router-link>
+      </h2>
     </el-col>
-    <el-col :span="8">
+    <el-col :span="8" :xs="24" class="right-col">
       <div class="actions">
-        <el-row>
-          <el-col :span="16"><Search /></el-col>
-          <el-col :span="8"><User /></el-col>
-        </el-row>
-        <div class="menu">
-          <router-link to="/vms" class="menu-item" exact>{{$t('首 页')}}</router-link>
-          <router-link to="/vms/ffservers" class="menu-item">FFservers</router-link>
-          <router-link to="/vms/scan" class="menu-item">{{$t('扫 描')}}</router-link>
-          <router-link to="/vms/tags" class="menu-item">{{$t('标签')}}</router-link>
-          <router-link v-if="isAdmin" to="/vms/setting" class="menu-item">{{$t('设 置')}}</router-link>
-          <router-link v-if="isAdmin" to="/admin/user" class="menu-item">Users</router-link>
-          <router-link to="/vms/about" class="menu-item">{{$t('关 于')}}</router-link>
+        <div class="user-tools">
+          <div class="search-wrap"><Search /></div>
+          <div class="user-wrap"><User /></div>
         </div>
+        <nav class="menu" :aria-label="$t('nav.primary')">
+          <router-link to="/vms" class="menu-item" exact>{{ $t('nav.home') }}</router-link>
+          <router-link to="/vms/ffservers" class="menu-item">{{ $t('nav.engines') }}</router-link>
+          <router-link to="/vms/scan" class="menu-item">{{ $t('nav.scan') }}</router-link>
+          <router-link to="/vms/tags" class="menu-item">{{ $t('nav.tags') }}</router-link>
+          <router-link v-if="isAdmin" to="/vms/upload" class="menu-item">{{ $t('nav.upload') }}</router-link>
+          <router-link v-if="isAdmin" to="/vms/setting" class="menu-item">{{ $t('nav.settings') }}</router-link>
+          <router-link v-if="isAdmin" to="/vms/audit" class="menu-item">{{ $t('nav.audit') }}</router-link>
+          <router-link v-if="isAdmin" to="/admin/user" class="menu-item">{{ $t('nav.users') }}</router-link>
+          <router-link to="/vms/about" class="menu-item">{{ $t('nav.about') }}</router-link>
+        </nav>
       </div>
     </el-col>
   </el-row>
@@ -43,27 +45,47 @@ export default {
 </script>
 
 <style scoped>
-h2 {
+.nav-row {
+  align-items: flex-start;
+}
+.brand-col h2 {
+  margin: 12px 0 8px;
   color: white;
   font-family: "Helvetica Neue", Helvetica, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "微软雅黑", Arial, sans-serif;
 }
-.actions {
-  margin-right: 30px;
-  padding-top: 5px;
+.right-col .actions {
+  margin-right: 20px;
+  padding-top: 8px;
   font-size: 0.9em;
-  margin-top: 15px;
-  margin-bottom: 10px;
+  margin-bottom: 4px;
+}
+.user-tools {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+}
+.search-wrap {
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 240px;
+  display: flex;
+  justify-content: flex-end;
+}
+.user-wrap {
+  flex: 0 0 auto;
 }
 .menu {
-  margin-top: 15px;
+  margin-top: 6px;
   font-weight: bold;
   display: flex;
-  justify-content: space-between;
+  justify-content: flex-end;
   flex-wrap: wrap;
+  gap: 0 2px;
 }
 .menu-item {
   color: white;
-  padding: 0px 8px;
+  padding: 2px 8px;
   font-weight: bold;
   border-bottom: 2px solid transparent;
   position: relative;
@@ -100,5 +122,47 @@ h2 {
 }
 .title:hover {
   padding: 2px;
+}
+@media (max-width: 900px) {
+  .nav-row {
+    flex-wrap: wrap;
+  }
+  .brand-col,
+  .right-col {
+    float: none !important;
+    flex: 0 0 100% !important;
+    width: 100% !important;
+    max-width: 100% !important;
+  }
+  .right-col .actions {
+    margin-right: 0;
+    padding-top: 0;
+    width: 100%;
+  }
+  .user-tools {
+    width: 100%;
+  }
+  .user-tools {
+    justify-content: space-between;
+  }
+  .search-wrap {
+    max-width: 300px;
+    width: 68%;
+  }
+  .menu {
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+    gap: 0;
+  }
+  .menu-item {
+    padding: 4px 10px;
+  }
+  .brand-col h2 {
+    margin: 10px 0 4px;
+    font-size: 20px;
+  }
 }
 </style>

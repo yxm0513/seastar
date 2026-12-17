@@ -6,6 +6,7 @@ blocked by the host's small free-disk reserve.
 """
 from __future__ import annotations
 
+import hashlib
 import os
 import threading
 import time
@@ -13,7 +14,7 @@ import time
 import pytest
 
 from helpers import governance_snapshot, make_rtsp, make_scan
-from vms import config, models, scanner, settings
+from vms import config, ingest, models, scanner, settings
 from vms.scanner import ScannerWorker
 
 
@@ -224,7 +225,10 @@ def test_second_scan_is_idempotent(app, video_root, tmp_path, monkeypatch):
 
 
 def test_prunes_missing_files_only_under_current_root(app, video_root, tmp_path, monkeypatch):
-    configure(video_root)
+    # Legacy immediate-prune behavior: with missing_grace_seconds=0 a record that
+    # disappears is removed on the next scan.  The default grace (3600s) and
+    # mark/recover/remove semantics are covered in test_scan_phase2.py.
+    configure(video_root, **{"scan.missing_grace_seconds": 0})
     _install_fake_tools(tmp_path, monkeypatch)
     outside = tmp_path / "outside"
     outside.mkdir()
@@ -311,7 +315,7 @@ def test_cancel_requested_mid_scan_stops_at_boundary(app, video_root, tmp_path, 
     (video_root / "b.mp4").write_bytes(b"video-b")
     scan_id = make_scan(app, state="queued")
 
-    real_md5 = scanner._md5_file
+    real_md5 = ingest.md5_file
     calls = {"n": 0}
 
     def md5_then_request_cancel(path):
@@ -324,7 +328,7 @@ def test_cancel_requested_mid_scan_stops_at_boundary(app, video_root, tmp_path, 
         calls["n"] += 1
         return digest
 
-    monkeypatch.setattr(scanner, "_md5_file", md5_then_request_cancel)
+    monkeypatch.setattr(ingest, "md5_file", md5_then_request_cancel)
     assert ScannerWorker(app).scan_once(scan_id) is True
     assert calls["n"] >= 1
     scan = _scan_row(app, scan_id)
@@ -393,17 +397,16 @@ def test_blocked_helper_reports_disk_reserve_without_snapshot(app, video_root):
 # Subprocess safety / throttling primitives
 # ---------------------------------------------------------------------------
 def test_run_argv_uses_no_shell_and_times_out_killing_child(tmp_path):
-    rc, out, err = scanner._run_argv(["/bin/echo", "a b; echo pwned"], timeout=5)
+    rc, out, err = ingest.run_argv(["/bin/echo", "a b; echo pwned"], timeout=5)
     assert rc == 0
     assert out.strip() == b"a b; echo pwned"
 
-    marker = tmp_path / "child-ran"
     slow = _write_exec(
         tmp_path / "slow-tool",
         "#!/bin/sh\nsleep 30 &\nwait\n",
     )
     started = time.time()
-    rc, out, err = scanner._run_argv([slow], timeout=0.3)
+    rc, out, err = ingest.run_argv([slow], timeout=0.3)
     elapsed = time.time() - started
     assert rc == -9
     assert elapsed < 5.0  # did not wait 30 s
@@ -428,3 +431,18 @@ def test_log_tail_is_bounded():
     assert len(text) == 10
     assert text.endswith("y" * 10)
     assert "short" in scanner._tail([]) or scanner._tail([]) == ""
+
+
+def test_compat_seams_delegate_to_ingest(tmp_path):
+    # scanner._md5_file / scanner._run_argv are kept as patchable compatibility
+    # seams (used by cancel tests and external hooks); they must delegate to
+    # vms.ingest (the shared analysis module) rather than duplicate logic.
+    path = tmp_path / "compat.bin"
+    path.write_bytes(b"compat-seam-bytes")
+    expected = hashlib.md5(b"compat-seam-bytes").hexdigest()
+    assert scanner._md5_file(str(path)) == expected
+    assert scanner._md5_file(str(path)) == ingest.md5_file(str(path))
+    rc, out, err = scanner._run_argv(["/bin/echo", "via-seam"], timeout=5)
+    assert rc == 0 and out.strip() == b"via-seam"
+    # _now is the patchable clock seam used by _pace_probe tests
+    assert callable(scanner._now)

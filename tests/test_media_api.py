@@ -185,7 +185,7 @@ def test_rtsps_batch_update(client, app, admin, regular):
 def test_tags_endpoints(client, app, admin, regular):
     a = make_rtsp(app, file="a.mp4", path="/v", tags="alpha,beta")
     b = make_rtsp(app, file="b.mp4", path="/v", tags="alpha，中文")
-    c = make_rtsp(app, file="c.mp4", path="/v", tags="beta", status=-1)
+    make_rtsp(app, file="c.mp4", path="/v", tags="beta", status=-1)
     d = make_rtsp(app, file="d.mp4", path="/v", tags=" alpha , gamma ")
     r = client.get("/tags", headers=_h(regular))
     assert r.status_code == 200

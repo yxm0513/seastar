@@ -43,27 +43,27 @@
               style="margin-top: 8px"
             >
               <el-descriptions-item>
-                <template slot="label"> Scan ID: </template>
+                <template slot="label">{{ $t('video.scanId') }}:</template>
                 {{ props.row.scan_id }}
               </el-descriptions-item>
               <el-descriptions-item>
-                <template slot="label"> MD5: </template>
+                <template slot="label">{{ $t('video.md5') }}:</template>
                 {{ props.row.md5 }}
               </el-descriptions-item>
               <el-descriptions-item>
-                <template slot="label"> Added Time: </template>
+                <template slot="label">{{ $t('video.addedTime') }}:</template>
                 {{ props.row.date_added }}
               </el-descriptions-item>
               <el-descriptions-item>
-                <template slot="label"> FFserver Config: </template>
+                <template slot="label">{{ $t('video.engineConfig') }}:</template>
                 {{ props.row.ff_conf }}
               </el-descriptions-item>
               <el-descriptions-item>
-                <template slot="label"> Path: </template>
+                <template slot="label">{{ $t('video.path') }}:</template>
                 {{ props.row.path }}
               </el-descriptions-item>
               <el-descriptions-item>
-                <template slot="label"> Comments: </template>
+                <template slot="label">{{ $t('video.comments') }}:</template>
                 {{ props.row.comments }}
               </el-descriptions-item>
               <el-descriptions-item>
@@ -73,7 +73,7 @@
               <el-descriptions-item>
                 <el-drawer :visible.sync="drawer" :with-header="false">
                   <span
-                    ><H2 style="text-align: center"> Info </H2>
+                    ><H2 style="text-align: center"> {{ $t('video.info') }} </H2>
                     <pre class="details">{{ detail }} </pre>
                   </span>
                 </el-drawer>
@@ -95,27 +95,28 @@
           <template slot-scope="props">
             <el-popover placement="top-start" width="200" trigger="hover">
               <el-image v-if="props.row.thumbnail" :src="get_image(props.row)"></el-image>
-              <span v-else class="muted">No thumbnail</span>
+              <span v-else class="muted">{{ $t('video.noThumbnail') }}</span>
               <span slot="reference">
                 {{ props.row.file }}
-                <el-tag v-if="isPending(props.row)" size="mini" type="info" effect="plain">pending</el-tag>
+                <el-tag v-if="isPending(props.row)" size="mini" type="info" effect="plain">{{ $t('video.pending') }}</el-tag>
+                <el-tag v-if="isMissing(props.row)" size="mini" type="warning" effect="plain">{{ $t('video.missing') }}</el-tag>
               </span>
             </el-popover>
           </template>
         </el-table-column>
-        <el-table-column prop="rtsp" label="RTSP" sortable>
+        <el-table-column prop="rtsp" :label="$t('video.rtsp')" sortable>
           <template #default="{ row }">
             <template v-if="row.rtsp">
               <el-link :underline="false">{{ row.rtsp }}</el-link>
               <i
                 style="margin-left: 4px; cursor: pointer"
                 class="el-icon-document-copy"
-                title="Copy RTSP URL"
+                :title="$t('video.copyRtsp')"
                 @click="copyText(row.rtsp)"
               ></i>
             </template>
             <span v-else class="muted">
-              {{ isPending(row) ? 'Pending assignment to an engine' : '—' }}
+              {{ isPending(row) ? $t('video.pendingAssignment') : '—' }}
             </span>
           </template>
         </el-table-column>
@@ -143,7 +144,7 @@
             <span
               style="color: Tomato"
               class="myhover"
-              title="Delete video (admin)"
+              :title="$t('video.deleteAdmin')"
               @click="deleteVideo(props.row.id, props.row.file)"
               v-if="isAdmin && last_action != 'getDeletedVideos'"
               ><i class="el-icon-delete"></i
@@ -177,7 +178,7 @@
               size="mini"
             ></el-input>
           </el-form-item>
-          <el-form-item label="Tags" :label-width="formLabelWidth">
+          <el-form-item :label="$t('video.tags')" :label-width="formLabelWidth">
             <vue-tags-input
               v-model="tag"
               :tags="tags"
@@ -214,7 +215,7 @@
             </div>
 
           </el-form-item>
-          <el-form-item label="Tags" :label-width="formLabelWidth">
+          <el-form-item :label="$t('video.tags')" :label-width="formLabelWidth">
             <vue-tags-input
               v-model="tag"
               :tags="tags"
@@ -333,6 +334,9 @@ export default {
       if (row.state) return row.state === "pending";
       return !row.rtsp;
     },
+    isMissing(row) {
+      return !!row && row.state === "missing";
+    },
     copyText(text) {
       const input = document.createElement('input');
       input.value = text;
@@ -340,7 +344,7 @@ export default {
       input.select();
       document.execCommand('copy');
       document.body.removeChild(input);
-      this.$message.success('复制成功');
+      this.$message.success(this.$t('video.copied'));
     },
     get_detail(id) {
       var that = this;
@@ -352,7 +356,7 @@ export default {
           that.drawer = true;
         })
         .catch((error) => {
-          that.$Message.error(errorMessage(error, "Could not load details."));
+          that.$Message.error(errorMessage(error, that.$t('video.loadDetailError')));
         });
     },
     getRowKeys(row) {
@@ -444,7 +448,7 @@ export default {
           this.$Message.success(i18n.t('批量删除成功'));
         })
         .catch((error) => {
-          this.$Message.error(errorMessage(error, "Batch delete failed."));
+          this.$Message.error(errorMessage(error, this.$t('video.batchDeleteError')));
         });
     },
     getVideos(val) {
@@ -461,7 +465,7 @@ export default {
         })
         .catch((error) => {
           this.loading = false;
-          this.$Message.error(errorMessage(error, "Could not load videos."));
+          this.$Message.error(errorMessage(error, this.$t('video.loadError')));
         });
     },
     getChange(val) {
@@ -500,7 +504,7 @@ export default {
             if (this.total > 0) this.total -= 1;
           })
           .catch((error) => {
-            this.$Message.error(errorMessage(error, "Could not delete the video."));
+            this.$Message.error(errorMessage(error, this.$t('video.deleteError')));
           });
       }).catch(() => {});
     },
@@ -537,7 +541,7 @@ export default {
           this.getVideos(this.page);
         })
         .catch((error) => {
-          this.$Message.error(errorMessage(error, "Could not update the video."));
+          this.$Message.error(errorMessage(error, this.$t('video.updateError')));
         });
     },
     search(val) {
@@ -555,7 +559,7 @@ export default {
         })
         .catch((error) => {
           this.loading = false;
-          this.$Message.error(errorMessage(error, "Search failed."));
+          this.$Message.error(errorMessage(error, this.$t('video.searchError')));
         });
     },
   },

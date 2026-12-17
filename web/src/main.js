@@ -59,18 +59,26 @@ axios.interceptors.response.use(
     const current = router.currentRoute ? router.currentRoute.path : "";
     const url = String((error.config && error.config.url) || "").replace(/^\/+/, "");
     if (status === 401) {
-      // Login attempts and setup calls must surface their own errors instead
-      // of triggering a redirect loop.
-      if (current !== "/login" && current !== "/install" && url !== "login") {
+      // Login attempts, setup calls and the self-service password dialog
+      // surface their own errors instead of triggering an expired redirect.
+      const skipRedirect =
+        current === "/login" ||
+        current === "/install" ||
+        url === "login" ||
+        url === "me/password" ||
+        url === "logout";
+      if (!skipRedirect && store.state.token) {
         store.commit("del_token");
         const target = router.currentRoute ? router.currentRoute.fullPath : "/";
-        const query =
+        const query = { expired: "1" };
+        if (
           target &&
           target !== "/" &&
           target.indexOf("/login") !== 0 &&
           target.indexOf("/install") !== 0
-            ? { redirect: target }
-            : {};
+        ) {
+          query.redirect = target;
+        }
         router.replace({ path: "/login", query }).catch(() => {});
       }
     }

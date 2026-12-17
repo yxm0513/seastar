@@ -9,15 +9,15 @@ from __future__ import annotations
 from flask import Blueprint, jsonify, request
 from sqlalchemy import update
 
-from vms import models, security
+from vms import models, security, settings
 from vms.views._helpers import (
     active_scan,
     audit,
     control_lock,
     fresh_admission,
-    json_body,
     lookup_op,
     normalize_request_id,
+    optional_body as _optional_body,
     parse_int,
     payload_fingerprint,
     replay_cached,
@@ -34,17 +34,6 @@ def _error(code, msg, status, data=None):
     if data is not None:
         body["data"] = data
     return body, status
-
-
-def _optional_body():
-    """Return a dict for an optional JSON body; None if the body is malformed."""
-    data = json_body()
-    if data is not None:
-        return data
-    raw = request.get_data(cache=True)
-    if raw and raw.strip():
-        return None
-    return {}
 
 
 def _start_core():
@@ -69,17 +58,23 @@ def _start_core():
         status=None,
         state="queued",
         phase="",
+        trigger="manual",
         cancel_requested=False,
         paused_reason="",
         md5="",
         log="",
         total_files=0,
         processed_files=0,
+        added_count=0,
+        updated_count=0,
+        missing_count=0,
+        removed_count=0,
+        unchanged_count=0,
     )
     models.db.session.add(scan)
     models.db.session.commit()
     body = {"status": "ok", "data": scan_full(scan)}
-    audit("scan.start", target=str(scan.id), detail={"scan_id": scan.id, "state": scan.state})
+    audit("scan.start", target=str(scan.id), detail={"scan_id": scan.id, "state": scan.state, "trigger": "manual"})
     return body, 202
 
 
@@ -178,6 +173,29 @@ def list_scans():
 def scan_active():
     scan = active_scan()
     return jsonify({"status": "ok", "data": scan_brief(scan) if scan is not None else None})
+
+
+@scans_mod.route("/scans/schedule", methods=["GET"])
+@security.login_required
+def scan_schedule():
+    flat = settings.get_flat()
+    try:
+        schedule = models.get_runtime("scan_schedule", None)
+    except Exception:
+        schedule = None
+    if not isinstance(schedule, dict):
+        schedule = {}
+    return jsonify({
+        "status": "ok",
+        "data": {
+            "auto_enabled": bool(flat.get("scan.auto_enabled", False)),
+            "interval_seconds": int(flat.get("scan.interval_seconds", 600) or 600),
+            "on_startup": bool(flat.get("scan.on_startup", True)),
+            "require_root_marker": bool(flat.get("scan.require_root_marker", True)),
+            "next_auto_at": schedule.get("next_auto_at"),
+            "last_auto_scan_at": schedule.get("last_auto_scan_at"),
+        },
+    })
 
 
 @scans_mod.route("/scans/start", methods=["POST"])

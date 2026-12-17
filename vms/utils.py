@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import logging
 import sys
-import time
 
 
 def setup_log(file=False):
@@ -21,7 +20,3 @@ def setup_log(file=False):
     handler.setFormatter(formatter)
     root.addHandler(handler)
     root.setLevel(logging.INFO)
-
-
-def now():
-    return time.time()

@@ -13,7 +13,7 @@ import types
 import pytest
 
 from helpers import governance_snapshot, make_instance, make_rtsp, set_runtime
-from vms import governance, models, settings
+from vms import governance, settings
 from vms.governance import (
     Governor,
     admission_from_snapshot,

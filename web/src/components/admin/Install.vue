@@ -1,9 +1,9 @@
 <template>
   <div class="install-page">
     <el-steps :active="activeStep" finish-status="success" align-center>
-      <el-step title="Administrator"></el-step>
-      <el-step title="Network & RTSP"></el-step>
-      <el-step title="Finish"></el-step>
+      <el-step :title="$t('install.stepAdmin')"></el-step>
+      <el-step :title="$t('install.stepNetwork')"></el-step>
+      <el-step :title="$t('install.stepFinish')"></el-step>
     </el-steps>
 
     <div class="content">
@@ -19,12 +19,11 @@
       <!-- Step 0: administrator (setup token) -->
       <el-card v-if="activeStep === 0" class="step-card" v-loading="loading">
         <div v-if="adminExists">
-          <h4>Administrator already configured</h4>
+          <h4>{{ $t('install.adminExistsTitle') }}</h4>
           <p class="muted">
-            An administrator account exists, but setup is not marked finished. Sign in, then reopen
-            <code>/install</code> to finish the remaining steps.
+            {{ $t('install.adminExistsBody') }}
           </p>
-          <el-button type="primary" @click="goLogin">Go to sign in</el-button>
+          <el-button type="primary" @click="goLogin">{{ $t('install.goSignIn') }}</el-button>
         </div>
         <el-form
           v-else
@@ -35,34 +34,32 @@
           size="mini"
           @submit.native.prevent="submitAdmin"
         >
-          <h4>Create the first administrator</h4>
+          <h4>{{ $t('install.createTitle') }}</h4>
           <p class="muted">
-            The setup token is printed by the server on first start: environment
-            <code>SEASTART_SETUP_TOKEN</code> or file <code>data/setup_token.txt</code> (mode 0600).
-            It is required only for this initial account.
+            {{ $t('install.createHelp') }}
           </p>
-          <el-form-item v-if="setupTokenRequired" label="Setup token" prop="setupToken">
+          <el-form-item v-if="setupTokenRequired" :label="$t('install.setupToken')" prop="setupToken">
             <el-input
               v-model="setupToken"
               size="mini"
               autocomplete="off"
-              placeholder="Paste the setup token"
+              :placeholder="$t('install.setupTokenPlaceholder')"
               clearable
             ></el-input>
           </el-form-item>
-          <el-form-item label="Username" prop="username">
+          <el-form-item :label="$t('install.username')" prop="username">
             <el-input v-model="adduser.username" size="mini" autocomplete="username" placeholder="admin"></el-input>
           </el-form-item>
-          <el-form-item label="Password" prop="password">
+          <el-form-item :label="$t('install.password')" prop="password">
             <el-input
               v-model="adduser.password"
               size="mini"
               type="password"
               autocomplete="new-password"
-              placeholder="At least 6 characters"
+              :placeholder="$t('install.passwordPlaceholder')"
             ></el-input>
           </el-form-item>
-          <el-form-item label="Confirm password" prop="confirm">
+          <el-form-item :label="$t('install.confirmPassword')" prop="confirm">
             <el-input
               v-model="adduser.confirm"
               size="mini"
@@ -72,7 +69,7 @@
           </el-form-item>
           <el-form-item>
             <el-button type="primary" :loading="submitting" native-type="submit">
-              Create administrator &amp; continue
+              {{ $t('install.createContinue') }}
             </el-button>
           </el-form-item>
         </el-form>
@@ -80,11 +77,9 @@
 
       <!-- Step 1: network -->
       <el-card v-if="activeStep === 1" class="step-card">
-        <h4>Network &amp; RTSP</h4>
+        <h4>{{ $t('install.networkTitle') }}</h4>
         <p class="muted">
-          These values are saved through <code>PUT /settings</code>. You can change them later in
-          Settings; RTSP port changes apply to new engine instances, and public IP changes to newly
-          generated URLs.
+          {{ $t('install.networkHelp') }}
         </p>
         <el-form
           ref="networkForm"
@@ -94,19 +89,18 @@
           size="mini"
           @submit.native.prevent="submitNetwork"
         >
-          <el-form-item label="Public IP / hostname" prop="public_ip">
+          <el-form-item :label="$t('install.publicIp')" prop="public_ip">
             <el-input
               v-model="sysinfo.public_ip"
               size="mini"
-              placeholder="e.g. 192.168.1.100"
+              :placeholder="$t('install.publicIpPlaceholder')"
               autocomplete="off"
             ></el-input>
             <div class="muted small">
-              Advertised hostname in <code>rtsp://</code> URLs. No scheme, port or path. Use an
-              address clients can reach — not 127.0.0.1 in most deployments.
+              {{ $t('install.publicIpHint') }}
             </div>
           </el-form-item>
-          <el-form-item label="First RTSP port" prop="rtsp_port_start">
+          <el-form-item :label="$t('install.firstRtspPort')" prop="rtsp_port_start">
             <el-input-number
               v-model="sysinfo.rtsp_port_start"
               :min="1024"
@@ -115,13 +109,12 @@
               size="mini"
             ></el-input-number>
             <div class="muted small">
-              Engine instances use consecutive ports starting here (default 9100). Status API ports
-              start at 10100 by default.
+              {{ $t('install.firstRtspPortHint') }}
             </div>
           </el-form-item>
           <el-form-item>
             <el-button type="primary" :loading="submitting" native-type="submit">
-              Save and continue
+              {{ $t('install.saveContinue') }}
             </el-button>
           </el-form-item>
         </el-form>
@@ -129,12 +122,11 @@
 
       <!-- Step 2: finish -->
       <el-card v-if="activeStep === 2" class="step-card">
-        <h4>Finish setup</h4>
+        <h4>{{ $t('install.finishTitle') }}</h4>
         <p class="muted">
-          Network settings saved. Mark the installation as finished to lock the setup wizard and
-          open the app. You can sign in any time with the administrator account you created.
+          {{ $t('install.finishHelp') }}
         </p>
-        <el-button type="primary" :loading="finishing" @click="finishSetup">Finish setup</el-button>
+        <el-button type="primary" :loading="finishing" @click="finishSetup">{{ $t('install.finishButton') }}</el-button>
       </el-card>
     </div>
   </div>
@@ -164,8 +156,8 @@ export default {
         username: [
           {
             validator: (rule, value, callback) => {
-              if (!value || !String(value).trim()) return callback(new Error("Username is required."));
-              if (String(value).trim().length < 3) return callback(new Error("Username must be at least 3 characters."));
+              if (!value || !String(value).trim()) return callback(new Error(this.$t('install.err.usernameRequired')));
+              if (String(value).trim().length < 3) return callback(new Error(this.$t('install.err.usernameMin')));
               return callback();
             },
             trigger: "blur",
@@ -174,8 +166,8 @@ export default {
         password: [
           {
             validator: (rule, value, callback) => {
-              if (!value) return callback(new Error("Password is required."));
-              if (String(value).length < 6) return callback(new Error("Password must be at least 6 characters."));
+              if (!value) return callback(new Error(this.$t('install.err.passwordRequired')));
+              if (String(value).length < 8) return callback(new Error(this.$t('auth.passwordMin')));
               return callback();
             },
             trigger: "blur",
@@ -184,8 +176,8 @@ export default {
         confirm: [
           {
             validator: (rule, value, callback) => {
-              if (!value) return callback(new Error("Please confirm the password."));
-              if (value !== this.adduser.password) return callback(new Error("Passwords do not match."));
+              if (!value) return callback(new Error(this.$t('install.err.confirmRequired')));
+              if (value !== this.adduser.password) return callback(new Error(this.$t('install.err.mismatch')));
               return callback();
             },
             trigger: "blur",
@@ -197,10 +189,10 @@ export default {
           {
             validator: (rule, value, callback) => {
               const s = String(value || "").trim();
-              if (!s) return callback(new Error("A public IP or hostname is required."));
-              if (/[:/\s]/.test(s)) return callback(new Error("Use a hostname or IP only — no scheme, port or path."));
+              if (!s) return callback(new Error(this.$t('install.err.ipRequired')));
+              if (/[:/\s]/.test(s)) return callback(new Error(this.$t('install.err.ipNoScheme')));
               if (!/^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$/.test(s)) {
-                return callback(new Error("Please enter a valid IP address or hostname."));
+                return callback(new Error(this.$t('install.err.ipInvalid')));
               }
               return callback();
             },
@@ -212,10 +204,10 @@ export default {
             validator: (rule, value, callback) => {
               const n = Number(value);
               if (value === "" || value === null || value === undefined || !isFinite(n)) {
-                return callback(new Error("Port is required and must be a number."));
+                return callback(new Error(this.$t('install.err.portRequired')));
               }
-              if (Math.floor(n) !== n) return callback(new Error("Port must be a whole number."));
-              if (n < 1024 || n > 65000) return callback(new Error("Port must be between 1024 and 65000."));
+              if (Math.floor(n) !== n) return callback(new Error(this.$t('install.err.portInt')));
+              if (n < 1024 || n > 65000) return callback(new Error(this.$t('install.err.portRange')));
               return callback();
             },
             trigger: "change",
@@ -242,16 +234,14 @@ export default {
         e.code === "invalid_setup_token" ||
         /setup[_ ]?token/.test(msg)
       ) {
-        return (
-          "Setup authentication failed. Check the setup token (SEASTART_SETUP_TOKEN or " +
-          "data/setup_token.txt on the server), or sign in if an administrator already exists. " +
-          (e.message ? "Server said: " + e.message : "")
-        );
+        let msg = this.$t('install.authFailed');
+        if (e.message) msg += " " + this.$t('install.serverSaid', [String(e.message)]);
+        return msg;
       }
       if (e.errors && e.errors.length) {
         return e.errors.map((x) => x.msg).filter(Boolean).join(" ") || errorMessage(e);
       }
-      return errorMessage(e, "Request failed.");
+      return errorMessage(e, this.$t('install.requestFailed'));
     },
     async boot() {
       this.loading = true;
@@ -306,7 +296,7 @@ export default {
       if (this.submitting) return;
       this.error = "";
       if (this.setupTokenRequired && !String(this.setupToken || "").trim()) {
-        this.error = "The setup token is required for the initial administrator account.";
+        this.error = this.$t('install.setupTokenRequired');
         return;
       }
       this.$refs.adminForm.validate((valid) => {
@@ -326,7 +316,7 @@ export default {
             const rb = res.data || {};
             const d = rb.data || rb || {};
             if (!d.token) {
-              throw new Error("The server did not return a session token.");
+              throw new Error(this.$t('install.tokenMissing'));
             }
             this.$store.commit("set_token", {
               token: d.token,
@@ -335,7 +325,7 @@ export default {
                 admin: d.admin !== false,
               },
             });
-            this.$Message.success("Administrator created.");
+            this.$Message.success(this.$t('install.adminCreated'));
             this.activeStep = 1;
             await this.loadSettings();
           })
@@ -368,7 +358,7 @@ export default {
             const body = res.data || {};
             const d = body.data !== undefined ? body.data : body;
             if (d.revision !== undefined) this.revision = d.revision;
-            this.$Message.success("Network settings saved.");
+            this.$Message.success(this.$t('install.networkSaved'));
             this.activeStep = 2;
           })
           .catch((error) => {
@@ -391,7 +381,7 @@ export default {
             installed: true,
             setupRequired: false,
           });
-          this.$Message.success("Setup complete.");
+          this.$Message.success(this.$t('install.complete'));
           const target = this.$store.state.token ? "/" : "/login";
           this.$router.replace(target).catch(() => {});
         })

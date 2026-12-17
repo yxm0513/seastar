@@ -2,10 +2,8 @@
   <div class="scan-page">
     <div class="page-head">
       <div>
-        <h3 class="page-title">Scan</h3>
-        <div class="muted">
-          Scans index the video root, create pending streams and let the agent assign them to engine instances. Only one scan runs at a time.
-        </div>
+        <h3 class="page-title">{{ $t('scan.title') }}</h3>
+        <div class="muted">{{ $t('scan.subtitle') }}</div>
       </div>
       <div class="head-actions">
         <el-tooltip :content="actionHint" placement="top" :disabled="!actionHint">
@@ -19,104 +17,128 @@
             >{{ primaryLabel }}</el-button>
           </span>
         </el-tooltip>
-        <el-button size="mini" icon="el-icon-refresh" :loading="loading" @click="load(true)">Refresh</el-button>
+        <el-button size="mini" icon="el-icon-refresh" :loading="loading" @click="load(true)">
+          {{ $t('common.refresh') }}
+        </el-button>
       </div>
     </div>
 
+    <el-alert v-if="!isAdmin" type="info" :title="$t('scan.readOnly')" :closable="false" show-icon class="mb"></el-alert>
+    <el-alert v-if="loadError" type="error" :title="loadError" :closable="false" show-icon class="mb"></el-alert>
+    <el-alert v-if="scanBlocked && !hasActive" type="warning" :title="$t('scan.blocked')" :closable="false" show-icon class="mb"></el-alert>
+
+    <el-card v-if="schedule || scheduleError" class="auto-card" shadow="never">
+      <div class="auto-head">
+        <div class="auto-main">
+          <span class="auto-title"><i class="el-icon-time"></i> {{ $t('scan.auto.title') }}</span>
+          <template v-if="schedule">
+            <el-tag :type="schedule.auto_enabled ? 'success' : 'info'" size="mini" effect="plain">
+              {{ schedule.auto_enabled ? $t('scan.auto.on') : $t('scan.auto.off') }}
+            </el-tag>
+            <span v-if="schedule.auto_enabled" class="muted">{{ $t('scan.auto.every', [intervalText]) }}</span>
+          </template>
+        </div>
+        <router-link v-if="isAdmin && schedule && !schedule.auto_enabled" to="/vms/setting" class="auto-link">{{ $t('scan.auto.enableLink') }}</router-link>
+      </div>
+      <template v-if="schedule">
+        <div class="auto-meta">
+          <span>{{ $t('scan.auto.next') }}: <b>{{ nextRunText }}</b></span>
+          <span class="meta-sep">·</span>
+          <span>{{ $t('scan.auto.last') }}: <b>{{ lastRunText }}</b></span>
+          <template v-if="schedule.on_startup">
+            <span class="meta-sep">·</span>
+            <span>{{ $t('scan.auto.onStartup') }}</span>
+          </template>
+          <span v-if="schedule.require_root_marker" class="auto-sentinel">
+            <i class="el-icon-lock"></i> {{ $t('scan.auto.sentinel') }}
+          </span>
+        </div>
+        <div v-if="!schedule.auto_enabled" class="muted auto-hint">
+          {{ isAdmin ? $t('scan.auto.disabledHintAdmin') : $t('scan.auto.disabledHint') }}
+          <router-link v-if="isAdmin" to="/vms/setting" class="auto-link">{{ $t('scan.auto.settingsLink') }}</router-link>
+        </div>
+        <div v-else-if="schedule.require_root_marker" class="muted auto-hint">{{ $t('scan.auto.sentinelHint') }}</div>
+      </template>
+      <div v-else class="muted auto-hint">
+        {{ $t('scan.auto.unavailable') }}<span v-if="scheduleError"> ({{ scheduleError }})</span>
+      </div>
+    </el-card>
+
     <el-alert
-      v-if="!isAdmin"
-      type="info"
-      title="Read-only: admin permission is required to start or stop scans."
-      :closable="false"
-      show-icon
-      class="mb"
-    />
-    <el-alert
-      v-if="loadError"
+      v-if="latestFailure"
       type="error"
-      :title="loadError"
+      :title="failureTitle"
+      :description="failureDescription"
       :closable="false"
       show-icon
       class="mb"
-    />
-    <el-alert
-      v-if="scanBlocked && !hasActive"
-      type="warning"
-      title="Resource admission currently blocks scans. Starting may be refused by the server, or the scan may pause at a file boundary until resources recover."
-      :closable="false"
-      show-icon
-      class="mb"
-    />
+    ></el-alert>
 
     <div v-if="hasActive" class="active-panel">
       <div class="active-head">
         <span class="active-title">{{ activeTitle }}</span>
         <el-tag :type="stateTagType(active)" size="mini">{{ stateLabel(active) }}</el-tag>
       </div>
-      <el-progress
-        :percentage="pctOf(active)"
-        :stroke-width="8"
-        :show-text="false"
-        :status="progressStatus(active)"
-      ></el-progress>
-      <div v-if="active.paused_reason" class="muted small">
-        Paused: {{ active.paused_reason }}. Cancel pauses when resources recover, or stop the scan below.
-      </div>
-      <div v-else class="muted small">
-        Progress updates every couple of seconds while a scan is active.
-      </div>
+      <el-progress :percentage="pctOf(active)" :stroke-width="8" :show-text="false" :status="progressStatus(active)"></el-progress>
+      <div v-if="active.paused_reason" class="muted small" style="margin-top: 6px">{{ $t('scan.pausedReason', [active.paused_reason]) }}</div>
+      <div v-else class="muted small" style="margin-top: 6px">{{ $t('scan.activeHint') }}</div>
     </div>
 
-    <el-table
-      :data="scans"
-      ref="scanTable"
-      v-loading="loading"
-      :row-key="getRowKeys"
-      :expand-row-keys="expands"
-      @expand-change="handleExpandChange"
-      stripe
-    >
+    <el-table :data="scans" ref="scanTable" v-loading="loading" :row-key="getRowKeys" :expand-row-keys="expands" @expand-change="handleExpandChange" stripe>
       <el-table-column type="expand">
         <template slot-scope="scope">
           <div class="log-wrap">
-            <h5>Scan log</h5>
-            <div v-if="logLoading[scope.row.id]" class="muted">Loading log…</div>
+            <h5>{{ $t('scan.log.title') }}</h5>
+            <div v-if="logLoading[scope.row.id]" class="muted">{{ $t('common.loading') }}</div>
             <div v-else-if="logErrors[scope.row.id]" class="row-error">
-              Could not load the full log; showing the tail returned with the list.
-              <el-button type="text" size="mini" @click="reloadLog(scope.row)">Retry</el-button>
+              {{ $t('scan.log.error') }}
+              <el-button type="text" size="mini" @click="reloadLog(scope.row)">{{ $t('common.retry') }}</el-button>
             </div>
             <pre class="scan-log">{{ logText(scope.row) }}</pre>
           </div>
         </template>
       </el-table-column>
-      <el-table-column prop="id" label="ID" width="70"></el-table-column>
-      <el-table-column label="Progress" min-width="260">
+      <el-table-column prop="id" :label="$t('scan.table.id')" width="64"></el-table-column>
+      <el-table-column :label="$t('scan.table.progress')" min-width="230">
         <template slot-scope="{ row }">
-          <el-progress
-            :percentage="pctOf(row)"
-            :text-inside="true"
-            :stroke-width="18"
-            :status="progressStatus(row)"
-          ></el-progress>
-          <div class="muted small">{{ phaseText(row) }}</div>
+          <el-progress :percentage="pctOf(row)" :text-inside="true" :stroke-width="18" :status="progressStatus(row)"></el-progress>
+          <div class="muted small phase-text">{{ phaseText(row) }}</div>
         </template>
       </el-table-column>
-      <el-table-column label="Files" width="100">
+      <el-table-column :label="$t('scan.table.files')" width="86">
         <template slot-scope="{ row }">{{ filesText(row) }}</template>
       </el-table-column>
-      <el-table-column label="Status" width="130">
+      <el-table-column :label="$t('scan.table.trigger')" width="92">
+        <template slot-scope="{ row }">
+          <el-tag v-if="row.trigger" :type="row.trigger === 'auto' ? 'info' : ''" size="mini" effect="plain">{{ triggerLabel(row.trigger) }}</el-tag>
+          <span v-else class="muted">—</span>
+        </template>
+      </el-table-column>
+      <el-table-column :label="$t('scan.table.changes')" width="176">
+        <template slot-scope="{ row }">
+          <div v-if="hasCounts(row)" class="counts">
+            <span class="count-chip c-added" :title="$t('scan.counts.added')">+{{ countOf(row, 'added_count') }}</span>
+            <span class="count-chip c-updated" :title="$t('scan.counts.updated')">~{{ countOf(row, 'updated_count') }}</span>
+            <span class="count-chip c-missing" :title="$t('scan.counts.missing')">?{{ countOf(row, 'missing_count') }}</span>
+            <span class="count-chip c-removed" :title="$t('scan.counts.removed')">-{{ countOf(row, 'removed_count') }}</span>
+            <span class="count-chip c-unchanged" :title="$t('scan.counts.unchanged')">={{ countOf(row, 'unchanged_count') }}</span>
+          </div>
+          <span v-else class="muted">—</span>
+        </template>
+      </el-table-column>
+      <el-table-column :label="$t('scan.table.status')" width="128">
         <template slot-scope="{ row }">
           <el-tag :type="stateTagType(row)" size="mini" effect="plain">{{ stateLabel(row) }}</el-tag>
           <div v-if="row.error" class="row-error" :title="row.error">{{ truncate(row.error, 48) }}</div>
-          <div v-if="row.cancel_requested && stateOf(row) !== 'stopping' && stateOf(row) !== 'stopped'" class="muted small">cancel requested</div>
+          <div v-if="row.cancel_requested && stateOf(row) !== 'stopping' && stateOf(row) !== 'stopped'" class="muted small">{{ $t('scan.cancelRequested') }}</div>
         </template>
       </el-table-column>
-      <el-table-column label="Started" width="170">
+      <el-table-column :label="$t('scan.table.started')" width="160">
         <template slot-scope="{ row }">
           <div>{{ formatDate(row.started_at) }}</div>
           <div class="muted small">
             <span v-if="row.started_at">{{ ago(row.started_at) }}</span>
-            <span v-if="durationText(row)"> · took {{ durationText(row) }}</span>
+            <span v-if="durationText(row)"> · {{ durationText(row) }}</span>
           </div>
         </template>
       </el-table-column>
@@ -124,55 +146,18 @@
 
     <div v-if="!loading && !scans.length && !loadError" class="empty-state">
       <i class="el-icon-folder-opened"></i>
-      <div class="empty-title">No scans yet</div>
-      <div class="muted">Start a scan to index the video root. New files appear as pending streams until the agent assigns them to an engine.</div>
+      <div class="empty-title">{{ $t('scan.emptyTitle') }}</div>
+      <div class="muted">{{ $t('scan.emptyHint') }}</div>
     </div>
   </div>
 </template>
 
 <script>
-import {
-  clampPct,
-  errorMessage,
-  formatAgo,
-  formatDate,
-  toMs,
-} from "../../utils/api";
+import { clampPct, errorMessage, formatAgo, formatDate, toMs } from "../../utils/api";
 
 const ACTIVE_STATES = ["queued", "running", "paused", "stopping"];
-
-const STATE_TAG = {
-  queued: "info",
-  running: "warning",
-  paused: "warning",
-  stopping: "warning",
-  success: "success",
-  failed: "danger",
-  stopped: "info",
-};
-
-const STATE_LABEL = {
-  queued: "Queued",
-  running: "Running",
-  paused: "Paused",
-  stopping: "Stopping…",
-  success: "Success",
-  failed: "Failed",
-  stopped: "Stopped",
-};
-
-const PHASE_LABEL = {
-  queued: "Queued",
-  scanning: "Scanning files",
-  scanning_files: "Scanning files",
-  probing: "Probing files",
-  building: "Building engine configs",
-  building_configs: "Building engine configs",
-  assigning: "Assigning streams",
-  verifying: "Verifying database",
-  finalizing: "Finalizing",
-  done: "Done",
-};
+const STATE_TAG = { queued: "info", running: "warning", paused: "warning", stopping: "warning", success: "success", failed: "danger", stopped: "info" };
+const KNOWN_PHASES = ["scanning", "scanning_files", "probing", "building", "building_configs", "assigning", "verifying", "finalizing", "done"];
 
 export default {
   name: "Scan",
@@ -180,6 +165,8 @@ export default {
     return {
       scans: [],
       active: null,
+      schedule: null,
+      scheduleError: "",
       loading: true,
       inFlight: false,
       loadedOnce: false,
@@ -201,8 +188,7 @@ export default {
       return this.$store.state.system.stats || {};
     },
     scanBlocked() {
-      const admission = this.stats.admission || {};
-      return !!admission.block_scans;
+      return !!(this.stats.admission && this.stats.admission.block_scans);
     },
     hasActive() {
       return !!this.active;
@@ -211,50 +197,67 @@ export default {
       return this.active ? this.stateOf(this.active) : "";
     },
     actionHint() {
-      if (!this.isAdmin) return "Admin permission required to start or stop scans.";
-      if (this.hasActive && this.activeState === "stopping") return "The scan is already stopping.";
+      if (!this.isAdmin) return this.$t('scan.readOnly');
+      if (this.hasActive && this.activeState === "stopping") return this.$t('scan.alreadyStopping');
       return "";
     },
     actionDisabled() {
-      return (
-        !this.isAdmin ||
-        this.busy ||
-        (this.hasActive && this.activeState === "stopping")
-      );
+      return !this.isAdmin || this.busy || (this.hasActive && this.activeState === "stopping");
     },
     primaryLabel() {
-      if (this.busy) return this.hasActive ? "Stopping…" : "Starting…";
-      if (this.hasActive) {
-        return this.activeState === "stopping" ? "Stopping…" : "Stop scan";
-      }
-      return "Start scan";
+      if (this.busy) return this.hasActive ? this.$t('scan.stopping') : this.$t('scan.starting');
+      if (this.hasActive) return this.activeState === "stopping" ? this.$t('scan.stopping') : this.$t('scan.stopScan');
+      return this.$t('scan.startScan');
     },
     activeTitle() {
       const s = this.active;
       if (!s) return "";
       const state = this.stateOf(s);
       const pct = Math.round(this.pctOf(s));
-      const name =
-        state === "queued"
-          ? "queued"
-          : state === "paused"
-          ? "paused"
-          : state === "stopping"
-          ? "stopping"
-          : "running";
-      let title = "Scan #" + s.id + " is " + name + " at " + pct + "%";
-      if (state === "running" || state === "paused") {
-        title += " (" + this.phaseText(s) + ")";
-      }
-      return title + ".";
+      let title = this.$t('scan.activeLine', [String(s.id), this.stateLabel(s), String(pct)]);
+      if (state === "running" || state === "paused") title += " · " + this.phaseText(s);
+      return title;
+    },
+    intervalText() {
+      return this.intervalLabel(this.schedule && this.schedule.interval_seconds);
+    },
+    nextRunText() {
+      const s = this.schedule;
+      if (!s || !s.auto_enabled || !s.next_auto_at) return "—";
+      const target = toMs(s.next_auto_at);
+      if (target === null) return "—";
+      const diff = Math.max(0, Math.round((target - Date.now()) / 1000));
+      const rel = diff < 60 ? this.$t('scan.auto.inSeconds', [String(diff)]) : diff < 3600 ? this.$t('scan.auto.inMinutes', [String(Math.round(diff / 60))]) : this.$t('scan.auto.inHours', [String(Math.round(diff / 3600))]);
+      return formatDate(s.next_auto_at) + " (" + rel + ")";
+    },
+    lastRunText() {
+      const s = this.schedule;
+      if (!s || !s.last_auto_scan_at) return this.$t('scan.auto.never');
+      return formatDate(s.last_auto_scan_at) + " (" + formatAgo(s.last_auto_scan_at) + ")";
+    },
+    latestFailure() {
+      const first = this.scans && this.scans[0];
+      if (!first || this.stateOf(first) !== "failed" || !first.error) return null;
+      return first;
+    },
+    failureIsSentinel() {
+      return /marker|sentinel|root/i.test(String((this.latestFailure && this.latestFailure.error) || ""));
+    },
+    failureTitle() {
+      return this.latestFailure ? this.$t('scan.failure.title', [String(this.latestFailure.id)]) : "";
+    },
+    failureDescription() {
+      const first = this.latestFailure;
+      if (!first) return "";
+      let text = String(first.error || "");
+      text += " " + this.$t(this.failureIsSentinel ? 'scan.failure.sentinelHint' : 'scan.failure.hint');
+      return text;
     },
   },
   created() {
     this.load(true);
-    if (this.$store.state.token && !this.$store.state.system.stats) {
-      this.$store.dispatch("fetchStats").catch(() => {});
-    }
-    this.schedule();
+    if (this.$store.state.token && !this.$store.state.system.stats) this.$store.dispatch("fetchStats").catch(() => {});
+    this.schedulePoll();
   },
   mounted() {
     this.mountedFlag = true;
@@ -273,6 +276,14 @@ export default {
     truncate(text, len) {
       const s = String(text == null ? "" : text);
       return s.length > len ? s.slice(0, len) + "…" : s;
+    },
+    intervalLabel(seconds) {
+      const s = Number(seconds);
+      if (!isFinite(s) || s <= 0) return "—";
+      if (s < 60) return this.$t('scan.auto.seconds', [String(Math.round(s))]);
+      if (s < 3600) return this.$t('scan.auto.minutes', [String(Math.round(s / 60))]);
+      if (s < 86400) return this.$t('scan.auto.hours', [String(Math.round(s / 3600))]);
+      return this.$t('scan.auto.days', [String(Math.round(s / 86400))]);
     },
     getRowKeys(row) {
       return row.id;
@@ -294,7 +305,13 @@ export default {
       return STATE_TAG[this.stateOf(scan)] || "info";
     },
     stateLabel(scan) {
-      return STATE_LABEL[this.stateOf(scan)] || (this.stateOf(scan) || "Unknown");
+      const state = this.stateOf(scan);
+      const key = "scan.states." + state;
+      return this.$te(key) ? this.$t(key) : (state || "unknown");
+    },
+    triggerLabel(trigger) {
+      const key = "scan.trigger." + trigger;
+      return this.$te(key) ? this.$t(key) : String(trigger || "—");
     },
     pctOf(scan) {
       return clampPct(scan && scan.percentage);
@@ -305,35 +322,45 @@ export default {
       if (state === "failed") return "exception";
       return undefined;
     },
+    phaseLabelRaw(raw) {
+      if (!raw) return "";
+      const key = "scan.phases." + raw;
+      if (this.$te(key)) return this.$t(key);
+      return String(raw).replace(/_/g, " ");
+    },
     phaseText(scan) {
       if (!scan) return "";
       const state = this.stateOf(scan);
-      if (state === "queued") return "Waiting for the agent worker";
-      if (state === "stopping") return "Stopping…";
-      if (scan.phase && PHASE_LABEL[scan.phase]) {
-        if (state === "paused") return PHASE_LABEL[scan.phase] + " (paused)";
-        return PHASE_LABEL[scan.phase];
-      }
-      if (scan.phase) return String(scan.phase).replace(/_/g, " ");
-      const pct = this.pctOf(scan);
+      if (state === "queued") return this.$t('scan.phases.queued');
+      if (state === "stopping") return this.$t('scan.states.stopping');
       let base;
-      if (pct >= 100) base = "Done";
-      else if (pct >= 80) base = "Verifying database";
-      else if (pct >= 60) base = "Building engine configs";
-      else base = "Scanning files";
-      if (state === "paused") return base + " (paused)";
-      if (state === "stopped") return base + " (stopped)";
-      if (state === "failed") return base + " (failed)";
+      if (scan.phase && KNOWN_PHASES.indexOf(scan.phase) !== -1) {
+        base = this.phaseLabelRaw(scan.phase);
+      } else {
+        const pct = this.pctOf(scan);
+        if (pct >= 100) base = this.$t('scan.phases.done');
+        else if (pct >= 80) base = this.$t('scan.phases.verifying');
+        else if (pct >= 60) base = this.$t('scan.phases.buildingConfigs');
+        else base = this.$t('scan.phases.scanningFiles');
+      }
+      if (state === "paused") return base + " · " + this.$t('scan.states.paused');
+      if (state === "stopped") return base + " · " + this.$t('scan.states.stopped');
+      if (state === "failed") return base + " · " + this.$t('scan.states.failed');
       return base;
     },
     filesText(scan) {
       if (!scan) return "—";
       const done = scan.processed_files;
       const total = scan.total_files;
-      if (done === null || done === undefined) {
-        return total === null || total === undefined ? "—" : "—/" + total;
-      }
+      if (done === null || done === undefined) return total === null || total === undefined ? "—" : "—/" + total;
       return total === null || total === undefined ? String(done) : done + "/" + total;
+    },
+    hasCounts(row) {
+      return !!row && ["added_count", "updated_count", "missing_count", "removed_count", "unchanged_count"].some((k) => row[k] !== undefined && row[k] !== null);
+    },
+    countOf(row, key) {
+      const n = Number(row && row[key]);
+      return isFinite(n) && n > 0 ? n : 0;
     },
     durationText(scan) {
       if (!scan) return "";
@@ -346,31 +373,25 @@ export default {
       if (m < 60) return m + "m " + (secs % 60) + "s";
       return Math.floor(m / 60) + "h " + (m % 60) + "m";
     },
-    // --- polling ------------------------------------------------------------
     stopPolling() {
       if (this.timer) {
         clearTimeout(this.timer);
         this.timer = null;
       }
     },
-    schedule() {
+    schedulePoll() {
       this.stopPolling();
       const delay = this.hasActive || this.busy ? 2000 : 5000;
       this.timer = setTimeout(async () => {
-        if (this.mountedFlag && !document.hidden) {
-          await this.load(false);
-        }
-        if (this.mountedFlag) this.schedule();
+        if (this.mountedFlag && !document.hidden) await this.load(false);
+        if (this.mountedFlag) this.schedulePoll();
       }, delay);
     },
     onVisibility() {
       if (!document.hidden && this.mountedFlag) this.load(false);
     },
     deriveActive() {
-      const found = (this.scans || []).find((s) =>
-        this.isActiveState(this.stateOf(s))
-      );
-      return found || null;
+      return (this.scans || []).find((s) => this.isActiveState(this.stateOf(s))) || null;
     },
     async load(manual) {
       if (this.inFlight) return;
@@ -379,8 +400,7 @@ export default {
       try {
         const scansRes = await this.$axios.get("scans");
         const scansBody = scansRes.data || {};
-        const scansData =
-          scansBody.data !== undefined ? scansBody.data : scansBody;
+        const scansData = scansBody.data !== undefined ? scansBody.data : scansBody;
         let list = [];
         if (Array.isArray(scansData)) list = scansData;
         else if (scansData && Array.isArray(scansData.items)) list = scansData.items;
@@ -391,73 +411,67 @@ export default {
           const activeRes = await this.$axios.get("scans/active");
           const ab = activeRes.data || {};
           const ad = ab.data !== undefined ? ab.data : ab;
-          if (ad && typeof ad === "object" && ad.active !== undefined) {
-            activeApi = ad.active || null;
-          } else if (ad && typeof ad === "object" && !Array.isArray(ad)) {
-            activeApi = ad.id !== undefined || ad.state !== undefined ? ad : null;
-          } else {
-            activeApi = null;
-          }
+          if (ad && typeof ad === "object" && ad.active !== undefined) activeApi = ad.active || null;
+          else if (ad && typeof ad === "object" && !Array.isArray(ad)) activeApi = ad.id !== undefined || ad.state !== undefined ? ad : null;
+          else activeApi = null;
         } catch (e) {
           activeApi = undefined;
         }
 
+        let sched = null;
+        let schedErr = "";
+        try {
+          const sres = await this.$axios.get("scans/schedule");
+          const sb = sres.data || {};
+          const sd = sb.data !== undefined ? sb.data : sb;
+          if (sd && typeof sd === "object") sched = sd;
+        } catch (e) {
+          schedErr = errorMessage(e, this.$t('scan.auto.unavailable'));
+        }
+
         this.scans = list;
+        this.schedule = sched;
+        this.scheduleError = sched ? "" : schedErr;
         const derived = this.deriveActive();
-        // Trust the authoritative active endpoint when it answered; fall back
-        // to the list only if the active call failed.
-        this.active =
-          activeApi === undefined ? derived : activeApi || derived || null;
+        this.active = activeApi === undefined ? derived : activeApi || derived || null;
         if (this.active && this.active.id !== undefined) {
-          // Keep the active row's percentage fresh from whichever copy is newer.
           const row = this.scans.find((s) => s.id === this.active.id);
-          if (row && (row.state === "running" || row.state === "paused" || row.state === "queued" || row.state === "stopping")) {
+          if (row && ["running", "paused", "queued", "stopping"].indexOf(row.state) !== -1) {
             const rowPct = Number(row.percentage);
             const activePct = Number(this.active.percentage);
             if (isFinite(rowPct) && (!isFinite(activePct) || rowPct > activePct)) {
-              this.active = Object.assign({}, this.active, {
-                percentage: rowPct,
-                phase: row.phase || this.active.phase,
-              });
+              this.active = Object.assign({}, this.active, { percentage: rowPct, phase: row.phase || this.active.phase });
             }
           }
         }
         this.loadError = "";
         this.loadedOnce = true;
       } catch (error) {
-        this.loadError =
-          errorMessage(error, "Could not load scans.") +
-          (this.scans.length ? "" : " Use Refresh to retry.");
+        this.loadError = errorMessage(error, this.$t('scan.loadError')) + (this.scans.length ? "" : " " + this.$t('scan.retryHint'));
       } finally {
         this.loading = false;
         this.inFlight = false;
       }
     },
-    // --- actions ------------------------------------------------------------
     async onPrimary() {
       if (this.actionDisabled) return;
-      if (this.hasActive) {
-        await this.stopScan();
-      } else {
-        await this.startScan();
-      }
+      if (this.hasActive) await this.stopScan();
+      else await this.startScan();
     },
     async startScan() {
       if (this.busy) return;
       this.busy = true;
       try {
         await this.$axios.post("scans/start", {});
-        this.$Message.success("Scan start requested.");
+        this.$Message.success(this.$t('scan.toast.startRequested'));
       } catch (error) {
-        if (error && error.response && error.response.data && error.response.data.code === "scan_already_running") {
-          this.$Message.info("A scan is already running.");
-        } else {
-          this.$Message.error(errorMessage(error, "Could not start the scan."));
-        }
+        const e = error && error.response ? error.response.data || {} : {};
+        if (e.code === "scan_already_running") this.$Message.info(this.$t('scan.toast.alreadyRunning'));
+        else this.$Message.error(errorMessage(error, this.$t('scan.toast.startFailed')));
       } finally {
         this.busy = false;
         await this.load(false);
-        this.schedule();
+        this.schedulePoll();
       }
     },
     async stopScan() {
@@ -467,16 +481,9 @@ export default {
       let confirmed = false;
       try {
         await this.$confirm(
-          "Stop scan #" + (scan.id != null ? scan.id : "?") + "? It is at " + pct + "% (" + phase + "). " +
-            "Stopping interrupts the scan; files already indexed remain, and pending engine configs may need another scan. " +
-            "确定要停止扫描吗？",
-          "Stop scan / 停止扫描",
-          {
-            confirmButtonText: "Stop scan / 停止扫描",
-            cancelButtonText: "Cancel / 取消",
-            type: "warning",
-            closeOnClickModal: false,
-          }
+          this.$t('scan.confirmStop.body', [String(scan.id != null ? scan.id : "?"), String(pct), phase]),
+          this.$t('scan.confirmStop.title'),
+          { confirmButtonText: this.$t('scan.stopScan'), cancelButtonText: this.$t('common.cancel'), type: "warning", closeOnClickModal: false }
         );
         confirmed = true;
       } catch (e) {
@@ -486,20 +493,17 @@ export default {
       this.busy = true;
       try {
         await this.$axios.post("scans/stop", {});
-        this.$Message.info("Stopping scan…");
+        this.$Message.info(this.$t('scan.toast.stopRequested'));
       } catch (error) {
-        if (error && error.response && error.response.data && error.response.data.code === "no_active_scan") {
-          this.$Message.info("No scan is currently running.");
-        } else {
-          this.$Message.error(errorMessage(error, "Could not stop the scan."));
-        }
+        const e = error && error.response ? error.response.data || {} : {};
+        if (e.code === "no_active_scan") this.$Message.info(this.$t('scan.toast.noActive'));
+        else this.$Message.error(errorMessage(error, this.$t('scan.toast.stopFailed')));
       } finally {
         this.busy = false;
         await this.load(false);
-        this.schedule();
+        this.schedulePoll();
       }
     },
-    // --- log expand ---------------------------------------------------------
     handleExpandChange(row, expandedRows) {
       const rows = Array.isArray(expandedRows) ? expandedRows : [];
       const open = rows.some((r) => r.id === row.id);
@@ -535,93 +539,53 @@ export default {
     logText(row) {
       const cached = this.logs[row.id];
       const text = cached !== undefined && cached !== null ? cached : row.log;
-      return text && String(text).trim() ? text : "No log output yet.";
+      return text && String(text).trim() ? text : this.$t('scan.log.empty');
     },
   },
 };
 </script>
 
 <style scoped>
-.scan-page {
-  width: 100%;
-  padding-bottom: 20px;
-}
-.page-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 12px;
-  margin-bottom: 12px;
-}
-.page-title {
-  margin: 0 0 4px 0;
-}
-.muted {
-  color: #909399;
-  font-size: 12px;
-}
-.small {
-  font-size: 11px;
-}
-.mb {
-  margin-bottom: 10px;
-}
-.active-panel {
-  border: 1px solid #e4e7ed;
-  border-radius: 8px;
-  padding: 10px 14px;
-  margin-bottom: 12px;
-  background: #fdf6ec;
-}
-.active-head {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 8px;
-}
-.active-title {
-  font-weight: 600;
-  font-size: 13px;
-}
-.log-wrap {
-  padding: 4px 12px 8px;
-}
-.log-wrap h5 {
-  margin: 4px 0 6px;
-}
-.scan-log {
-  white-space: pre-wrap;
-  word-break: break-word;
-  max-height: 340px;
-  overflow: auto;
-  background: #1e1e1e;
-  color: #e6e6e6;
-  padding: 10px;
-  border-radius: 6px;
-  font-size: 12px;
-  line-height: 1.45;
-  margin: 0;
-}
-.row-error {
-  color: #f56c6c;
-  font-size: 11px;
-  margin-top: 2px;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  max-width: 220px;
-}
-.empty-state {
-  text-align: center;
-  padding: 48px 20px;
-  color: #606266;
-}
-.empty-state i {
-  font-size: 40px;
-  color: #c0c4cc;
-}
-.empty-title {
-  font-size: 16px;
-  margin: 10px 0 6px;
+.scan-page { width: 100%; padding-bottom: 24px; }
+.page-head { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 12px; margin-bottom: 12px; }
+.page-title { margin: 0 0 4px 0; }
+.head-actions { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.muted { color: #909399; font-size: 12px; }
+.small { font-size: 11px; }
+.mb { margin-bottom: 10px; }
+.auto-card { margin-bottom: 12px; border-radius: 8px; background: #f8faf8; }
+.auto-card >>> .el-card__body { padding: 10px 14px; }
+.auto-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.auto-main { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.auto-title { font-weight: 600; font-size: 13px; }
+.auto-link { color: #409eff; font-size: 12px; text-decoration: none; }
+.auto-link:hover { text-decoration: underline; }
+.auto-meta { margin-top: 8px; font-size: 12px; color: #606266; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.meta-sep { color: #c0c4cc; }
+.auto-sentinel { margin-left: 4px; color: #909399; white-space: nowrap; }
+.auto-hint { margin-top: 6px; line-height: 1.6; }
+.active-panel { border: 1px solid #e4e7ed; border-radius: 8px; padding: 10px 14px; margin-bottom: 12px; background: #fdf6ec; }
+.active-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.active-title { font-weight: 600; font-size: 13px; }
+.phase-text { margin-top: 2px; }
+.counts { display: flex; flex-wrap: wrap; gap: 4px; }
+.count-chip { display: inline-block; font-size: 11px; line-height: 16px; padding: 0 4px; border-radius: 3px; font-weight: 600; cursor: help; white-space: nowrap; }
+.c-added { background: #f0f9eb; color: #67c23a; }
+.c-updated { background: #ecf5ff; color: #409eff; }
+.c-missing { background: #fdf6ec; color: #e6a23c; }
+.c-removed { background: #fef0f0; color: #f56c6c; }
+.c-unchanged { background: #f4f4f5; color: #909399; }
+.log-wrap { padding: 4px 12px 8px; }
+.log-wrap h5 { margin: 4px 0 6px; }
+.scan-log { white-space: pre-wrap; word-break: break-word; max-height: 340px; overflow: auto; background: #1e1e1e; color: #e6e6e6; padding: 10px; border-radius: 6px; font-size: 12px; line-height: 1.45; margin: 0; }
+.row-error { color: #f56c6c; font-size: 11px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
+.empty-state { text-align: center; padding: 44px 20px; color: #606266; }
+.empty-state i { font-size: 38px; color: #c0c4cc; }
+.empty-title { font-size: 16px; margin: 10px 0 6px; }
+@media (max-width: 600px) {
+  .page-head { align-items: stretch; }
+  .head-actions { width: 100%; }
+  .auto-meta { flex-direction: column; align-items: flex-start; }
+  .meta-sep { display: none; }
 }
 </style>

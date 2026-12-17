@@ -176,6 +176,7 @@ class EngineInstance(db.Model, Mixin):
 
 class RTSP(db.Model, Mixin):
     __tablename__ = "RTSP"
+    __table_args__ = (db.Index("ix_rtsp_path_file", "path", "file"),)
     id = db.Column(db.Integer, primary_key=True, autoincrement=True)
     md5 = db.Column(db.String(128), index=True)
     rtsp = db.Column(db.String(512), default="")
@@ -189,6 +190,10 @@ class RTSP(db.Model, Mixin):
     status = db.Column(db.Integer, nullable=True)
     scan_id = db.Column(db.Integer, db.ForeignKey("scan.id"), nullable=True, index=True)
     date_added = db.Column(db.DateTime, default=utcnow)
+    updated_at = db.Column(db.DateTime, default=utcnow, onupdate=utcnow)
+    file_size = db.Column(db.BigInteger, nullable=True)
+    mtime_ns = db.Column(db.BigInteger, nullable=True)
+    missing_since = db.Column(db.DateTime, nullable=True, index=True)
     instance_id = db.Column(db.Integer, db.ForeignKey("engine_instance.id"), nullable=True, index=True)
     assignment_state = db.Column(db.String(16), nullable=False, default="pending")
 
@@ -199,6 +204,8 @@ class RTSP(db.Model, Mixin):
 
     @property
     def state(self):
+        if self.missing_since is not None:
+            return "missing"
         if self.instance_id and self.rtsp:
             return "active"
         return "pending"
@@ -218,9 +225,13 @@ class RTSP(db.Model, Mixin):
             "status": self.status,
             "scan_id": self.scan_id,
             "date_added": iso(self.date_added),
+            "updated_at": iso(self.updated_at),
             "instance_id": self.instance_id,
             "assignment_state": self.assignment_state or self.state,
             "state": self.state,
+            "file_size": self.file_size,
+            "mtime_ns": self.mtime_ns,
+            "missing_since": iso(self.missing_since),
         }
 
 
@@ -241,6 +252,12 @@ class Scan(db.Model, Mixin):
     started_at = db.Column(db.DateTime, nullable=True)
     finished_at = db.Column(db.DateTime, nullable=True)
     created_at = db.Column(db.DateTime, default=utcnow, index=True)
+    trigger = db.Column(db.String(16), nullable=False, default="manual")
+    added_count = db.Column(db.Integer, nullable=False, default=0)
+    updated_count = db.Column(db.Integer, nullable=False, default=0)
+    missing_count = db.Column(db.Integer, nullable=False, default=0)
+    removed_count = db.Column(db.Integer, nullable=False, default=0)
+    unchanged_count = db.Column(db.Integer, nullable=False, default=0)
 
     ACTIVE_STATES = ("queued", "running", "paused", "stopping")
 
@@ -260,10 +277,56 @@ class Scan(db.Model, Mixin):
             "started_at": iso(self.started_at),
             "finished_at": iso(self.finished_at),
             "created_at": iso(self.created_at),
+            "trigger": self.trigger or "manual",
+            "added_count": int(self.added_count or 0),
+            "updated_count": int(self.updated_count or 0),
+            "missing_count": int(self.missing_count or 0),
+            "removed_count": int(self.removed_count or 0),
+            "unchanged_count": int(self.unchanged_count or 0),
         }
         if include_log:
             data["log"] = self.log or ""
         return data
+
+
+class UploadSession(db.Model, Mixin):
+    """Resumable upload session (staging file -> final library file -> ingest)."""
+    __tablename__ = "upload_session"
+    id = db.Column(db.String(64), primary_key=True)
+    filename = db.Column(db.String(512), nullable=False)
+    target_name = db.Column(db.String(512), nullable=False)
+    size = db.Column(db.BigInteger, nullable=False)
+    offset = db.Column(db.BigInteger, nullable=False, default=0)
+    chunk_size = db.Column(db.Integer, nullable=False, default=4194304)
+    sha256 = db.Column(db.String(128), nullable=True)
+    state = db.Column(db.String(16), nullable=False, default="uploading", index=True)
+    error = db.Column(db.Text, default="")
+    video_id = db.Column(db.Integer, nullable=True)
+    created_by = db.Column(db.String(128), default="")
+    created_at = db.Column(db.DateTime, default=utcnow, index=True)
+    updated_at = db.Column(db.DateTime, default=utcnow, onupdate=utcnow)
+    completed_at = db.Column(db.DateTime, nullable=True)
+
+    ACTIVE_STATES = ("uploading", "queued", "ingesting")
+    FINAL_STATES = ("ingested", "failed", "cancelled", "expired")
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "filename": self.filename,
+            "target_name": self.target_name,
+            "size": int(self.size or 0),
+            "offset": int(self.offset or 0),
+            "chunk_size": int(self.chunk_size or 4194304),
+            "state": self.state or "uploading",
+            "error": self.error or "",
+            "video_id": self.video_id,
+            "sha256": self.sha256 or "",
+            "created_by": self.created_by or "",
+            "created_at": iso(self.created_at),
+            "updated_at": iso(self.updated_at),
+            "completed_at": iso(self.completed_at),
+        }
 
 
 class AuditLog(db.Model):
@@ -360,9 +423,3 @@ def make_access_token(user):
         identity=user.name,
         additional_claims={"uid": user.id, "admin": bool(user.admin), "ver": user.token_version or 0},
     )
-
-
-def init_test_data(data=False, num=0):  # pragma: no cover - explicit helper, not called by app
-    user = User(name="admin", password="admin", admin=True)
-    user.save()
-    return user

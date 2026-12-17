@@ -206,7 +206,6 @@ class Governor(threading.Thread):
         if disk_low:
             resource_raw = 2
         self._update_resource_level(resource_raw, g, flat, now)
-        resource_level = _level_name(self.resource_rank)
         capacity_level = _level_name(cap_raw)
         overall_rank = max(self.resource_rank, cap_raw)
         overall_level = _level_name(overall_rank)
@@ -362,6 +361,93 @@ class Governor(threading.Thread):
             self._candidate_rank = None
             self._candidate_since = None
             self._recover_since = None
+
+
+# ---------------------------------------------------------------------------
+# Snapshot freshness helpers shared by views and the agent
+# ---------------------------------------------------------------------------
+AGENT_FRESH_SECONDS = 15.0
+
+
+def _coerce_epoch(value):
+    if value is None or isinstance(value, bool):
+        return None
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, str):
+        text = value.strip()
+        if not text:
+            return None
+        try:
+            return float(text)
+        except ValueError:
+            pass
+        try:
+            if text.endswith("Z"):
+                text = text[:-1] + "+00:00"
+            from datetime import datetime
+            return datetime.fromisoformat(text).timestamp()
+        except (TypeError, ValueError):
+            return None
+    return None
+
+
+def _epoch_of(dt):
+    if dt is None:
+        return None
+    if dt.tzinfo is None:
+        from datetime import timezone
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.timestamp()
+
+
+def governance_status(now=None, flat=None):
+    """Return (snapshot, stale, age_seconds) from RuntimeState governance_snapshot.
+
+    Views and tests use this; a missing/unparseable snapshot timestamp marks the
+    snapshot stale so admission is never enforced from malformed data.
+    """
+    now = time.time() if now is None else now
+    try:
+        row = models.db.session.get(models.RuntimeState, SNAPSHOT_KEY)
+    except Exception:
+        return None, True, None
+    if row is None:
+        return None, True, None
+    try:
+        import json
+        snapshot = json.loads(row.value)
+    except (TypeError, ValueError):
+        return None, True, None
+    if not isinstance(snapshot, dict):
+        return None, True, None
+    ts = _coerce_epoch(snapshot.get("ts"))
+    valid_ts = ts is not None
+    if ts is None:
+        ts = _epoch_of(row.updated_at)
+    age = None if ts is None else max(0.0, now - ts)
+    if flat is None:
+        try:
+            flat = settings.get_flat()
+        except Exception:
+            flat = {}
+    try:
+        interval = float(flat.get("governance.sample_interval_s", 5))
+    except (TypeError, ValueError):
+        interval = 5.0
+    stale = (not valid_ts) or ts is None or age is None or age > max(AGENT_FRESH_SECONDS, 3.0 * interval)
+    if snapshot.get("stale") is True:
+        stale = True
+    return snapshot, bool(stale), age
+
+
+def view_fresh_admission():
+    """Admission dict only when the snapshot is fresh (None otherwise)."""
+    snapshot, stale, _age = governance_status()
+    if snapshot is None or stale:
+        return None
+    admission = snapshot.get("admission")
+    return admission if isinstance(admission, dict) else None
 
 
 # ---------------------------------------------------------------------------

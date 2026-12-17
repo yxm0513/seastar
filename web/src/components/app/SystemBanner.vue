@@ -37,6 +37,7 @@ export default {
       return this.system.stats || {};
     },
     alerts() {
+      const t = (key, args) => this.$t(key, args);
       const out = [];
       const seen = {};
       const add = (key, type, title, description) => {
@@ -51,15 +52,15 @@ export default {
         add(
           "fetch",
           "error",
-          "System metrics are unavailable",
-          "Could not load /stats: " + system.error + ". Retrying automatically."
+          t("banner.fetchErrorTitle"),
+          t("banner.fetchErrorDesc", [String(system.error)])
         );
       } else if (system.error && system.stats) {
         add(
           "fetch",
           "warning",
-          "Metrics may be stale",
-          "Latest refresh failed (" + system.error + "). Retrying automatically."
+          t("banner.fetchStaleTitle"),
+          t("banner.fetchStaleDesc", [String(system.error)])
         );
       }
 
@@ -78,33 +79,23 @@ export default {
           add(
             "stale",
             "warning",
-            "Metrics are stale",
+            t("banner.staleTitle"),
             stats.stale === true && freshLocal
-              ? "The agent has not produced a fresh metrics sample yet; engine state may not reflect reality."
-              : "The last sample is " +
-                (age !== null ? age + "s old" : "out of date") +
-                ". Engine state may not reflect reality."
+              ? t("banner.staleFresh")
+              : age !== null
+              ? t("banner.staleAgo", [String(age)])
+              : t("banner.staleOld")
           );
         }
         if (stats.agent_online === false) {
           add(
             "agent",
             "error",
-            "Engine agent is offline",
-            "The agent has not reported recently. Engine states are stale and start/stop actions may not take effect until it returns."
+            t("banner.agentTitle"),
+            t("banner.agentDesc")
           );
         }
 
-        const codeLabels = {
-          cpu: "CPU usage",
-          mem: "Memory usage",
-          memory: "Memory usage",
-          disk: "Video storage usage",
-          disk_meta: "Metadata storage usage",
-          capacity: "Engine capacity",
-          bw: "Egress bandwidth",
-          clients: "Client connections",
-        };
         const rawAlerts = Array.isArray(stats.alerts) ? stats.alerts : [];
         const rawCodes = {};
         rawAlerts.forEach((a) => {
@@ -113,23 +104,25 @@ export default {
           }
           const code = a.code || "resource";
           rawCodes[code] = a.severity;
-          const label = codeLabels[code] || "Resource " + code;
+          const codeKey = "banner.codes." + code;
+          const label = this.$te(codeKey)
+            ? t(codeKey)
+            : t("banner.otherResource", [String(code)]);
           const type = a.severity === "critical" ? "error" : "warning";
           let desc = "";
           if (typeof a.value_pct === "number" && isFinite(a.value_pct)) {
+            const pct = Number(a.value_pct).toFixed(1);
             desc =
-              "Current " +
-              Number(a.value_pct).toFixed(1) +
-              "%" +
-              (typeof a.threshold_pct === "number"
-                ? " (threshold " + a.threshold_pct + "%)"
-                : "") +
-              ".";
+              typeof a.threshold_pct === "number"
+                ? t("banner.currentWithThreshold", [pct, String(a.threshold_pct)])
+                : t("banner.currentOnly", [pct]);
           }
           add(
             "alert-" + code,
             type,
-            label + (a.severity === "critical" ? " is critical" : " is high"),
+            a.severity === "critical"
+              ? t("banner.critical", [label])
+              : t("banner.high", [label]),
             desc
           );
         });
@@ -138,22 +131,22 @@ export default {
         if (cap.full === true && rawCodes.capacity !== "critical") {
           const used = cap.used;
           const max = cap.max;
+          const slots =
+            typeof used === "number" && typeof max === "number"
+              ? t("banner.capacityFullSlots", [String(max), String(used), String(max)])
+              : "";
           add(
             "capacity-full",
             "error",
-            "Engine capacity is full",
-            (typeof used === "number" && typeof max === "number"
-              ? "All " + max + " stream slots are in use (" + used + "/" + max + "). "
-              : "") +
-              "New streams are blocked until capacity frees or the limit is raised."
+            t("banner.capacityFullTitle"),
+            slots + t("banner.capacityFullRest")
           );
         } else if (Number(cap.pending) > 0) {
           add(
             "capacity-pending",
             "info",
-            "Streams are waiting for assignment",
-            cap.pending +
-              " pending stream(s) will be assigned when an engine instance is available."
+            t("banner.pendingTitle"),
+            t("banner.pendingDesc", [String(cap.pending)])
           );
         }
 
@@ -165,16 +158,14 @@ export default {
             adm.would_block_new_streams)
         ) {
           const would = [];
-          if (adm.would_block_starts) would.push("new starts");
-          if (adm.would_block_scans) would.push("scans");
-          if (adm.would_block_new_streams) would.push("new streams");
+          if (adm.would_block_starts) would.push(t("banner.wouldStarts"));
+          if (adm.would_block_scans) would.push(t("banner.wouldScans"));
+          if (adm.would_block_new_streams) would.push(t("banner.wouldNewStreams"));
           add(
             "observe",
             "info",
-            "Observe mode: limits are not enforced",
-            "Thresholds would currently block " +
-              would.join(", ") +
-              ". Switch the resource response mode in Settings to enforce them."
+            t("banner.observeTitle"),
+            t("banner.observeDesc", [would.join(", ")])
           );
         }
       }
