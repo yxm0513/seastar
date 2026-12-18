@@ -42,6 +42,7 @@ _COLUMN_UPGRADES = {
     ],
     "scan": [
         ("trigger", "VARCHAR(16) NOT NULL DEFAULT 'manual'"),
+        ("heartbeat_at", "DATETIME"),
         ("added_count", "INTEGER NOT NULL DEFAULT 0"),
         ("updated_count", "INTEGER NOT NULL DEFAULT 0"),
         ("missing_count", "INTEGER NOT NULL DEFAULT 0"),

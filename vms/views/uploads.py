@@ -166,9 +166,19 @@ def create_upload():
             },
         )
     # Marker assertion happens only after every validation/space check passed so
-    # failed create calls have no filesystem side effects (admin assertion).
-    if not library.ensure_root_marker(root):
-        return _fail("root_unavailable", "could not prepare the video root", 409)
+    # failed create calls have no filesystem side effects. Auto-bootstrap is only
+    # allowed for an empty library; once records exist an admin must create the
+    # marker on the healthy mount (prevents blessing an unmounted empty root).
+    if flat.get("scan.require_root_marker", True) and not library.has_root_marker(root):
+        if not library.marker_bootstrap_allowed():
+            return _fail(
+                "root_unavailable",
+                "video root marker (.seastart-root) is missing while library records exist; "
+                "create it on the healthy mount (touch <video_root>/.seastart-root) and retry",
+                409,
+            )
+        if not library.ensure_root_marker(root):
+            return _fail("root_unavailable", "could not prepare the video root", 409)
 
     upload_id = uuid.uuid4().hex
     staging_dir = library.upload_staging_dir(root)

@@ -71,12 +71,6 @@
                 {{ md5_rtsp }}
               </el-descriptions-item>
               <el-descriptions-item>
-                <el-drawer :visible.sync="drawer" :with-header="false">
-                  <span
-                    ><H2 style="text-align: center"> {{ $t('video.info') }} </H2>
-                    <pre class="details">{{ detail }} </pre>
-                  </span>
-                </el-drawer>
                 <template slot="label" >{{$t('详情：')}}</template>
                 <el-link
                   type="info"
@@ -162,112 +156,44 @@
         >
         </el-pagination>
       </div>
-      <el-dialog
-        :title="$t('更新')"
-        :close-on-click-modal="false"
+      <video-detail-drawer :visible.sync="drawer" :detail="detail" />
+      <video-edit-dialog
         :visible.sync="editVisible"
+        :form="form"
+        :tag.sync="tag"
+        :tags.sync="tags"
+        :form-label-width="formLabelWidth"
+        @submit="submitVideo(form.id)"
         @close="handleCloseEdit"
-      >
-        <el-form :model="form" label-position="left">
-          <el-form-item :label="$t('文件名')" :label-width="formLabelWidth">
-            <el-input
-              v-model="form.file"
-              placeholder=""
-              autocomplete="off"
-              disabled
-              size="mini"
-            ></el-input>
-          </el-form-item>
-          <el-form-item :label="$t('video.tags')" :label-width="formLabelWidth">
-            <vue-tags-input
-              v-model="tag"
-              :tags="tags"
-              @tags-changed="newTags => tags = newTags"
-              class="tags-input"
-            />
-          </el-form-item>
-          <el-form-item :label="$t('备注')" :label-width="formLabelWidth">
-            <el-input
-              v-model="form.comments"
-              autocomplete="off"
-              size="mini"
-            ></el-input>
-          </el-form-item>
-        </el-form>
-        <div slot="footer" class="dialog-footer">
-          <el-button @click="editVisible = false" size="mini">{{$t('取 消')}}</el-button>
-          <el-button type="primary" @click="submitVideo(form.id)" size="mini"
-            >{{$t('确 定')}}</el-button
-          >
-        </div>
-      </el-dialog>
-      <el-dialog
-        :title="$t('批量更新')"
-        :close-on-click-modal="false"
-        :visible.sync="batchUpdateVisible"
-      >
-        <el-form :model="form">
-          <el-form-item :label="$t('文件名')" :label-width="formLabelWidth">
-            <div class="flex-container">
-              <span v-for="file in form.files">
-                {{ file }}
-              </span>
-            </div>
-
-          </el-form-item>
-          <el-form-item :label="$t('video.tags')" :label-width="formLabelWidth">
-            <vue-tags-input
-              v-model="tag"
-              :tags="tags"
-              @tags-changed="newTags => tags = newTags"
-              class="tags-input"
-            />
-          </el-form-item>
-          <el-form-item :label="$t('备注')" :label-width="formLabelWidth">
-            <el-input
-              v-model="form.comments"
-              autocomplete="off"
-              size="mini"
-            ></el-input>
-          </el-form-item>
-        </el-form>
-        <div slot="footer" class="dialog-footer">
-          <el-button @click="batchUpdateVisible = false" size="mini"
-            >{{$t('取 消')}}</el-button
-          >
-          <el-button type="primary" @click="batchUpdateSubmit" size="mini"
-            >{{$t('确 定')}}</el-button
-          >
-        </div>
-      </el-dialog>
-      <el-dialog :title="deletedialogTitle" :visible.sync="batchDeleteVisible">
-        <el-form :model="form">
-          <el-form-item :label="$t('文件名')" :label-width="formLabelWidth">
-            <span v-for="file in form.files">
-              {{ file }}
-            </span>
-          </el-form-item>
-        </el-form>
-        <div slot="footer" class="dialog-footer">
-          <el-button @click="batchDeleteVisible = false" size="mini"
-            >{{$t('取 消')}}</el-button
-          >
-          <el-button type="primary" @click="batchDeleteSubmit" size="mini"
-            >{{$t('确 定')}}</el-button
-          >
-        </div>
-      </el-dialog>
+      />
+      <video-batch-dialogs
+        :update-visible="batchUpdateVisible"
+        :delete-visible="batchDeleteVisible"
+        :files="form.files"
+        :tag.sync="tag"
+        :tags.sync="tags"
+        :comments.sync="form.comments"
+        :form-label-width="formLabelWidth"
+        @hide-update="batchUpdateVisible = false"
+        @hide-delete="batchDeleteVisible = false"
+        @update-submit="batchUpdateSubmit"
+        @delete-submit="batchDeleteSubmit"
+      />
     </div>
 </template>
 
 <script>
 import i18n from '../../lang/index'
-import VueTagsInput from '@johmun/vue-tags-input';
 import { encodePath, errorMessage, mediaUrl } from '../../utils/api';
+import VideoDetailDrawer from './video/VideoDetailDrawer.vue';
+import VideoEditDialog from './video/VideoEditDialog.vue';
+import VideoBatchDialogs from './video/VideoBatchDialogs.vue';
 
 export default {
   components: {
-    VueTagsInput
+    VideoDetailDrawer,
+    VideoEditDialog,
+    VideoBatchDialogs,
   },
   data() {
     return {
@@ -314,12 +240,6 @@ export default {
     isAdmin() {
       return this.$store.getters.isAdmin;
     },
-    deletedialogTitle() {
-      console.log(this.form)
-      if (this.form.files){
-        return this.$t('批量删除') + ':' + this.form.files.length + ' ' + this.$t('文件');
-      }
-    }
   },
   methods: {
     get_video_url(row) {

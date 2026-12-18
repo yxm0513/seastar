@@ -188,6 +188,19 @@ def ensure_root_marker(root=None):
         return False
 
 
+def marker_bootstrap_allowed():
+    """Only a brand-new library (zero RTSP rows) may auto-create the root marker.
+
+    Once records exist, creating a marker in an empty/unmounted directory could
+    bless the wrong filesystem; an admin must create it on the healthy mount.
+    """
+    try:
+        from vms import models
+        return models.db.session.query(models.RTSP.id).first() is None
+    except Exception:
+        return False
+
+
 def upload_staging_dir(root=None):
     return os.path.join(root or get_video_root(), UPLOAD_STAGING_DIR)
 

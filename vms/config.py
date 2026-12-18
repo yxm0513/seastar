@@ -16,6 +16,8 @@ SEASTART_BE_PORT / be_port backend web port, default 3700
 SEASTART_MEDIAMTX_BIN      MediaMTX binary, default "mediamtx"
 SEASTART_FFMPEG_BIN        ffmpeg binary, default "ffmpeg"
 SEASTART_FFPROBE_BIN       ffprobe binary, default "ffprobe"
+SEASTART_SCAN_STALL_TIMEOUT  seconds without scan/ingest progress before the agent
+                            kills and restarts the scan worker (default 600; 0 disables)
 """
 from __future__ import annotations
 
@@ -37,6 +39,15 @@ DEFAULT_VIDEO_ROOT = os.environ.get("SEASTART_VIDEO_ROOT", "/smb")
 DEFAULT_PUBLIC_IP = os.environ.get("SEASTART_PUBLIC_IP", "127.0.0.1")
 BE_PORT = int(os.environ.get("SEASTART_BE_PORT", os.environ.get("be_port", "3700")))
 FE_PORT = int(os.environ.get("SEASTART_FE_PORT", os.environ.get("fe_port", "8000")))
+
+def scan_stall_timeout():
+    """Seconds a scan/ingest worker may go without progress before it is killed."""
+    try:
+        value = float(os.environ.get("SEASTART_SCAN_STALL_TIMEOUT", "600"))
+    except (TypeError, ValueError):
+        value = 600.0
+    return max(0.0, value)
+
 
 AVAILABLE_VIDEO_FORMATS = [
     "mp4", "avi", "ts", "mkv", "flv", "mov", "264", "m4v", "webm", "mpg", "mpeg",

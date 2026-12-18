@@ -261,6 +261,65 @@ def test_create_upload_success_marker_and_unique_targets(client, app, admin, vid
 
 
 # ===========================================================================
+# Marker bootstrap policy (round 2)
+# ===========================================================================
+def test_create_upload_with_existing_records_and_missing_marker_fails(client, app, admin, video_root):
+    _configure(client, admin, video_root)
+    # existing library records: a missing marker may NOT be auto-created for them
+    make_rtsp(app, file="existing.mp4", path=str(video_root), md5="e" * 32, info="info", thumbnail="t.png")
+    make_rtsp(app, file="failed.mp4", path=str(video_root), md5="f" * 32, status=-1)
+    assert not (video_root / library.ROOT_MARKER_NAME).exists()
+    r = _create(client, admin, filename="new.mp4", size=8)
+    assert r.status_code == 409, r.get_data(as_text=True)[:300]
+    body = r.get_json()
+    assert body["status"] == "fail" and body["code"] == "root_unavailable"
+    assert ".seastart-root" in body["msg"] and "records exist" in body["msg"]
+    # no side effects: marker, session, staging dir/part all absent
+    assert not (video_root / library.ROOT_MARKER_NAME).exists()
+    assert client.get("/uploads", headers=_h(admin)).get_json()["data"] == []
+    assert not (video_root / library.UPLOAD_STAGING_DIR).exists()
+    with app.app_context():
+        assert models.UploadSession.query.count() == 0
+        assert models.RTSP.query.count() == 2
+    # removing every record makes it a fresh library again: bootstrap is allowed
+    with app.app_context():
+        for row in models.RTSP.query.all():
+            models.db.session.delete(row)
+        models.db.session.commit()
+    r = _create(client, admin, filename="new.mp4", size=8)
+    assert r.status_code == 200, r.get_data(as_text=True)[:300]
+    assert (video_root / library.ROOT_MARKER_NAME).is_file()
+    assert (video_root / library.UPLOAD_STAGING_DIR).is_dir()
+    assert _session(client, admin, r.get_json()["data"]["id"])["data"]["state"] == "uploading"
+
+
+def test_create_upload_existing_records_allowed_after_marker_created(client, app, admin, video_root):
+    _configure(client, admin, video_root)
+    make_rtsp(app, file="existing.mp4", path=str(video_root), md5="e" * 32, info="info", thumbnail="t.png")
+    assert not (video_root / library.ROOT_MARKER_NAME).exists()
+    assert _create(client, admin, filename="blocked.mp4", size=8).status_code == 409
+    # the admin creates the marker on the healthy mount (touch <root>/.seastart-root)
+    assert library.ensure_root_marker(str(video_root)) is True
+    r = _create(client, admin, filename="allowed.mp4", size=8)
+    assert r.status_code == 200, r.get_data(as_text=True)[:300]
+    assert (video_root / library.ROOT_MARKER_NAME).is_file()
+    assert client.get("/uploads", headers=_h(admin)).get_json()["data"][0]["filename"] == "allowed.mp4"
+
+
+def test_create_upload_require_root_marker_false_bypasses_marker_policy(client, app, admin, video_root):
+    _configure(client, admin, video_root, **{"scan.require_root_marker": False})
+    make_rtsp(app, file="existing.mp4", path=str(video_root), md5="e" * 32, info="info", thumbnail="t.png")
+    assert not (video_root / library.ROOT_MARKER_NAME).exists()
+    r = _create(client, admin, filename="bypass.mp4", size=8)
+    assert r.status_code == 200, r.get_data(as_text=True)[:300]
+    # bypass means no marker requirement AND no marker creation
+    assert not (video_root / library.ROOT_MARKER_NAME).exists()
+    uid = r.get_json()["data"]["id"]
+    assert _part(video_root, uid).is_file()
+    assert _session(client, admin, uid)["data"]["state"] == "uploading"
+
+
+# ===========================================================================
 # Chunk upload, pause/resume, complete
 # ===========================================================================
 def test_chunk_upload_pause_resume_and_complete(client, app, admin, video_root):

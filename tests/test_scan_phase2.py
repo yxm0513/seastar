@@ -21,7 +21,7 @@ from helpers import (
     scan_dict,
     scan_schedule,
 )
-from vms import config, library, models, scanner, settings
+from vms import config, ingest, library, models, scanner, schema, settings
 from vms.scanner import ScannerWorker
 
 MARKER = library.ROOT_MARKER_NAME
@@ -102,13 +102,11 @@ def test_library_marker_helpers(tmp_path):
 
 
 def test_manual_scan_creates_marker_and_auto_scan_requires_it(app, video_root, tmp_path, monkeypatch):
-    # grace=0 makes the no-pruning guarantee of an auto failure visible
+    # zero RTSP rows: auto scans never create the marker; a manual scan may
+    # bootstrap it on an empty library.
     configure_scan(video_root, **{"scan.missing_grace_seconds": 0})
     install_fake_media_tools(tmp_path, monkeypatch)
     (video_root / "a.mp4").write_bytes(b"video-a")
-    # pre-existing record whose file is gone: an auto scan must not touch it
-    gone_id = make_rtsp(app, file="gone.mp4", path=str(video_root), md5="x" * 32,
-                        info="legacy", thumbnail="gone.png")
     assert not (video_root / MARKER).exists()
 
     auto_id = _run_scan(app, trigger="auto")
@@ -118,24 +116,22 @@ def test_manual_scan_creates_marker_and_auto_scan_requires_it(app, video_root, t
     assert MARKER in scan["error"] and "not marked as a managed library" in scan["error"]
     assert scan["error"] in scan["log"]
     assert scan["added_count"] == 0 and scan["removed_count"] == 0 and scan["missing_count"] == 0
-    # the auto scan neither created the marker nor pruned/marked the record
+    # the auto scan neither created the marker nor added anything
     assert not (video_root / MARKER).exists()
-    rows = rtsp_dicts(app)
-    assert [r["id"] for r in rows] == [gone_id]
-    assert rows[0]["missing_since"] is None and rows[0]["state"] == "pending"
+    assert rtsp_dicts(app) == []
     assert scan_dict(app, auto_id)["finished_at"] is not None
 
-    # a manual scan is an explicit admin assertion: it creates the marker and
-    # proceeds (with grace=0 the pre-existing missing record is now removed).
+    # a manual scan on an empty library (zero RTSP rows) is the admin assertion
+    # that bootstraps the marker
     manual_id = _run_scan(app)
     scan = scan_dict(app, manual_id)
     assert scan["state"] == "success" and scan["status"] == 1
     assert scan["trigger"] == "manual"
     assert (video_root / MARKER).is_file()
     assert "Created managed-root marker" in scan["log"]
-    assert scan["added_count"] == 1 and scan["removed_count"] == 1
+    assert scan["added_count"] == 1 and scan["removed_count"] == 0
     rows = rtsp_dicts(app)
-    assert {r["file"] for r in rows} == {"a.mp4"}
+    assert [r["file"] for r in rows] == ["a.mp4"]
     assert rows[0]["scan_id"] == manual_id
     assert rows[0]["state"] == "pending"
 
@@ -149,6 +145,141 @@ def test_manual_scan_creates_marker_and_auto_scan_requires_it(app, video_root, t
     assert "trigger=auto" in scan["log"]
     assert "Created managed-root marker" not in scan["log"]
     assert {r["file"] for r in rtsp_dicts(app)} == {"a.mp4", "b.mp4"}
+
+
+def test_library_marker_bootstrap_allowed_only_when_zero_rtsp_rows(app):
+    assert library.marker_bootstrap_allowed() is True
+    make_rtsp(app, file="pending.mp4", path="/v")
+    assert library.marker_bootstrap_allowed() is False
+    # even a failed (status=-1) record counts as an existing record
+    make_rtsp(app, file="failed.mp4", path="/v", status=-1)
+    assert library.marker_bootstrap_allowed() is False
+    inst = make_instance(app, 9100, observed="running", desired="running")
+    make_rtsp(app, file="active.mp4", path="/v", instance_id=inst,
+              rtsp="rtsp://127.0.0.1:9100/active", assignment_state="active")
+    assert library.marker_bootstrap_allowed() is False
+    with app.app_context():
+        models.db.session.execute(models.RTSP.__table__.delete())
+        models.db.session.commit()
+    assert library.marker_bootstrap_allowed() is True
+
+
+def test_existing_records_without_marker_manual_and_auto_fail_without_pruning(app, video_root, tmp_path, monkeypatch):
+    configure_scan(video_root, **{"scan.missing_grace_seconds": 0})
+    install_fake_media_tools(tmp_path, monkeypatch)
+    thumb = config.THUMBNAIL_DIR / "gone-legacy.png"
+    thumb.parent.mkdir(parents=True, exist_ok=True)
+    thumb.write_bytes(b"PNGDATA")
+    # pre-existing record whose file is gone, plus a new file a scan would import
+    gone_id = make_rtsp(app, file="gone.mp4", path=str(video_root), md5="x" * 32,
+                        info="legacy", thumbnail="gone-legacy.png")
+    (video_root / "new.mp4").write_bytes(b"new-video")
+    assert not (video_root / MARKER).exists()
+
+    # --- auto scan: never creates the marker, never prunes/marks -----------
+    auto_id = _run_scan(app, trigger="auto")
+    scan = scan_dict(app, auto_id)
+    assert scan["state"] == "failed" and scan["status"] == -1
+    assert MARKER in scan["error"] and "not marked as a managed library" in scan["error"]
+    assert scan["added_count"] == 0 and scan["missing_count"] == 0 and scan["removed_count"] == 0
+    assert not (video_root / MARKER).exists()
+    rows = rtsp_dicts(app)
+    assert [r["id"] for r in rows] == [gone_id]
+    assert rows[0]["missing_since"] is None and rows[0]["state"] == "pending"
+    assert thumb.is_file()
+
+    # --- manual scan with existing records: fails closed, no bootstrap ------
+    manual_id = _run_scan(app)
+    scan = scan_dict(app, manual_id)
+    assert scan["state"] == "failed" and scan["status"] == -1
+    assert "records exist" in scan["error"]
+    assert MARKER in scan["error"]
+    assert "Manual auto-bootstrap only applies to an empty library" in scan["error"]
+    assert "not marked as a managed library" not in scan["error"]
+    assert scan["error"] in scan["log"]
+    assert scan["heartbeat_at"] is not None     # heartbeat is ignored because scan is not running
+    assert scan["added_count"] == 0 and scan["missing_count"] == 0 and scan["removed_count"] == 0
+    assert not (video_root / MARKER).exists(), "manual scan must not auto-create the marker when records exist"
+    rows = rtsp_dicts(app)
+    assert [r["id"] for r in rows] == [gone_id]
+    assert rows[0]["missing_since"] is None and rows[0]["state"] == "pending"
+    assert "new.mp4" not in {r["file"] for r in rows}
+    assert thumb.is_file() and (video_root / "new.mp4").is_file()
+
+    # an admin creating the marker on the healthy mount unblocks the scan
+    assert library.ensure_root_marker(str(video_root)) is True
+    manual2 = _run_scan(app)
+    scan = scan_dict(app, manual2)
+    assert scan["state"] == "success" and scan["status"] == 1
+    assert "Created managed-root marker" not in scan["log"]
+    assert scan["added_count"] == 1 and scan["removed_count"] == 1
+    assert {r["file"] for r in rtsp_dicts(app)} == {"new.mp4"}
+
+
+def test_require_root_marker_false_bypasses_with_existing_records(app, video_root, tmp_path, monkeypatch):
+    configure_scan(video_root, **{"scan.require_root_marker": False,
+                                  "scan.missing_grace_seconds": 0})
+    install_fake_media_tools(tmp_path, monkeypatch)
+    make_rtsp(app, file="gone.mp4", path=str(video_root), md5="x" * 32,
+              info="legacy", thumbnail="gone.png")
+    (video_root / "new.mp4").write_bytes(b"new-video")
+    assert not (video_root / MARKER).exists()
+
+    # manual scan with the guard disabled runs even with records + no marker,
+    # and never creates the marker as a side effect
+    manual_id = _run_scan(app)
+    scan = scan_dict(app, manual_id)
+    assert scan["state"] == "success" and scan["status"] == 1
+    assert "Created managed-root marker" not in scan["log"]
+    assert not (video_root / MARKER).exists()
+    assert scan["added_count"] == 1 and scan["removed_count"] == 1
+    assert [r["file"] for r in rtsp_dicts(app)] == ["new.mp4"]
+
+    # auto scans bypass too (records exist, marker still absent)
+    (video_root / "auto-new.mp4").write_bytes(b"auto")
+    auto_id = _run_scan(app, trigger="auto")
+    scan = scan_dict(app, auto_id)
+    assert scan["state"] == "success" and scan["status"] == 1
+    assert scan["added_count"] == 1
+    assert not (video_root / MARKER).exists()
+    assert {r["file"] for r in rtsp_dicts(app)} == {"new.mp4", "auto-new.mp4"}
+
+
+def test_scan_heartbeat_recorded_advanced_and_exposed(app, video_root, tmp_path, monkeypatch):
+    configure_scan(video_root)
+    install_fake_media_tools(tmp_path, monkeypatch)
+    (video_root / "h1.mp4").write_bytes(b"heartbeat-one")
+    (video_root / "h2.mp4").write_bytes(b"heartbeat-two")
+    scan_id = make_scan(app, state="queued", trigger="manual")
+    seen = []
+    real = ingest.analyze_video
+
+    def wrapped(full, *args, **kwargs):
+        row = models.db.session.get(models.Scan, scan_id)
+        seen.append(row.heartbeat_at if row is not None else None)
+        time.sleep(0.02)
+        return real(full, *args, **kwargs)
+
+    monkeypatch.setattr(ingest, "analyze_video", wrapped)
+    assert ScannerWorker(app).scan_once(scan_id) is True
+    scan = scan_dict(app, scan_id)
+    assert scan["state"] == "success"
+    assert len(seen) == 2
+    # heartbeat_at is written at scan start, before any file work
+    assert all(hb is not None for hb in seen), seen
+    # ... and advanced between files while the scan was running
+    assert seen[1] > seen[0], seen
+    assert scan["heartbeat_at"] is not None
+    assert scan["heartbeat_at"] >= seen[1]
+    # exposed in the model serialization
+    with app.app_context():
+        row = models.db.session.get(models.Scan, scan_id)
+        assert row.to_dict()["heartbeat_at"] is not None
+        assert row.to_dict()["heartbeat_at"].endswith("Z")
+        # and the column exists in the schema (fresh DB + upgrade list)
+        cols = {r[1] for r in models.db.session.execute(models.db.text('PRAGMA table_info("scan")')).fetchall()}
+        assert "heartbeat_at" in cols
+    assert ("heartbeat_at", "DATETIME") in schema._COLUMN_UPGRADES["scan"]
 
 
 def test_auto_scan_with_marker_succeeds(app, video_root, tmp_path, monkeypatch):
@@ -250,6 +381,9 @@ def test_auto_scan_aborts_without_pruning_if_marker_vanishes(app, video_root, tm
 def test_missing_marked_then_recovered_without_url_churn(app, video_root, tmp_path, monkeypatch):
     configure_scan(video_root)   # default grace 3600s
     call_log = install_fake_media_tools(tmp_path, monkeypatch)
+    # a pre-existing RTSP row is present before the first scan, so the root must
+    # be marked explicitly (auto-bootstrap is only for an empty library)
+    assert library.ensure_root_marker(str(video_root)) is True
     path = video_root / "ep.mp4"
     path.write_bytes(b"episode-bytes")
     os.utime(path, ns=(1_700_000_000_000_000_000, 1_700_000_000_000_000_000))
@@ -489,6 +623,8 @@ def test_incremental_unchanged_changed_and_update_in_place(app, video_root, tmp_
 def test_legacy_rows_without_fingerprints_are_adopted_or_processed(app, video_root, tmp_path, monkeypatch):
     configure_scan(video_root)
     call_log = install_fake_media_tools(tmp_path, monkeypatch)
+    # pre-created legacy rows exist before the scan, so mark the root explicitly
+    assert library.ensure_root_marker(str(video_root)) is True
     # c: legacy row with info + thumbnail file -> record fingerprints, skip work
     c_path = video_root / "c.mp4"
     c_path.write_bytes(b"legacy-c")
@@ -704,6 +840,7 @@ def test_scan_api_exposes_trigger_counts_and_missing_state(client, app, admin, v
     data = r.get_json()["data"]
     scan_id = data["id"]
     assert data["trigger"] == "manual"
+    assert data["heartbeat_at"] is None          # queued scan has no heartbeat yet
     for key in ("added_count", "updated_count", "missing_count", "removed_count", "unchanged_count"):
         assert data[key] == 0, key
     # manual scan via API creates the marker once the worker runs it
@@ -714,7 +851,12 @@ def test_scan_api_exposes_trigger_counts_and_missing_state(client, app, admin, v
     assert scan["added_count"] == 1 and scan["updated_count"] == 0 and scan["unchanged_count"] == 0
     assert scan["missing_count"] == 0 and scan["removed_count"] == 0
     assert scan["total_files"] == 1 and scan["processed_files"] == 1
+    assert scan["heartbeat_at"] is not None and scan["heartbeat_at"].endswith("Z")
     assert (video_root / MARKER).is_file()
+    # the list summary and legacy /scan alias expose heartbeat_at too
+    listed = client.get("/scans", headers=_h(admin)).get_json()["data"]
+    item = next(x for x in listed if x["id"] == scan_id)
+    assert item["heartbeat_at"] == scan["heartbeat_at"]
 
     rows = client.get("/rtsps", headers=_h(admin)).get_json()["data"]
     assert len(rows) == 1
@@ -732,6 +874,7 @@ def test_scan_api_exposes_trigger_counts_and_missing_state(client, app, admin, v
         assert ScannerWorker(app).scan_once(scan2) is True
     scan = client.get("/scans/%d" % scan2, headers=_h(admin)).get_json()["data"]
     assert scan["missing_count"] == 1 and scan["removed_count"] == 0
+    assert scan["heartbeat_at"] is not None
     row = client.get("/rtsps", headers=_h(admin)).get_json()["data"][0]
     assert row["state"] == "missing" and row["missing_since"] is not None
     assert row["rtsp"] == "" and row["instance_id"] is None

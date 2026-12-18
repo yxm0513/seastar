@@ -7,10 +7,10 @@ PIP ?= $(PYTHON) -m pip
 PYTEST ?= $(PYTHON) -m pytest
 NPM ?= npm
 
-.PHONY: help install install-dev web-install web-build web-dev dev agent test e2e test-all docker-build docker-up docker-down clean
+.PHONY: help install install-dev web-install web-build web-dev dev agent test e2e test-all ui-e2e ui-zh-smoke docker-build docker-up docker-down clean
 
 help: ## Show this help
-	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z_-]+:.*##/ {printf "  %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
+	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z0-9_-]+:.*##/ {printf "  %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 install: ## Install runtime Python dependencies
 	$(PIP) install -r requirements.txt
@@ -33,7 +33,7 @@ dev: ## Start web (gunicorn) + agent locally using scripts/dev.sh
 agent: ## Run only the SeaStar agent (foreground)
 	$(PYTHON) -m vms.agent
 
-test: ## Run fast test suite (settings/security/API/scanner/governance; no e2e)
+test: ## Run fast test suite (all non-E2E tests: unit/API/scanner/worker; no e2e)
 	$(PYTEST) tests/ -q -m "not e2e"
 
 e2e: ## Run full end-to-end test (agent + MediaMTX + ffmpeg; needs binaries)
@@ -41,6 +41,12 @@ e2e: ## Run full end-to-end test (agent + MediaMTX + ffmpeg; needs binaries)
 
 test-all: ## Run every test including e2e
 	$(PYTEST) tests/ -q
+
+ui-e2e: ## Run standalone Playwright UI E2E (optional; not pytest; needs Playwright/ffmpeg/MediaMTX)
+	PYTHON="$(PYTHON)" ./scripts/ui-e2e.sh e2e
+
+ui-zh-smoke: ## Run standalone zh/en install+login Playwright smoke (optional; not pytest)
+	PYTHON="$(PYTHON)" ./scripts/ui-e2e.sh zh-smoke
 
 docker-build: ## Build the container image
 	docker build -t seastart:midterm .

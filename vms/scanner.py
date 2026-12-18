@@ -58,6 +58,20 @@ def _thumb_path(name):
     return os.path.join(str(config.THUMBNAIL_DIR), os.path.basename(name or ""))
 
 
+def _touch_heartbeat(scan_id):
+    """Record scan progress for the agent watchdog (no-op unless still running)."""
+    try:
+        row = models.db.session.get(models.Scan, scan_id)
+        if row is not None and row.state == "running":
+            row.heartbeat_at = models.utcnow()
+            models.db.session.commit()
+    except Exception:
+        try:
+            models.db.session.rollback()
+        except Exception:
+            pass
+
+
 def _drop_thumbnail(name):
     if not name:
         return
@@ -323,6 +337,7 @@ class ScannerWorker(threading.Thread):
                 fresh.state = "running"
                 fresh.paused_reason = ""
                 fresh.phase = phase
+                fresh.heartbeat_at = models.utcnow()
                 fresh.log = _tail(logs)
                 models.db.session.commit()
                 logs.append("RESUMED")
@@ -336,11 +351,17 @@ class ScannerWorker(threading.Thread):
             return
         if library.has_root_marker(root):
             return
-        if trigger == "manual":
+        if trigger == "manual" and library.marker_bootstrap_allowed():
             if not library.ensure_root_marker(root):
                 raise RuntimeError("video root marker (.seastart-root) is missing and could not be created")
             logs.append("Created managed-root marker .seastart-root")
             return
+        if trigger == "manual":
+            raise RuntimeError(
+                "video root marker (%s) is missing while library records exist; create it on the "
+                "healthy mount (touch <video_root>/%s) and retry. Manual auto-bootstrap only applies "
+                "to an empty library." % (library.ROOT_MARKER_NAME, library.ROOT_MARKER_NAME)
+            )
         raise RuntimeError(
             "video root is not marked as a managed library (missing %s). Run a manual scan "
             "or create the marker while the mount is healthy." % library.ROOT_MARKER_NAME
@@ -365,6 +386,7 @@ class ScannerWorker(threading.Thread):
             scan.status = None
             if scan.started_at is None:
                 scan.started_at = models.utcnow()
+            scan.heartbeat_at = models.utcnow()
             scan.error = ""
             scan.paused_reason = ""
             models.db.session.commit()
@@ -372,6 +394,7 @@ class ScannerWorker(threading.Thread):
             self._guard_root(root, trigger, logs, flat)
 
             candidates = []
+            walk_beat = time.monotonic()
             for dirpath, dirnames, filenames in os.walk(root, followlinks=False):
                 dirnames[:] = sorted(d for d in dirnames if d not in ("deleted",) and not d.startswith("."))
                 for name in sorted(filenames):
@@ -390,11 +413,15 @@ class ScannerWorker(threading.Thread):
                     if not library.is_within(root, dirpath):
                         continue
                     candidates.append((dirpath, name, full, st.st_size, st.st_mtime_ns))
+                if time.monotonic() - walk_beat >= 1.0:
+                    _touch_heartbeat(scan_id)
+                    walk_beat = time.monotonic()
 
             total = len(candidates)
             scan.total_files = total
             scan.processed_files = 0
             scan.phase = "scanning"
+            scan.heartbeat_at = models.utcnow()
             scan.log = _tail(logs)
             models.db.session.commit()
             logs.append("Scan started: root=%s trigger=%s candidates=%d" % (root, trigger, total))
@@ -477,6 +504,7 @@ class ScannerWorker(threading.Thread):
                     fresh.unchanged_count = counts["unchanged"]
                     fresh.missing_count = counts["missing"]
                     fresh.removed_count = counts["removed"]
+                    fresh.heartbeat_at = models.utcnow()
                     fresh.log = _tail(logs)
                     models.db.session.commit()
                 yield_ms = int(flat_now.get("governance.scan_yield_ms", 0) or 0)
@@ -491,8 +519,12 @@ class ScannerWorker(threading.Thread):
                 raise RuntimeError("managed-root marker disappeared during scan; aborting without pruning")
             now_utc = models.utcnow()
             removed_logs = 0
+            reconcile_beat = time.monotonic()
             rows = models.RTSP.query.all()
             for row in rows:
+                if time.monotonic() - reconcile_beat >= 1.0:
+                    _touch_heartbeat(scan_id)
+                    reconcile_beat = time.monotonic()
                 if row.id in seen_ids or row.status == -1:
                     continue
                 if not row.path or not library.is_within(root, row.path):

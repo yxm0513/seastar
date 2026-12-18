@@ -251,6 +251,7 @@ class Scan(db.Model, Mixin):
     error = db.Column(db.Text, default="")
     started_at = db.Column(db.DateTime, nullable=True)
     finished_at = db.Column(db.DateTime, nullable=True)
+    heartbeat_at = db.Column(db.DateTime, nullable=True)
     created_at = db.Column(db.DateTime, default=utcnow, index=True)
     trigger = db.Column(db.String(16), nullable=False, default="manual")
     added_count = db.Column(db.Integer, nullable=False, default=0)
@@ -276,6 +277,7 @@ class Scan(db.Model, Mixin):
             "md5": self.md5 or "",
             "started_at": iso(self.started_at),
             "finished_at": iso(self.finished_at),
+            "heartbeat_at": iso(self.heartbeat_at),
             "created_at": iso(self.created_at),
             "trigger": self.trigger or "manual",
             "added_count": int(self.added_count or 0),

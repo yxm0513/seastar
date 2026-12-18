@@ -369,7 +369,7 @@ class Governor(threading.Thread):
 AGENT_FRESH_SECONDS = 15.0
 
 
-def _coerce_epoch(value):
+def coerce_epoch(value):
     if value is None or isinstance(value, bool):
         return None
     if isinstance(value, (int, float)):
@@ -392,7 +392,7 @@ def _coerce_epoch(value):
     return None
 
 
-def _epoch_of(dt):
+def epoch_of(dt):
     if dt is None:
         return None
     if dt.tzinfo is None:
@@ -421,10 +421,10 @@ def governance_status(now=None, flat=None):
         return None, True, None
     if not isinstance(snapshot, dict):
         return None, True, None
-    ts = _coerce_epoch(snapshot.get("ts"))
+    ts = coerce_epoch(snapshot.get("ts"))
     valid_ts = ts is not None
     if ts is None:
-        ts = _epoch_of(row.updated_at)
+        ts = epoch_of(row.updated_at)
     age = None if ts is None else max(0.0, now - ts)
     if flat is None:
         try:

@@ -159,11 +159,14 @@ def _port_open(port):
 
 def _find_orphans(data_dir, video_root, extra_bins=()):
     """Processes still referencing this test's data/engine/video paths."""
+    # Match only this test run's unique paths (fixture data_dir/video_root).
+    # Do not use static clip-name markers: a concurrent pytest run can have its
+    # own ffmpeg/thumbnail/publisher referencing the same clip filename, which
+    # would make orphan detection flaky across parallel runs.
     markers = [
         str(data_dir / "engines"),
         str(data_dir),
         str(video_root),
-        "e2e clip.mp4",
     ]
     orphans = []
     me = os.getpid()
@@ -181,6 +184,22 @@ def _find_orphans(data_dir, video_root, extra_bins=()):
         except (psutil.NoSuchProcess, psutil.AccessDenied):
             continue
     return orphans
+
+
+def _scan_worker_procs(data_dir):
+    """Real vms.scan_worker child processes started for this test's data dir."""
+    me = os.getpid()
+    found = []
+    for proc in psutil.process_iter(["pid", "cmdline"]):
+        try:
+            if proc.info["pid"] == me:
+                continue
+            cmdline = " ".join(proc.info.get("cmdline") or [])
+            if "vms.scan_worker" in cmdline and str(data_dir) in cmdline:
+                found.append((proc.info["pid"], cmdline[:200]))
+        except (psutil.NoSuchProcess, psutil.AccessDenied):
+            continue
+    return found
 
 
 class AgentProcess:
@@ -280,6 +299,16 @@ class AgentProcess:
         assert not orphans, "orphaned processes after agent SIGTERM: %r\n--- agent log ---\n%s" % (
             orphans, self.log_tail()
         )
+        # the supervised scan worker child (cmdline contains --data-dir <DATA_DIR>)
+        workers = _scan_worker_procs(self.data_dir)
+        for pid, _cmdline in workers:
+            try:
+                psutil.Process(pid).kill()
+            except psutil.Error:
+                pass
+        assert not workers, "scan worker child still running after agent SIGTERM: %r\n--- agent log ---\n%s" % (
+            workers, self.log_tail()
+        )
 
 
 def _configure(client, admin, video_root, rtsp_port=None, status_port=None, **extra):
@@ -337,8 +366,11 @@ def test_full_e2e_flow(client, app, admin, video_root, data_dir, binaries):
     ctrl = AgentProcess(data_dir, video_root, binaries)
     ctrl.start()
     try:
-        # 1. agent is alive and publishing heartbeats
+        # 1. agent is alive, publishing heartbeats, and has a supervised scan worker
         _wait_agent_online(client, admin, ctrl)
+        workers = _wait(lambda: _scan_worker_procs(data_dir) or None, timeout=20, interval=0.2,
+                        what="vms.scan_worker child process")
+        assert workers and any("--data-dir" in cmd and str(data_dir) in cmd for _, cmd in workers), workers
         stats = _get(client, admin, "/stats")["data"]
         assert stats["agent_online"] is True
 
@@ -641,6 +673,9 @@ def test_phase2_e2e_upload_auto_scan_missing_grace_sentinel_auth(
     ctrl.start()
     try:
         _wait_agent_online(client, admin, ctrl)
+        workers = _wait(lambda: _scan_worker_procs(data_dir) or None, timeout=20, interval=0.2,
+                        what="vms.scan_worker child process")
+        assert workers, "scan worker child did not start for the Phase-2 E2E"
 
         # ---- 1. chunked upload with simulated pause/resume -------------------
         r = client.post(
@@ -826,6 +861,35 @@ def test_phase2_e2e_upload_auto_scan_missing_grace_sentinel_auth(
         assert rows_after["external-auto.mp4"]["missing_since"] is None
         assert rows_after["uploaded clip.mp4"]["missing_since"] is None
         assert victim.is_file() is False
+
+        # with records present, a manual scan must also fail closed: it may not
+        # auto-bootstrap the missing marker and must not prune/mark anything
+        manual_fail_id = _start_api_scan(client, admin)
+        failed_manual = _wait_api_scan(client, admin, manual_fail_id,
+                                       what="manual scan without marker while records exist")
+        assert failed_manual["state"] == "failed" and failed_manual["status"] == -1, failed_manual
+        assert "records exist" in failed_manual["error"] and ".seastart-root" in failed_manual["error"]
+        assert "Manual auto-bootstrap only applies to an empty library" in failed_manual["error"]
+        assert failed_manual["removed_count"] == 0 and failed_manual["missing_count"] == 0
+        assert failed_manual["added_count"] == 0
+        assert not marker.exists(), "a manual scan must not auto-create the marker when records exist"
+        rows_manual = {x["file"]: x for x in _get(client, admin, "/rtsps")["data"]}
+        assert set(rows_manual) == set(rows_before)
+        assert rows_manual["victim.mp4"]["missing_since"] is None
+
+        # upload init also refuses (409) without creating the marker or a session
+        uploads_before = {u["id"] for u in _get(client, admin, "/uploads")["data"]}
+        r = client.post("/uploads", json={"filename": "blocked-upload.mp4", "size": 10},
+                        headers=admin["headers"])
+        assert r.status_code == 409, (r.status_code, r.get_data(as_text=True)[:300])
+        body = r.get_json()
+        assert body["code"] == "root_unavailable"
+        assert ".seastart-root" in body["msg"] and "records exist" in body["msg"]
+        assert not marker.exists(), "upload init must not auto-create the marker when records exist"
+        uploads_after = {u["id"] for u in _get(client, admin, "/uploads")["data"]}
+        assert uploads_after == uploads_before
+        assert not (video_root / library.UPLOAD_STAGING_DIR / "blocked-upload.mp4.part").exists()
+        assert set(x["file"] for x in _get(client, admin, "/rtsps")["data"]) == set(rows_before)
 
         # restore the marker and the victim file, then disable auto for the
         # manual missing-grace checks (recovery is checked by the next scan)

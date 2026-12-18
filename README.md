@@ -37,10 +37,13 @@ for the MediaMTX benchmark/PoC evidence.
 +-----------------------------v--------------------------------+
 | agent process: python -m vms.agent (flock <data>/agent.lock)  |
 |   reconciler  -> starts/stops MediaMTX, assigns pending rows  |
-|   scanner     -> auto/manual scans + upload ingestion         |
-|   ingress     -> vms.ingest: md5, ffprobe, thumbnail          |
 |   governor    -> host CPU/mem/disk/egress + readers sampling  |
 |   housekeeping-> trash, expired uploads, revoked JWTs        |
+|   watchdog    -> supervises scan-worker child, restarts stalls|
+|        | spawns child; watches Scan.heartbeat_at / updated_at |
+|        v                                                       |
+|   scan worker: python -m vms.scan_worker --data-dir <data>    |
+|     auto/manual scans + upload ingestion (shared vms.ingest)  |
 +-----------------------------+--------------------------------+
                               | config hot reload (atomic, validated)
                               v
@@ -52,9 +55,28 @@ for the MediaMTX benchmark/PoC evidence.
 
 - The **web process never starts or stops engines or scans**; it only writes
   desired state and rows. The **agent is the only owner** of MediaMTX
-  processes, engine configs, scans and observed instance state.
-- Engine configs live in `<data>/engines/<port>.yml`, logs in
-  `<data>/logs/engine-<port>.log`, thumbnails in `<data>/thumbnail`.
+  processes, engine configs, the scan worker and observed instance state.
+- Engine configs live in `<data>/engines/<port>.yml`; logs are
+  `<data>/logs/agent.log`, `<data>/logs/scan_worker.log` (scan/upload
+  ingestion child) and `<data>/logs/engine-<port>.log`; thumbnails live in
+  `<data>/thumbnail`.
+- **Scan/upload ingestion runs in its own supervised child process**
+  (`python -m vms.scan_worker --data-dir <data>`, started by the agent with a
+  new session and its own log). A hard-hanging filesystem call (e.g. an
+  unresponsive NFS mount) can therefore stall the worker without wedging the
+  agent's reconciler. `Scan.heartbeat_at` records progress while a scan runs
+  (and `UploadSession.updated_at` for ingestion); the agent's watchdog
+  (`SEASTART_SCAN_STALL_TIMEOUT`, default 600 s, `0` disables; or
+  `Agent(scan_stall_timeout=...)`) SIGKILLs the worker and its children when
+  no progress is seen, marks the stalled scan `failed`/`status=-1` (audit
+  `scan.stalled`) or the stalled upload `failed` (audit
+  `upload.ingest_failed`), and restarts the worker after 2 s. If the child
+  exits unexpectedly, running/paused scans and `ingesting` uploads are
+  requeued and the worker is restarted with backoff (2, 4, 8, 16, 30 s; 1 s
+  after a stable run of ≥15 s). SIGTERM to the agent stops the child
+  gracefully, waits up to 6 s then kills the process tree, requeues interrupted
+  work and leaves no orphan `vms.scan_worker`; `--no-scan` and `--once`
+  never start a worker (and `--keep-running` only affects engines).
 - A video record is **pending** (no engine assignment, empty RTSP URL) until
   the agent assigns it to a running instance, then **active** with
   `rtsp://<public_ip>:<port>/<id>`. Pending rows wait when capacity/admission
@@ -63,10 +85,12 @@ for the MediaMTX benchmark/PoC evidence.
   10100-10109) and is never exposed publicly. RTSP is written with
   loopback-only publish/API permissions and open read (matching legacy
   behaviour; firewall the RTSP ports to trusted clients).
-- The scanner thread does two kinds of work, serialized: queued **upload
+- The scan-worker child does two kinds of work, serialized: queued **upload
   ingestion** first (no Scan row; creates the video row directly), then
   **scan** runs (manual or scheduled automatic). Both use the shared
-  `vms.ingest` helper for md5/ffprobe/thumbnail and duplicate-content reuse.
+  `vms.ingest` helper for md5/ffprobe/thumbnail and duplicate-content reuse,
+  and record progress in `Scan.heartbeat_at`/`UploadSession.updated_at` for
+  the parent's watchdog.
   Resumable uploads are staged under `<video_root>/.seastart-uploads/` and
   moved atomically into the library on completion; see [Uploads](#uploads-resumable-admin-only).
   Automatic scans, the root sentinel and missing-file grace are described in
@@ -117,13 +141,17 @@ Open <http://localhost:3700>. On first start the app generates a one-time
 the first administrator; then set the public IP / RTSP port and finish
 installation.
 
-After install: start a **manual scan** from the Scan page/API (the first
-manual scan or an upload creates the `<video_root>/.seastart-root` sentinel
-marker and records the library), upload files on the **Upload** page (admin),
-or enable periodic **auto-scan** in Settings → Scan (auto scans require the
-marker and only run while `scan.auto_enabled=true`). Library changes made by
-other hosts on NFS are picked up on the next auto-scan interval or a manual
-scan; see [Scans](#scans-automatic-incremental-sentinel-and-missing-file-grace),
+After install: start a **manual scan** from the Scan page/API (on a fresh
+library with zero RTSP records, the first manual scan or upload creates the
+`<video_root>/.seastart-root` sentinel marker and records the library), upload
+files on the **Upload** page (admin), or enable periodic **auto-scan** in
+Settings → Scan (auto scans require the marker and only run while
+`scan.auto_enabled=true`). Once records exist the marker is never
+auto-created: create it on the healthy mount (`touch <video_root>/.seastart-root`)
+and manual scan/upload creation work again; with a missing marker they fail
+closed without pruning. Library changes made by other hosts on NFS are picked
+up on the next auto-scan interval or a manual scan; see
+[Scans](#scans-automatic-incremental-sentinel-and-missing-file-grace),
 [Uploads](#uploads-resumable-admin-only), and
 [NFS / network storage](#nfs--network-storage-and-auto-scan).
 
@@ -135,7 +163,10 @@ make web-build     # npm ci --ignore-scripts + npm run build -> web/dist
 make dev           # scripts/dev.sh (gunicorn + agent)
 make agent         # agent only (foreground)
 make test          # pytest, fast tests (no e2e)
-make e2e           # full agent + MediaMTX + ffmpeg end-to-end test
+make e2e           # full agent (+ vms.scan_worker) + MediaMTX + ffmpeg end-to-end test
+make test-all      # all pytest tests incl. e2e
+make ui-e2e        # optional Playwright UI harness, 11-step (not pytest; see tests/ui/README.md)
+make ui-zh-smoke   # optional zh/en install+login UI smoke (not pytest)
 make docker-up     # docker compose up -d --build
 ```
 
@@ -308,9 +339,12 @@ additions (auth, scans, uploads, audit, UI) are described here and in
 ## Scans: automatic, incremental, sentinel, and missing-file grace
 
 Phase-2 scan behavior is configured by the `scan.*` settings (below) and is
-executed by the agent's single `ScannerWorker`; the API only creates/stops Scan
-rows. Full phase-2 design notes are in
-[docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md).
+executed by the agent's supervised scan-worker child (`vms.scan_worker`); the
+API only creates/stops Scan rows. Full phase-2 design notes are in
+[docs/PHASE2_PLAN.md](docs/PHASE2_PLAN.md); round-2 hardening (scan-worker
+process/watchdog, marker bootstrap policy) is summarized in
+[docs/OPTIMIZATION_REVIEW.md](docs/OPTIMIZATION_REVIEW.md) and
+[docs/PHASE2_VERIFICATION.md](docs/PHASE2_VERIFICATION.md).
 
 - **Manual vs auto:** `POST /scans/start` (admin) creates a
   `Scan(trigger="manual")`. With `scan.auto_enabled=true`, the worker runs
@@ -323,19 +357,49 @@ rows. Full phase-2 design notes are in
   automatic schedule. `GET /scans/schedule` (any authenticated user) returns
   `{auto_enabled, interval_seconds, on_startup, require_root_marker,
   next_auto_at, last_auto_scan_at}`.
-- **Root sentinel:** SeaStar no longer trusts an empty or unmounted video root.
-  The root directory may contain a marker file `<video_root>/.seastart-root`
-  (`library.root_marker_path/has_root_marker/ensure_root_marker`;
-  `ROOT_MARKER_NAME=".seastart-root"`). With
-  `scan.require_root_marker=true` (default), a **manual** scan or an upload
-  initialization may create the marker (an admin action) and continue. An
-  **automatic** scan requires the marker: if it is missing, the scan ends
-  `failed` with an error mentioning `.seastart-root`, and it does **not**
-  mark or prune any records. A missing/unreadable root or unreadable marker
-  always fails the scan without pruning. Automatic scans never create the
-  marker, so a lost NFS mount cannot be re-initialized by the scheduler.
-  Create it once per intended root (`touch <video_root>/.seastart-root`), or
-  let the first manual scan/upload do it.
+- **Root sentinel and bootstrap policy:** SeaStar no longer trusts an empty or
+  unmounted video root. The root directory should contain a marker file
+  `<video_root>/.seastart-root` (`ROOT_MARKER_NAME`;
+  `library.root_marker_path/has_root_marker/ensure_root_marker`,
+  `library.marker_bootstrap_allowed`). It must be a regular file owned by the
+  runtime user (a symlink or directory is not accepted). With
+  `scan.require_root_marker=true` (default):
+  - **Fresh library (zero RTSP rows):** a **manual** scan or an upload
+    `POST /uploads` may create the marker as an admin assertion and continue
+    (scan logs "Created managed-root marker .seastart-root"). This is the only
+    auto-bootstrap path.
+  - **Records exist and marker missing:** manual scans fail closed
+    (`state=failed`, `status=-1`, error mentions `records exist` and
+    `.seastart-root`; "Manual auto-bootstrap only applies to an empty
+    library"). `POST /uploads` returns 409 `root_unavailable` with a message
+    mentioning `.seastart-root` and existing records. Neither path creates
+    the marker, prunes or marks records, adds rows, or creates
+    sessions/staging parts. `library.marker_bootstrap_allowed()` is true only
+    when there are zero RTSP rows (any row counts, including pending or
+    `status=-1`).
+  - **Automatic scans never create the marker** (with or without records):
+    a missing marker ends the scan `failed` with "not marked as a managed
+    library", and it marks/prunes nothing.
+  - **Admin fix:** create the marker on the healthy mount
+    (`touch <video_root>/.seastart-root`) and retry. A missing/unreadable root
+    or unreadable marker always fails without pruning.
+  - **Bypass:** `scan.require_root_marker=false` skips the marker requirement
+    for both scans (manual and auto) and for upload creation, and never creates
+    a marker as a side effect.
+- **Heartbeat and stall watchdog:** a running scan records
+  `Scan.heartbeat_at` at start and while it walks/processes files (exposed in
+  `Scan.to_dict()` and `GET /scans/<id>`); stalled upload ingestion is
+  detected via `UploadSession.updated_at`. The agent's watchdog compares these
+  to `SEASTART_SCAN_STALL_TIMEOUT` (default 600 s; `0` disables; overridable
+  via `Agent(scan_stall_timeout=...)`) and, on a stall, SIGKILLs the scan-worker
+  child and its ffprobe/ffmpeg descendants, marks the scan `failed`/`status=-1`
+  with an error starting `scan worker stalled:` (audit `scan.stalled`), or
+  the upload `failed` with `upload ingestion stalled:` (audit
+  `upload.ingest_failed`, no video row), then restarts the worker after 2 s.
+  A stalled scan is not retried automatically; a stalled upload must be
+  re-uploaded or its session deleted. Child crash requeue/backoff, graceful
+  shutdown and `--no-scan`/`--once` behaviour are under
+  [Architecture](#architecture).
 - **Incremental scans:** each RTSP row stores the file's `file_size` and
   `mtime_ns`. Files whose size+mtime are unchanged skip md5/ffprobe/thumbnail
   work (counted `unchanged_count`). Changed files are re-probed: md5, info and
@@ -398,14 +462,21 @@ offset.
   unique-suffixed on collision with an existing file or another active
   session's reservation (`clip.mp4` → `clip-1.mp4`). Staging is
   `<video_root>/.seastart-uploads/<id>.part`
-  (`UPLOAD_STAGING_DIR=".seastart-uploads"`); the scanner skips dot
-  directories, so in-flight uploads are never scanned. Initializing an upload
-  may create the root sentinel marker (same admin action as a manual scan).
+  (`UPLOAD_STAGING_DIR=".seastart-uploads"`); the scan worker skips dot
+  directories, so in-flight uploads are never scanned. Upload initialization
+  follows the root-sentinel bootstrap policy: on a **fresh library (zero RTSP
+  rows)** it may create `.seastart-root`; once records exist and the marker is
+  missing, `POST /uploads` returns 409 `root_unavailable` (message mentions
+  `.seastart-root` and existing records) **without** creating the marker, a
+  session, a staging dir/part or any other side effect. The marker check runs
+  only after filename/size/sha256, root, writability and free-space validation.
+  `scan.require_root_marker=false` bypasses the requirement for upload creation
+  and never creates the marker.
 - **API (admin JWT; standard `{status, code, msg, data}` responses):**
 
   | Method + path | Body | Result |
   |---|---|---|
-  | `POST /uploads` | `{filename, size, sha256?}` | 200 `{status:"ok", data: session}`; offset 0, `chunk_size` (4 MiB), sanitized `target_name` |
+  | `POST /uploads` | `{filename, size, sha256?}` | 200 `{status:"ok", data: session}`; offset 0, `chunk_size` (4 MiB), validated unique `target_name` |
   | `GET /uploads` | – | 200 sessions newest first (offset reconciled with the part file) |
   | `GET /uploads/<id>` | – | 200 session |
   | `PATCH /uploads/<id>` | raw bytes + `Upload-Offset` header, `Content-Type: application/octet-stream` | 200 `{status:"ok", data:{id, offset, size, state}}` |
@@ -434,13 +505,18 @@ offset.
   `failed` and keeps the part for inspection (delete the session to remove
   it). On success the part is renamed within the same filesystem to the final
   unique name and the session becomes `queued`.
-- **Agent ingestion:** the agent's scanner thread processes `queued` uploads
+- **Agent ingestion:** the agent's scan-worker child processes `queued` uploads
   before scans (no `Scan` row is created). It probes the file (shared ingest
   helper: md5, duplicate-metadata reuse, ffprobe JSON, thumbnail), creates a
   pending RTSP row (or links the existing row if an auto-scan already indexed
   the same path/file), sets `video_id`, and marks the session `ingested`;
   failures set `failed` with `error` (audited `upload.ingest_failed`). The
-  new row then follows the normal pending → active assignment flow.
+  new row then follows the normal pending → active assignment flow. A queued
+  session left in `ingesting` by a crashed worker (or graceful agent shutdown)
+  is requeued automatically. If ingestion makes no progress for more than
+  `SEASTART_SCAN_STALL_TIMEOUT`, the watchdog kills and restarts the worker and
+  marks the session `failed` with an `upload ingestion stalled:` error (no
+  video row); re-upload the file or delete the session.
 - **Errors:** uploads disabled → 409 `uploads_disabled`; malformed body or
   missing `filename`/`size` → 400 `invalid_request`; bad filename
   (separators, hidden, control chars, unsupported extension, too long) → 422
@@ -448,10 +524,11 @@ offset.
   `invalid_size`; file over `upload.max_file_size_gb` → 413
   `file_too_large` with `data:{size,max_bytes}`; free space below
   `size + storage.min_free_gb` → 507 `insufficient_space` with
-  `data:{free_bytes,required_bytes,...}`; root missing/not writable →
-  409 `root_unavailable`; invalid `sha256` value → 422 `validation_error`
-  on field `sha256`; unknown session → 404 `not_found`; non-admin → 403;
-  unauthenticated → 401.
+  `data:{free_bytes,required_bytes,...}`; root missing/not writable, or
+  marker missing while library records exist → 409 `root_unavailable` (no
+  marker/session/staging side effects); invalid `sha256` value → 422
+  `validation_error` on field `sha256`; unknown session → 404 `not_found`;
+  non-admin → 403; unauthenticated → 401.
 - **Cancel/delete:** deleting an `uploading`/`failed`/`queued` session
   removes the staging part (and, for `queued`, the final file if it still
   exists and has not been ingested); deleting an `ingested` session only
@@ -528,8 +605,10 @@ the app starts): `scan.auto_enabled`, `scan.interval_seconds`,
 `upload.session_retention_hours`. `scan.interval_seconds` changes take
 effect on the next scheduling decision; `scan.auto_enabled`/`on_startup`
 are read live by the agent; `missing_grace_seconds=0` restores immediate
-pruning of missing files. `PUT /settings` continues to reject unknown keys,
-out-of-range values and stale revisions.
+pruning of missing files; `require_root_marker=false` disables the marker
+guard for both scans and upload creation (no marker required or created).
+`PUT /settings` continues to reject unknown keys, out-of-range values and
+stale revisions.
 
 ## Docker
 
@@ -640,19 +719,25 @@ filesystem from the final file — the complete rename must be atomic):
 ### Sentinel, mount loss and scanning
 
 - With `scan.require_root_marker=true` (default), the root must contain
-  `.seastart-root`. A **manual** scan or upload init may create the marker as
-  an admin action; **automatic** scans only run when the marker already exists.
-  After an outage the mountpoint is typically an empty local directory with no
-  marker, so the scheduler's auto scan fails with a clear `.seastart-root`
-  error and does **not** mark or prune records.
-- **Caution:** a *manual* scan (or upload init) is treated as an explicit admin
-  assertion and can create the marker in an empty mountpoint. If the share is
-  unmounted at that moment, the scan will see no files and mark existing
-  records `missing`; the default 3600 s grace keeps them (and auto-recreates
-  nothing once the share returns), but with `scan.missing_grace_seconds=0`
-  they would be removed immediately. Verify the mount before manual scans after
-  an outage, or keep a marker on the export and rely on auto scans. A manual
-  scan is an explicit "this root is authoritative" operation.
+  `.seastart-root`. Marker auto-bootstrap is allowed **only for a fresh
+  library (zero RTSP rows)**: a manual scan or upload init may create it then.
+  Once records exist, a missing marker is never auto-created: a manual scan
+  fails closed (`records exist` / `.seastart-root` error, no mark/prune) and
+  `POST /uploads` returns 409 `root_unavailable`; automatic scans only run
+  with an existing marker. After an outage the mountpoint is typically an empty
+  local directory with no marker, so auto scans fail with a clear
+  `.seastart-root` error and manual/upload actions fail closed without touching
+  records. Restore the mount, create the marker on the healthy mount if needed
+  (`touch <root>/.seastart-root`), and retry. With
+  `scan.require_root_marker=false` the guard is disabled (no marker required
+  or created), so an unmounted empty directory can be scanned as empty — use
+  that only if you accept the risk.
+- **Hard-hanging mounts:** an unresponsive NFS syscall can block the scan-worker
+  child; the agent watchdog detects the stale heartbeat after
+  `SEASTART_SCAN_STALL_TIMEOUT` (default 600 s), kills and restarts only the
+  worker, marks the scan (or upload ingestion) failed, and never prunes. The
+  agent and running streams stay responsive; re-run the scan/upload once the
+  mount recovers.
 - **No inotify over NFS:** files written by another host do not trigger
   scans. Auto-scan is periodic (`scan.interval_seconds`, default 600 s; min
   30 s) and files appear after the next interval, or trigger a manual scan.
@@ -794,12 +879,28 @@ have been removed with the legacy data. The legacy `/action` and
 
 ## Operations
 
-- **Logs:** web/agent → stdout/stderr (Docker logs); engine logs
-  `<data>/logs/engine-<port>.log`; scan logs are bounded and exposed via the
+- **Logs:** web/agent → stdout/stderr (Docker logs); files under
+  `<data>/logs/`: `agent.log` (agent/reconciler/watchdog), `scan_worker.log`
+  (scan/upload-ingestion child; also tails into the agent log on failures) and
+  `engine-<port>.log` (MediaMTX). Scan logs are bounded and exposed via the
   scans API/UI. Audit events (`AuditLog`) cover setup, auth/login/logout/
-  password, user changes, settings, scans, uploads, engine actions and
-  evictions; `GET /audit?limit=&action=&actor=` (admin) and the UI Audit page
+  password, user changes, settings, scans (incl. `scan.stalled`), uploads
+  (create/complete/cancel/ingest/ingest_failed), engine actions and evictions;
+  `GET /audit?limit=&action=&actor=` (admin) and the UI Audit page
   (`/vms/audit`) expose them, newest first.
+- **Scan worker and watchdog:** scans and upload ingestion run in a supervised
+  child process (`python -m vms.scan_worker --data-dir <data>`) so a hanging
+  filesystem call cannot block the agent's reconciler or running engines. The
+  agent starts it with the daemon, restarts it after crashes (backoff 2, 4, 8,
+  16, 30 s; 1 s after a stable ≥15 s run), and kills/restarts it when a running
+  scan's `heartbeat_at` (or an ingesting upload's `updated_at`) is older than
+  `SEASTART_SCAN_STALL_TIMEOUT` (default 600 s; `0` disables). A stalled scan
+  is marked `failed`/`status=-1` with audit `scan.stalled`; a stalled upload
+  ingestion is marked `failed` (audit `upload.ingest_failed`). Interrupted
+  running/paused scans and `ingesting` uploads are requeued after a child
+  crash or graceful agent shutdown; no `vms.scan_worker` orphan is left behind.
+  `--no-scan` disables the worker entirely; `--once` runs one reconcile without
+  starting it; `--keep-running` only skips stopping engines.
 - **Health:** `GET /healthz` (public, liveness) and `GET /stats` /
   `GET /ffservers` (`agent_online` from a fresh heartbeat ≤ 15 s; stale
   snapshot → `stale` flags and the UI banner warns).
@@ -815,19 +916,27 @@ have been removed with the legacy data. The legacy `/action` and
   `storage.video_root` and never runs when the root/marker is unavailable.
 - **Scans and uploads:** automatic scans run only when `scan.auto_enabled` and
   the root marker exists; `GET /scans/schedule` shows the schedule. Queued
-  uploads are ingested by the same agent thread before scans. Staging files
+  uploads are ingested by the scan-worker child before scans. Staging files
   live in `<video_root>/.seastart-uploads`; abandoned sessions expire after
   `upload.session_retention_hours`, terminal history rows are pruned after
-  7 days, and ingested videos are never auto-deleted by session expiry.
+  7 days, and ingested videos are never auto-deleted by session expiry. Marker
+  bootstrap policy: only a fresh library (zero RTSP rows) may auto-create
+  `.seastart-root` from a manual scan/upload; with existing records a missing
+  marker fails closed (manual scan error, upload 409) without pruning or
+  creating it — see [Scans](#scans-automatic-incremental-sentinel-and-missing-file-grace).
 - **Auth/session housekeeping:** expired `revoked_jti:*` entries and stale
   upload sessions are removed by the agent's periodic housekeeping; login
   throttle state expires with its 300 s window/lock.
 - **Upgrades:** `vms.schema.ensure_schema()` creates missing tables and adds
-  Phase-2 columns (`RTSP.file_size/mtime_ns/missing_since/updated_at`,
-  `Scan.trigger/*_count`, `engine_instance.observed_generation`) via
-  `ALTER TABLE` on existing SQLite databases at startup; no Alembic step is
-  required. Run a manual scan or upload after upgrading to fingerprint legacy
-  rows (they are adopted as unchanged when info+thumbnail exist).
+  Phase-2/round-2 columns (`RTSP.file_size/mtime_ns/missing_since/updated_at`,
+  `Scan.trigger/*_count/heartbeat_at`,
+  `engine_instance.observed_generation`) via `ALTER TABLE` on existing SQLite
+  databases at startup; no Alembic step is required. Run a manual scan or
+  upload after upgrading to fingerprint legacy rows (they are adopted as
+  unchanged when info+thumbnail exist). Existing libraries need
+  `<video_root>/.seastart-root` on the healthy mount before the first manual
+  scan/upload after upgrading if records already exist (auto-bootstrap is only
+  for an empty library).
 - **Capacity planning:** ~22-31 MB RSS per idle MediaMTX instance, ~42 MB per
   active FFmpeg publisher, ~28 MB per active MediaMTX; H.264 720p/2.2 Mbps
   publisher costs ~0.5 % of one core and 20 readers ~4.6 % (see
@@ -843,16 +952,19 @@ have been removed with the legacy data. The legacy `/action` and
 
 ```bash
 # Fast suite: settings/security/auth/API/library/engine/agent/scanner/
-# governance/migration/uploads (no external processes)
+# scan-worker watchdog/heartbeat / governance/migration/uploads
+# (no external processes except fake agent/scan-worker subprocesses)
 make test
 # or: /root/code/.venv/bin/python -m pytest tests/ -q -m "not e2e"
 
-# End-to-end: real agent + MediaMTX + ffmpeg:
+# End-to-end: real agent (+ its vms.scan_worker child) + MediaMTX + ffmpeg:
 #  - install -> login -> scan -> pending/active -> ffprobe RTSP -> media auth
 #    -> settings -> stop/start -> delete -> no orphans
 #  - chunked upload (pause/resume/409 offset) -> complete -> ingest -> RTSP
-#    ffprobe -> auto-scan external files -> sentinel guard -> missing grace ->
-#    logout revocation -> self-password -> login throttle -> audit -> no orphans
+#    ffprobe -> auto-scan external files -> sentinel guard (auto AND manual
+#    scans fail closed for existing records; upload POST 409, no marker) ->
+#    missing grace -> logout revocation -> self-password -> login throttle ->
+#    audit -> no orphan scan_worker/MediaMTX/FFmpeg
 make e2e
 ```
 
@@ -865,31 +977,46 @@ make e2e
   It generates small H.264/AAC MP4s itself, picks free high ports dynamically
   (so it does not collide with a running instance or another test run), and
   cleans up agent/MediaMTX/FFmpeg processes; shutdown is checked for orphans
-  and closed RTSP ports. The upload/auto-scan/missing-grace/sentinel E2E sets
-  `storage.min_free_gb=0` because test hosts may have little free disk.
+  (including the `vms.scan_worker` child) and closed RTSP ports. Orphan
+  detection/cleanup matches only each run's unique temp data/video paths (never
+  a static clip filename), so concurrent E2E runs do not flag each other. The
+  upload/auto-scan/missing-grace/sentinel E2E sets `storage.min_free_gb=0`
+  because test hosts may have little free disk.
 - Layout: `tests/test_settings.py`, `tests/test_security.py`,
   `tests/test_auth_phase2.py`, `tests/test_api.py`, `tests/test_media_api.py`,
   `tests/test_uploads.py`, `tests/test_engine.py`, `tests/test_agent.py`,
   `tests/test_scanner.py`, `tests/test_scan_phase2.py`,
-  `tests/test_governance.py`, `tests/test_migration.py`,
-  `tests/test_e2e.py`; shared helpers in `tests/helpers.py` (fake
-  ffprobe/ffmpeg scripts for scan/upload tests), legacy fixtures in
-  `tests/fixtures/legacy/`. `tests/test_e2e.py` is the only test that spawns
-  the agent/MediaMTX/FFmpeg (and is what `make e2e` runs); everything else
-  mocks the media tools or uses no external process.
+  `tests/test_scan_worker.py` (watchdog/heartbeat/child lifecycle),
+  `tests/test_governance.py`, `tests/test_migration.py`, `tests/test_e2e.py`;
+  shared helpers in `tests/helpers.py` (fake ffprobe/ffmpeg scripts for
+  scan/upload tests), legacy fixtures in `tests/fixtures/legacy/`.
+  `tests/test_e2e.py` is the only test that starts MediaMTX and real
+  ffmpeg/ffprobe; the scan-worker tests spawn real `vms.agent` /
+  `vms.scan_worker` child processes with fake media tools; the rest are
+  in-process. `tests/ui/` is the optional standalone Playwright UI harness (not
+  collected by pytest).
 - The frontend build is verified separately: `cd web && npm ci --ignore-scripts
   && npm run build` (Node 20; webpack 3 via `--openssl-legacy-provider`).
-  UI flows (login/avatar/nav, Scan auto status, Settings groups + advanced
-  collapse, Upload page real chunked upload with pause/reload/resume/ingest,
-  Users roles, self-password, Audit filters, expired-session redirect, Chinese
-  locale sweep, 375px mobile layout, logout revocation and login throttle) were
-  verified during development with an out-of-tree headless Chromium Playwright
-  harness against a real web+agent instance: 12/12 checks passed with 0 JS page
-  errors and only expected 4xx network responses; a separate fresh-install
-  zh/en + zh login-error smoke passed 3/3. That harness is not
-  committed/wired into this repo's pytest suite, so browser automation is not
-  CI-gated; the backend/E2E suite above is the authoritative automated gate.
-  Details are in [docs/PHASE2_VERIFICATION.md](docs/PHASE2_VERIFICATION.md).
+- **Optional headless UI harness (in-repo):** `make ui-e2e` runs an 11-step
+  Playwright browser flow against a real web+agent(+scan-worker) instance
+  (login/avatar/nav, Scan auto UI + manual trigger, Settings new groups +
+  advanced collapse, resumable Upload with pause/reload/resume/ingest/open in
+  Videos, Users roles, self-password, Audit filters, expired-session redirect,
+  Chinese locale sweep, 375px mobile layout, logout revocation + login
+  throttle); `make ui-zh-smoke` runs the 3-check fresh-install zh/en + zh login
+  smoke. Both are optional and **not** part of pytest / `make test` /
+  `make e2e` / `make test-all` (not CI-gated by default; `UI_STRICT=1` makes
+  missing prerequisites fail). They use a private temp fixture, clean up the
+  agent gracefully (verifying its `vms.scan_worker` child and engine processes
+  are gone), and print `SKIP` + exit 0 when optional prerequisites are missing.
+  Prerequisites: Python Playwright 1.48 + Chromium (not in requirements-dev),
+  built `web/dist`, ffmpeg/ffprobe and MediaMTX for `ui-e2e`. The harness
+  lives in `tests/ui/` (`ui_e2e.py`, `ui_zh_smoke.py`, `README.md`) and is
+  driven by `scripts/ui-e2e.sh`. Latest in-repo runs on this tree: **11/11**
+  UI checks passed (0 JS page errors, only expected 401/403/429 network logs)
+  and **3/3** zh-smoke checks passed. Details are in
+  [tests/ui/README.md](tests/ui/README.md) and
+  [docs/PHASE2_VERIFICATION.md](docs/PHASE2_VERIFICATION.md).
 
 ## Limitations / non-goals (v1)
 
@@ -915,11 +1042,21 @@ make e2e
   does not provide it reliably). Auto-scan picks up changes on the next
   `scan.interval_seconds` tick; use a shorter interval or a manual scan for
   faster pickup. Automatic scans require the root marker and fail closed
-  without pruning when it is missing. A manual scan (or upload init) is an
-  explicit admin assertion that may create the marker; running one while a
-  network mount is absent can mark records missing (and with
-  `missing_grace_seconds=0` remove them). Check the mount before manual scans
-  after an outage, or rely on auto-scan + a marker on the export.
+  without pruning when it is missing. Manual scans/uploads may auto-create the
+  marker only on a fresh library (zero RTSP rows); once records exist they fail
+  closed without pruning when the marker is missing, so a vanished mount cannot
+  be blessed by accident. Creating the marker manually on the healthy mount
+  remains an explicit admin assertion; verify the mount before doing so.
+- **Scan-worker watchdog limits:** stall detection is heartbeat-based
+  (`Scan.heartbeat_at`/`UploadSession.updated_at` vs `SEASTART_SCAN_STALL_TIMEOUT`,
+  default 600 s; 0 disables). A stalled scan is SIGKILLed and marked `failed`
+  (not auto-retried; re-run after the filesystem recovers); a stalled upload
+  ingestion is marked `failed` and must be re-uploaded or deleted. The worker
+  is restarted ~2 s after a stall; crash restarts back off 2/4/8/16/30 s (1 s
+  after a stable ≥15 s run). The agent and existing streams stay up while the
+  child is restarted, but other queued scans/uploads wait for the restart.
+  `--no-scan` disables scans and upload ingestion entirely; `--once` never
+  starts the worker.
 - **Missing-file semantics:** a record missing on a scan is only marked
   `missing` (`missing_since`) until the grace period has elapsed; the URL and
   assignment are kept. A record can be pinned forever while its file is gone
@@ -934,7 +1071,9 @@ make e2e
   admin deletes it. Upload session metadata lives in the local `/data` DB;
   staged/final media must be on the same filesystem. Uploaded files become
   pending videos (assigned like scanned rows); ingestion does not create a
-  `Scan` record.
+  `Scan` record. With existing records and a missing root marker, upload
+  creation is refused (409) rather than auto-creating the marker; use
+  `scan.require_root_marker=false` only if you accept an unmarked root.
 - **Auth scope:** no HttpOnly refresh-token rotation, 2FA, email password
   reset or SSO. Login throttling is per (IP + username), backed by RuntimeState
   rows and not a global account lockout or general API rate limiter. Access
@@ -968,21 +1107,24 @@ vms/
   library.py         safe video-root/trash helpers, root marker, upload staging,
                      filename validation, search escaping
   agent.py           agent daemon: reconcile loop, flock, lifecycle, trash,
-                     upload expiry / revocation housekeeping
+                     scan-worker supervision + stall watchdog, housekeeping
+  scan_worker.py     supervised scan/upload-ingestion child process entrypoint
   engine/            MediaMTX config renderer/validator, API client, publisher
   ingest.py          shared md5/ffprobe/thumbnail analysis for scans + uploads
   governance.py      resource sampler + admission/levels snapshot
-  scanner.py         scan worker: upload ingestion, auto-scan scheduling, root
-                     sentinel, incremental fingerprints, missing grace, pause/cancel
+  scanner.py         scan/upload worker logic: upload ingestion, auto-scan
+                     scheduling, root sentinel/bootstrap, incremental
+                     fingerprints, missing grace, heartbeat, pause/cancel
   migrate_legacy.py  legacy ffserver/test.db -> new schema CLI
   views/             API blueprints (auth incl. /me/password/promote/throttle/
                      logout revocation, admin incl. /audit, rtsp, stat,
                      settings_api, scans incl. /scans/schedule, uploads, markdown)
 web/                 Vue 2 + Element UI SPA (webpack 3; build -> web/dist);
                      Engines, Upload, Audit, Scan, Settings, Users pages
-scripts/             docker-entrypoint.sh, dev.sh
-tests/               pytest suite (unit/API/scan/upload/migration/E2E) + legacy fixtures
+scripts/             docker-entrypoint.sh, dev.sh, ui-e2e.sh
+tests/               pytest suite (unit/API/scan/scan-worker/upload/migration/
+                     E2E) + tests/ui/ (optional Playwright harness) + legacy fixtures
 docs/                IMPLEMENTATION_PLAN, PHASE2_PLAN, PHASE2_VERIFICATION,
-                     engine evaluation, eval artifacts
+                     OPTIMIZATION_REVIEW, engine evaluation, eval artifacts
 Dockerfile, docker-compose.yml, .env.example, Makefile
 ```

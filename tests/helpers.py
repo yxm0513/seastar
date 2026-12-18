@@ -187,6 +187,7 @@ def scan_dict(app, scan_id):
             "log": row.log or "",
             "started_at": row.started_at,
             "finished_at": row.finished_at,
+            "heartbeat_at": row.heartbeat_at,
             "trigger": row.trigger or "manual",
             "added_count": int(row.added_count or 0),
             "updated_count": int(row.updated_count or 0),

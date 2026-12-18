@@ -14,7 +14,7 @@ import time
 import pytest
 
 from helpers import governance_snapshot, make_rtsp, make_scan
-from vms import config, ingest, models, scanner, settings
+from vms import config, ingest, library, models, scanner, settings
 from vms.scanner import ScannerWorker
 
 
@@ -230,6 +230,9 @@ def test_prunes_missing_files_only_under_current_root(app, video_root, tmp_path,
     # mark/recover/remove semantics are covered in test_scan_phase2.py.
     configure(video_root, **{"scan.missing_grace_seconds": 0})
     _install_fake_tools(tmp_path, monkeypatch)
+    # The test pre-creates an RTSP row, so the root must already be marked:
+    # manual auto-bootstrap only applies to an empty library (zero RTSP rows).
+    assert library.ensure_root_marker(str(video_root)) is True
     outside = tmp_path / "outside"
     outside.mkdir()
     outside_file = outside / "outside.mp4"

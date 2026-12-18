@@ -7,7 +7,8 @@ Owns:
     health checks, backoff, startup/crash reconciliation, orphan cleanup)
   * assignment of pending RTSP rows to running instances
   * background Governor (metrics + admission snapshot)
-  * background ScannerWorker (DB-backed scans)
+  * a supervised child process running ScannerWorker (DB-backed scans and upload
+    ingestion), with a stall watchdog so a hung filesystem cannot wedge the agent
 
 The Flask web process only writes desired state / records; this process is the
 only one that mutates engine configs and starts/stops MediaMTX.
@@ -34,7 +35,6 @@ from vms import config, library, models, settings
 from vms import create_app
 from vms.engine import mediamtx as engine
 from vms.governance import Governor, fresh_admission, read_snapshot, snapshot_freshness
-from vms.scanner import ScannerWorker
 
 log = logging.getLogger("seastar.agent")
 
@@ -73,12 +73,19 @@ def _tail_file(path, limit=2000):
 
 
 class Agent:
-    def __init__(self, app, keep_running=False, enable_scan=True, enable_governance=True):
+    def __init__(self, app, keep_running=False, enable_scan=True, enable_governance=True, scan_stall_timeout=None):
         self.app = app
         self.keep_running = keep_running
         self.enable_scan = enable_scan
         self.enable_governance = enable_governance
         self.stop_event = threading.Event()
+        self.scan_stall_timeout = (
+            config.scan_stall_timeout() if scan_stall_timeout is None else max(0.0, float(scan_stall_timeout))
+        )
+        self._scan_proc = None
+        self._scan_backoff = 1.0
+        self._scan_restart_at = 0.0
+        self._scan_started_at = 0.0
         self._health_fail = {}
         self._psprocs = {}
         self._threads = []
@@ -757,6 +764,196 @@ class Agent:
             models.db.session.rollback()
         self._heartbeat()
 
+    # -- scan / upload-ingestion worker process + watchdog ---------------------
+    def _scan_worker_alive(self):
+        return self._scan_proc is not None and self._scan_proc.poll() is None
+
+    def _scan_worker_env(self):
+        env = os.environ.copy()
+        repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        existing = env.get("PYTHONPATH", "")
+        env["PYTHONPATH"] = repo_root + (os.pathsep + existing if existing else "")
+        return env, repo_root
+
+    def _spawn_scan_worker(self, now=None):
+        now = time.time() if now is None else float(now)
+        if not self.enable_scan or self.stop_event.is_set():
+            return None
+        env, repo_root = self._scan_worker_env()
+        try:
+            config.ensure_dirs()
+            proc = subprocess.Popen(
+                [sys.executable, "-m", "vms.scan_worker", "--data-dir", str(config.DATA_DIR)],
+                cwd=repo_root, env=env,
+                stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+                start_new_session=True,
+            )
+        except Exception:
+            log.exception("could not start scan worker; will retry")
+            self._scan_restart_at = now + min(30.0, max(1.0, self._scan_backoff))
+            self._scan_backoff = min(30.0, self._scan_backoff * 2.0)
+            return None
+        self._scan_proc = proc
+        self._scan_started_at = now
+        log.info("scan worker started pid=%s (log: %s)", proc.pid, config.LOG_DIR / "scan_worker.log")
+        return proc
+
+    def _kill_scan_worker(self, graceful=True, reason=""):
+        proc = self._scan_proc
+        self._scan_proc = None
+        if proc is None:
+            return None
+        if proc.poll() is None:
+            if graceful:
+                try:
+                    os.killpg(proc.pid, signal.SIGTERM)
+                except (ProcessLookupError, PermissionError):
+                    pass
+                try:
+                    proc.wait(timeout=STOP_GRACE_SECONDS)
+                except subprocess.TimeoutExpired:
+                    log.warning("scan worker pid=%s did not stop within %ss; killing", proc.pid, STOP_GRACE_SECONDS)
+            if proc.poll() is None:
+                # Kill the worker and any descendants (ffprobe/ffmpeg) it spawned;
+                # each subprocess starts its own session, so walk the tree too.
+                try:
+                    kids = psutil.Process(proc.pid).children(recursive=True)
+                except psutil.Error:
+                    kids = []
+                for child in kids:
+                    try:
+                        child.kill()
+                    except psutil.Error:
+                        pass
+                try:
+                    os.killpg(proc.pid, signal.SIGKILL)
+                except (ProcessLookupError, PermissionError):
+                    try:
+                        proc.kill()
+                    except Exception:
+                        pass
+                try:
+                    proc.wait(timeout=5)
+                except subprocess.TimeoutExpired:
+                    pass
+        log.info("scan worker pid=%s stopped (%s)", proc.pid, reason or "shutdown")
+        return proc
+
+    def _requeue_interrupted_work(self, reason="agent restarting"):
+        """Put running/paused scans and ingesting uploads back in queue for a fresh worker."""
+        with self.app.app_context():
+            try:
+                scans = models.Scan.query.filter(models.Scan.state.in_(("running", "paused"))).all()
+                for row in scans:
+                    row.state = "queued"
+                    row.paused_reason = reason
+                uploads = models.UploadSession.query.filter_by(state="ingesting").all()
+                for row in uploads:
+                    row.state = "queued"
+                    row.error = ""
+                if scans or uploads:
+                    models.db.session.commit()
+                    log.info("requeued %d scan(s) and %d upload ingestion(s): %s", len(scans), len(uploads), reason)
+            except Exception:
+                models.db.session.rollback()
+                log.exception("could not requeue interrupted scan/upload work")
+            finally:
+                models.db.session.remove()
+
+    def _find_stalled_work(self):
+        """Return (kind, id, description) for a running scan/ingest with stale progress."""
+        if self.scan_stall_timeout <= 0:
+            return None
+        cutoff = models.utcnow() - timedelta(seconds=self.scan_stall_timeout)
+        scan = models.Scan.query.filter(models.Scan.state == "running").order_by(models.Scan.id.asc()).first()
+        if scan is not None:
+            beat = scan.heartbeat_at or scan.started_at or scan.created_at
+            if beat is not None and beat < cutoff:
+                return ("scan", scan.id, "scan id=%s (no progress for >%ss)" % (scan.id, self.scan_stall_timeout))
+        upload = models.UploadSession.query.filter_by(state="ingesting").order_by(models.UploadSession.created_at.asc()).first()
+        if upload is not None:
+            beat = upload.updated_at or upload.created_at
+            if beat is not None and beat < cutoff:
+                return ("upload", upload.id, "upload id=%s (no progress for >%ss)" % (upload.id, self.scan_stall_timeout))
+        return None
+
+    def _mark_stalled_work(self, kind, work_id, desc):
+        timeout = self.scan_stall_timeout
+        with self.app.app_context():
+            try:
+                if kind == "scan":
+                    row = models.db.session.get(models.Scan, work_id)
+                    if row is not None and row.state == "running":
+                        row.state = "failed"
+                        row.status = -1
+                        row.finished_at = models.utcnow()
+                        row.paused_reason = ""
+                        row.error = ("scan worker stalled: no progress for more than %ss; killed and restarted "
+                                     "(possible unresponsive filesystem/mount)" % timeout)
+                        row.log = ((row.log or "") + "\nERROR: " + row.error).strip()[-32768:]
+                        models.db.session.commit()
+                        models.AuditLog.write("scan.stalled", target=str(work_id), actor="agent",
+                                              result="failed", detail={"reason": desc, "timeout_s": timeout})
+                else:
+                    row = models.db.session.get(models.UploadSession, work_id)
+                    if row is not None and row.state == "ingesting":
+                        row.state = "failed"
+                        row.error = ("upload ingestion stalled: no progress for more than %ss; worker killed and "
+                                     "restarted; upload the file again or delete the session" % timeout)
+                        models.db.session.commit()
+                        models.AuditLog.write("upload.ingest_failed", target=str(work_id), actor="agent",
+                                              result="failed", detail={"reason": desc, "error": row.error})
+            except Exception:
+                models.db.session.rollback()
+                log.exception("could not mark stalled work as failed")
+            finally:
+                models.db.session.remove()
+
+    def _supervise_scan_worker(self, now=None):
+        """Start/restart the scan worker and kill it if a scan/ingest makes no progress."""
+        if not self.enable_scan or self.stop_event.is_set():
+            return
+        now = time.time() if now is None else float(now)
+        proc = self._scan_proc
+        if proc is not None and proc.poll() is not None:
+            code = proc.returncode
+            log.warning("scan worker pid=%s exited unexpectedly code=%s; restarting", proc.pid, code)
+            self._scan_proc = None
+            lived = now - (self._scan_started_at or now)
+            if lived < 15.0:
+                self._scan_backoff = min(30.0, max(1.0, self._scan_backoff * 2.0))
+            else:
+                self._scan_backoff = 1.0
+            self._scan_restart_at = now + self._scan_backoff
+            self._requeue_interrupted_work("scan worker exited unexpectedly")
+        if self._scan_proc is None:
+            if now >= self._scan_restart_at:
+                self._spawn_scan_worker(now)
+            return
+        if self.scan_stall_timeout <= 0:
+            return
+        stalled = None
+        with self.app.app_context():
+            try:
+                stalled = self._find_stalled_work()
+            except Exception:
+                models.db.session.rollback()
+                log.exception("scan worker watchdog query failed")
+            finally:
+                models.db.session.remove()
+        if stalled is not None:
+            kind, work_id, desc = stalled
+            log.error("scan worker stalled on %s; killing and restarting", desc)
+            self._kill_scan_worker(graceful=False, reason="stalled: " + desc)
+            self._mark_stalled_work(kind, work_id, desc)
+            self._scan_backoff = 1.0
+            self._scan_restart_at = now + 2.0
+
+    def _stop_scan_worker(self, reason="agent stopping"):
+        if self._scan_proc is not None:
+            self._kill_scan_worker(graceful=True, reason=reason)
+        self._requeue_interrupted_work(reason)
+
     # -- shutdown -----------------------------------------------------------
     def _shutdown_engines(self):
         for inst in models.EngineInstance.query.order_by(models.EngineInstance.port.asc()).all():
@@ -792,10 +989,6 @@ class Agent:
                 gov = Governor(self.app, self.stop_event)
                 gov.start()
                 self._threads.append(gov)
-            if self.enable_scan:
-                scanner = ScannerWorker(self.app, self.stop_event)
-                scanner.start()
-                self._threads.append(scanner)
         try:
             with self.app.app_context():
                 if once:
@@ -809,6 +1002,7 @@ class Agent:
                     self.reconcile_once()
                     return
                 self._heartbeat()
+                self._supervise_scan_worker()
                 while not self.stop_event.is_set():
                     try:
                         self.reconcile_once()
@@ -820,10 +1014,19 @@ class Agent:
                             models.db.session.remove()
                         except Exception:
                             pass
+                    try:
+                        self._supervise_scan_worker()
+                    except Exception:
+                        log.exception("scan worker supervision failed")
                     if self.stop_event.wait(AGENT_LOOP_SECONDS):
                         break
         finally:
             self.stop_event.set()
+            if not once and self.enable_scan:
+                try:
+                    self._stop_scan_worker("agent stopping")
+                except Exception:
+                    log.exception("scan worker shutdown failed")
             for t in self._threads:
                 t.join(timeout=6)
             if not once and not self.keep_running:

@@ -170,6 +170,7 @@ def test_migration_cli_imports_legacy_fixture(tmp_path):
         assert scan["state"] == expected_state, (scan["id"], old["status"], scan["state"])
         # Phase-2 scan columns get safe defaults for imported history
         assert scan["trigger"] == "manual"
+        assert scan["heartbeat_at"] is None
         for count_col in ("added_count", "updated_count", "missing_count",
                           "removed_count", "unchanged_count"):
             assert scan[count_col] == 0, (scan["id"], count_col)

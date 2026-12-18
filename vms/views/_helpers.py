@@ -15,11 +15,11 @@ import logging
 import re
 import threading
 import time
-from datetime import datetime, timezone
 
 from flask import g, jsonify, request
 
 from vms import config, models, security
+from vms.governance import coerce_epoch as _coerce_epoch, epoch_of
 
 
 def governance_status(now=None, flat=None):
@@ -90,37 +90,6 @@ def control_lock(name="control"):
 # ---------------------------------------------------------------------------
 # Time / RuntimeState helpers
 # ---------------------------------------------------------------------------
-def _coerce_epoch(value):
-    if value is None or isinstance(value, bool):
-        return None
-    if isinstance(value, (int, float)):
-        return float(value)
-    if isinstance(value, str):
-        text = value.strip()
-        if not text:
-            return None
-        try:
-            return float(text)
-        except ValueError:
-            pass
-        try:
-            if text.endswith("Z"):
-                text = text[:-1] + "+00:00"
-            return datetime.fromisoformat(text).timestamp()
-        except (TypeError, ValueError):
-            return None
-    return None
-
-
-def epoch_of(dt):
-    """Convert a naive-UTC (models.utcnow) or aware datetime to epoch seconds."""
-    if dt is None:
-        return None
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
-    return dt.timestamp()
-
-
 def agent_status(now=None):
     """Return (online, last_seen_epoch) for the agent heartbeat."""
     now = time.time() if now is None else now
