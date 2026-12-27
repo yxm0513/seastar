@@ -18,6 +18,7 @@
       </header>
 
       <main class="sf-content">
+        <SystemBanner v-if="!$route.meta.plain" />
         <router-view :key="$route.path"></router-view>
       </main>
     </div>
@@ -29,6 +30,7 @@ import NavMenu from './components/NavMenu.vue';
 import LanguageSelector from './components/LangSelect.vue';
 import Search from './components/app/Search.vue';
 import User from './components/auth/User.vue';
+import SystemBanner from './components/app/SystemBanner.vue';
 
 export default {
   components: {
@@ -36,16 +38,22 @@ export default {
     LanguageSelector,
     Search,
     User,
+    SystemBanner,
   },
   computed: {
     pageTitle() {
       const titles = {
         '/vms': '首 页',
         '/vms/scan': '扫 描',
+        '/vms/ffservers': '引 擎',
         '/vms/tags': '标签',
+        '/vms/upload': '上 传',
+        '/vms/audit': '审 计',
         '/vms/setting': '设 置',
         '/vms/about': '关 于',
         '/vms/api': 'API',
+        '/admin/user': '用 户',
+        '/docs': '文 档',
       };
       return this.$t(titles[this.$route.path] || '首 页');
     },

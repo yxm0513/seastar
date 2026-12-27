@@ -55,6 +55,13 @@ export default defineConfig({
     host: '0.0.0.0',
     port: 8000,
     fs: { allow: [root] },
+    proxy: {
+      '/__api': {
+        target: process.env.SEASTART_BACKEND || 'http://127.0.0.1:3700',
+        changeOrigin: true,
+        rewrite: (p) => p.replace(/^\/__api/, ''),
+      },
+    },
   },
   build: {
     outDir: 'dist',

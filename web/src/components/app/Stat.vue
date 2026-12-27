@@ -11,11 +11,11 @@
 
     <div class="stat-card stat-card--clickable" @click="emitChangeComponent(1)">
       <div class="stat-card-top">
-        <span class="stat-label">FFserver</span>
+        <span class="stat-label">{{ $t('引 擎') }}</span>
         <span class="stat-icon stat-icon--teal"><i class="fas fa-broadcast-tower"></i></span>
       </div>
       <div class="stat-value">{{ stats.ffserver_live || 0 }}<span class="stat-value-sub">/{{ stats.ffserver_all || 0 }}</span></div>
-      <div class="stat-hint">Active streaming instances</div>
+      <div class="stat-hint">Active MediaMTX engines</div>
     </div>
 
     <div class="stat-card stat-card--clickable" @click="emitChangeComponent(2)">

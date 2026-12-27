@@ -1,37 +1,36 @@
-import { createApp } from 'vue';
-import ElementPlus, { ElMessage, ElMessageBox } from 'element-plus';
-import 'element-plus/dist/index.css';
-import '@/assets/fontawesome-free-5.15.4-web/css/all.css';
-import DonMessage from '@/utils/index.js';
-import i18n from '@/lang/index.js';
+import { createApp } from "vue";
+import ElementPlus, { ElMessage, ElMessageBox } from "element-plus";
+import "element-plus/dist/index.css";
+import "@/assets/fontawesome-free-5.15.4-web/css/all.css";
+import DonMessage from "@/utils/index.js";
+import i18n from "@/lang/index.js";
 
-import '@/assets/element.scss';
-import '@/assets/main.css';
-import App from '@/App.vue';
-import router from '@/router';
-import { createPinia } from 'pinia';
-import { legacyStore, useConsoleStore } from '@/store.js';
-import axios from 'axios';
+import "@/assets/element.scss";
+import "@/assets/main.css";
+import App from "@/App.vue";
+import router from "@/router";
+import store from "./store";
+import axios from "axios";
+import { API_BASE } from "./utils/api";
+import hljs from "highlight.js";
 
-// Runtime config injected by Vite (see vite.config.js) or docker entrypoint
-const runtimeConfig = window.__STREAMIFY_CONFIG__ || {};
-const config = {
-  ip: runtimeConfig.ip || location.hostname,
-  port: runtimeConfig.port || 3700,
-};
+import VMdEditor from "@kangc/v-md-editor";
+import "@kangc/v-md-editor/lib/style/base-editor.css";
+import githubTheme from "@kangc/v-md-editor/lib/theme/github.js";
+import "@kangc/v-md-editor/lib/theme/style/github.css";
 
-axios.defaults.baseURL = 'http://' + config.ip + ':' + config.port;
+VMdEditor.use(githubTheme, { Hljs: hljs });
+
+axios.defaults.baseURL = API_BASE || window.location.origin;
+axios.defaults.headers.common["Accept"] = "application/json";
 
 axios.interceptors.request.use(
-  (cfg) => {
-    const token = localStorage.getItem('token');
-    cfg.headers['Access-Control-Allow-Origin'] = '*';
-    cfg.headers['Access-Control-Allow-Methods'] =
-      'GET, POST, PATCH, PUT, DELETE, OPTIONS';
-    if (token && cfg.url !== 'login') {
-      cfg.headers['Authorization'] = `Bearer ${token}`;
+  (config) => {
+    const token = localStorage.getItem("token");
+    if (token && config.url !== "login") {
+      config.headers["Authorization"] = "Bearer " + token;
     }
-    return cfg;
+    return config;
   },
   (error) => Promise.reject(error)
 );
@@ -39,56 +38,48 @@ axios.interceptors.request.use(
 axios.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
-      useConsoleStore().del_token();
-      router.push('/login');
+    const status = error.response && error.response.status;
+    const current = router.currentRoute.value
+      ? router.currentRoute.value.path
+      : "";
+    const url = String((error.config && error.config.url) || "").replace(/^\/+/, "");
+    if (status === 401) {
+      const skipRedirect =
+        current === "/login" ||
+        current === "/install" ||
+        url === "login" ||
+        url === "me/password" ||
+        url === "logout";
+      if (!skipRedirect && store.state.token) {
+        store.commit("del_token");
+        const target = router.currentRoute.value
+          ? router.currentRoute.value.fullPath
+          : "/";
+        const query = { expired: "1" };
+        if (
+          target &&
+          target !== "/" &&
+          target.indexOf("/login") !== 0 &&
+          target.indexOf("/install") !== 0
+        ) {
+          query.redirect = target;
+        }
+        router.replace({ path: "/login", query }).catch(() => {});
+      }
     }
     return Promise.reject(error);
   }
 );
 
-router.beforeEach((to, from, next) => {
-  if (to.path !== '/install' && !localStorage.installed) {
-    next({ path: '/install' });
-  } else if (to.meta.required) {
-    if (localStorage.token) {
-      useConsoleStore().hydrate();
-      next();
-    } else {
-      next({ path: '/login' });
-    }
-  } else {
-    next();
-  }
-});
-
 const app = createApp(App);
 app.config.globalProperties.$axios = axios;
-app.config.globalProperties.$config = config;
+app.config.globalProperties.$config = { apiBase: API_BASE };
 app.config.globalProperties.$Message = new DonMessage();
 app.config.globalProperties.$message = ElMessage;
 app.config.globalProperties.$confirm = ElMessageBox.confirm;
-app.config.globalProperties.$store = legacyStore;
-
-app.use(createPinia());
+app.use(store);
 app.use(i18n);
 app.use(router);
 app.use(ElementPlus, { i18n: (key, value) => i18n.global.t(key, value) });
-
-// Resolve installation state before mounting so the first route guard sees it
-axios
-  .get('sysinfo')
-  .then((res) => {
-    if (res.data.status === 'ok') {
-      const sysinfo = res.data.config;
-      if (sysinfo && sysinfo.installed) {
-        localStorage.setItem('installed', 'OK');
-      }
-    }
-  })
-  .catch((error) => {
-    console.error('sysinfo check failed:', error);
-  })
-  .finally(() => {
-    app.mount('#app');
-  });
+app.use(VMdEditor);
+app.mount("#app");

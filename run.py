@@ -1,19 +1,20 @@
+"""Development entrypoint.  Production uses gunicorn run:app (same app object)."""
+from __future__ import annotations
+
 import logging
 import os
-from vms import utils, config, app, init_db
 
-debug = os.environ.get('STREAMIFY_DEBUG', '0') == '1'
-test = False
+from vms import app, config
+from vms import utils
 
 
 def start():
-    logging.info("Streamify starting on port %s (media: %s)", config.be_port, config.smb)
-    app.run(host="0.0.0.0", port=config.be_port, debug=debug, threaded=True)
+    debug = os.environ.get("FLASK_DEBUG", "0") == "1"
+    if debug:
+        raise SystemExit("Refusing to run with debug=True; use gunicorn or FLASK_DEBUG=0")
+    utils.setup_log(file=False)
+    app.run(host=os.environ.get("SEASTART_BIND", "0.0.0.0"), port=config.BE_PORT, debug=False, threaded=True)
 
 
 if __name__ == "__main__":
-    utils.setup_log(file=False)
-    if test:
-        init_db()
-    else:
-        start()
+    start()

@@ -46,7 +46,7 @@ export default {
       active: this.tabFromQuery(),
       tabs: [
         { name: 'Video', label: 'Media Library', icon: 'fas fa-film' },
-        { name: 'FFserver', label: 'FFserver Instances', icon: 'fas fa-broadcast-tower' },
+        { name: 'FFserver', label: 'Streaming Engines', icon: 'fas fa-server' },
         { name: 'Tags', label: 'Tag Groups', icon: 'fas fa-tags' },
       ],
     };

@@ -1,2 +1,27 @@
+# Only what Dockerfile stages need is sent to the daemon.
 .git
+.gitignore
+.dockerignore
+.env
+.env.*
+!.env.example
+.venv
 venv
+__pycache__
+**/__pycache__
+*.pyc
+*.pyo
+.pytest_cache
+.idea
+data
+videos
+build
+dev
+docs/eval
+tests
+test
+web/node_modules
+web/dist
+web/docs
+apidoc.json
+*.log

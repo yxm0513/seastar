@@ -1,331 +1,433 @@
 <template>
-    <div>
-      <div>
-        <el-steps :active="activeStep" finish-status="success"  align-center>
-          <el-step :title="$t('管理员')" ></el-step>
-          <el-step title="FFserver" ></el-step>
-          <el-step :title="$t('完成')"></el-step>
-        </el-steps>
-      </div>
-      <div class="content" style="margin-top: 30px;">
-        <div v-if="activeStep === 0" class="el-card" style="padding-top: 20px; padding-left: 20px">
-          <el-row>
-            <el-col :span="12">
-              <div v-if="!isEmpty(admin)" style="margin: 10px 10px">{{$t('已设置管理员：{0}', [ admin.name ])}}</div>
-              <el-form :model="adduser" :rules="rules" :ref="$t('添加用户')" label-width="80px" size="mini">
-            <el-form-item
-              :label="$t('名称')"
-              prop="username"
-            >
-              <el-input
-                v-model="adduser.username"
-                placeholder=""
-                autocomplete="off"
-                size="mini"
-              ></el-input>
-            </el-form-item>
-            <el-form-item
-              :label="$t('密码')"
-              prop="password"
-              class="password-input-container"
-            >
-              <el-input
-                v-model="adduser.password"
-                :type="showPassword ? 'text' : 'password'"
-                @input="handlePasswordInput"
-                placeholder=""
-                autocomplete="off"
-                size="mini"
-              ></el-input>
-              <div class="icon">
-                <i class="fas fa-eye" v-if="showPassword" @click="togglePasswordVisibility"></i>
-                <i class="fas fa-eye-slash" v-else @click="togglePasswordVisibility"></i>
-              </div>
-            </el-form-item>
-            <el-form-item>
-            <el-button
-              type="primary"
-              @click="submitAddUser($t('添加用户'))"
-              >{{$t('提交')}}</el-button>
-              <el-button v-if="!isEmpty(admin)" @click="nextStep()">{{$t('下一步')}}</el-button>
-            </el-form-item>
-          </el-form>
-            </el-col>
-          </el-row>
-      </div>
-        <div v-if="activeStep === 1" class="el-card"  style="padding-top: 20px; padding-left: 20px">
-          <el-row>
-            <el-col :span="12">
-              <el-form :model="sysinfo" :rules="rules" :ref="$t('设置ffserver')" label-width="80px" size="mini">
-                <el-form-item
-                  :label="$t('本机IP')"
-                  prop="ip_address"
-                >
-                  <el-input
-                    v-model="sysinfo.ip_address"
-                    :placeholder="$t('输入生成rtsp地址的IP')"
-                    autocomplete="on"
-                    size="mini"
-                  ></el-input>
-                </el-form-item>
-                <el-form-item
-                  :label="$t('开始端口')"
-                  prop="ff_port"
-                >
-                  <el-input
-                    v-model.number="sysinfo.ff_port"
-                    placeholder="9100"
-                    autocomplete="on"
-                    size="mini"
-                  ></el-input>
-                </el-form-item>
-                <el-form-item>
-                  <el-button @click="prevStep">{{$t('上一步')}}</el-button>
-                  <el-button
-                    type="primary"
-                    @click="submitSysInfo($t('设置ffserver'))"
-                    >{{$t('提交')}}</el-button>
-                </el-form-item>
-              </el-form>
-            </el-col>
-          </el-row>
-      </div>
-        <div v-if="activeStep === 2" class="el-card"  style="padding-top: 20px; padding-left: 20px">
-          <el-row >
-            <el-col :span="12">
-            <el-form size="mini">
-              <h4>{{$t('设置')}}<span style="color: green">{{$t('完成')}}</span>！</h4>
-            </el-form>
-            </el-col>
-            </el-row>
+  <div class="install-page">
+    <el-steps :active="activeStep" finish-status="success" align-center>
+      <el-step :title="$t('install.stepAdmin')"></el-step>
+      <el-step :title="$t('install.stepNetwork')"></el-step>
+      <el-step :title="$t('install.stepFinish')"></el-step>
+    </el-steps>
+
+    <div class="content">
+      <el-alert
+        v-if="error"
+        type="error"
+        :title="error"
+        :closable="false"
+        show-icon
+        class="mb"
+      />
+
+      <!-- Step 0: administrator (setup token) -->
+      <el-card v-if="activeStep === 0" class="step-card" v-loading="loading">
+        <div v-if="adminExists">
+          <h4>{{ $t('install.adminExistsTitle') }}</h4>
+          <p class="muted">
+            {{ $t('install.adminExistsBody') }}
+          </p>
+          <el-button type="primary" @click="goLogin">{{ $t('install.goSignIn') }}</el-button>
         </div>
-      </div>
+        <el-form
+          v-else
+          ref="adminForm"
+          :model="adduser"
+          :rules="addRules"
+          label-width="140px"
+          size="small"
+          @submit.prevent="submitAdmin"
+        >
+          <h4>{{ $t('install.createTitle') }}</h4>
+          <p class="muted">
+            {{ $t('install.createHelp') }}
+          </p>
+          <el-form-item v-if="setupTokenRequired" :label="$t('install.setupToken')" prop="setupToken">
+            <el-input
+              v-model="setupToken"
+              size="small"
+              autocomplete="off"
+              :placeholder="$t('install.setupTokenPlaceholder')"
+              clearable
+            ></el-input>
+          </el-form-item>
+          <el-form-item :label="$t('install.username')" prop="username">
+            <el-input v-model="adduser.username" size="small" autocomplete="username" placeholder="admin"></el-input>
+          </el-form-item>
+          <el-form-item :label="$t('install.password')" prop="password">
+            <el-input
+              v-model="adduser.password"
+              size="small"
+              type="password"
+              autocomplete="new-password"
+              :placeholder="$t('install.passwordPlaceholder')"
+            ></el-input>
+          </el-form-item>
+          <el-form-item :label="$t('install.confirmPassword')" prop="confirm">
+            <el-input
+              v-model="adduser.confirm"
+              size="small"
+              type="password"
+              autocomplete="new-password"
+            ></el-input>
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary" :loading="submitting" native-type="submit">
+              {{ $t('install.createContinue') }}
+            </el-button>
+          </el-form-item>
+        </el-form>
+      </el-card>
+
+      <!-- Step 1: network -->
+      <el-card v-if="activeStep === 1" class="step-card">
+        <h4>{{ $t('install.networkTitle') }}</h4>
+        <p class="muted">
+          {{ $t('install.networkHelp') }}
+        </p>
+        <el-form
+          ref="networkForm"
+          :model="sysinfo"
+          :rules="networkRules"
+          label-width="160px"
+          size="small"
+          @submit.prevent="submitNetwork"
+        >
+          <el-form-item :label="$t('install.publicIp')" prop="public_ip">
+            <el-input
+              v-model="sysinfo.public_ip"
+              size="small"
+              :placeholder="$t('install.publicIpPlaceholder')"
+              autocomplete="off"
+            ></el-input>
+            <div class="muted small">
+              {{ $t('install.publicIpHint') }}
+            </div>
+          </el-form-item>
+          <el-form-item :label="$t('install.firstRtspPort')" prop="rtsp_port_start">
+            <el-input-number
+              v-model="sysinfo.rtsp_port_start"
+              :min="1024"
+              :max="65000"
+              controls-position="right"
+              size="small"
+            ></el-input-number>
+            <div class="muted small">
+              {{ $t('install.firstRtspPortHint') }}
+            </div>
+          </el-form-item>
+          <el-form-item>
+            <el-button type="primary" :loading="submitting" native-type="submit">
+              {{ $t('install.saveContinue') }}
+            </el-button>
+          </el-form-item>
+        </el-form>
+      </el-card>
+
+      <!-- Step 2: finish -->
+      <el-card v-if="activeStep === 2" class="step-card">
+        <h4>{{ $t('install.finishTitle') }}</h4>
+        <p class="muted">
+          {{ $t('install.finishHelp') }}
+        </p>
+        <el-button type="primary" :loading="finishing" @click="finishSetup">{{ $t('install.finishButton') }}</el-button>
+      </el-card>
     </div>
+  </div>
 </template>
 
 <script>
-import i18n from '../../lang/index'
+import { apiError, errorMessage } from "../../utils/api";
 
 export default {
+  name: "Install",
   data() {
     return {
-      admin: {},
-      loading: true,
       activeStep: 0,
-      showPassword: false,
-      adduser: {
-        username: "admin",
-        password: "",
-        install: true
-      },
-      sysinfo: {
-        ip_address: "192.168.1.1",
-        ff_port: 9100
-      },
-      rules: {
+      loading: true,
+      submitting: false,
+      finishing: false,
+      error: "",
+      installed: false,
+      setupRequired: true,
+      setupTokenRequired: true,
+      adminExists: false,
+      setupToken: "",
+      adduser: { username: "admin", password: "", confirm: "" },
+      sysinfo: { public_ip: "127.0.0.1", rtsp_port_start: 9100 },
+      revision: null,
+      addRules: {
         username: [
           {
-            required: true,
-            message: i18n.t('需要用户名'),
-            trigger: "blur",
-          },
-          {
-            min: 4,
-            message: i18n.t('用户名需要大于 4 字符'),
+            validator: (rule, value, callback) => {
+              if (!value || !String(value).trim()) return callback(new Error(this.$t('install.err.usernameRequired')));
+              if (String(value).trim().length < 3) return callback(new Error(this.$t('install.err.usernameMin')));
+              return callback();
+            },
             trigger: "blur",
           },
         ],
         password: [
-          { required: true, message: i18n.t('密码是必须项'), trigger: "blur" },
           {
-            min: 4,
-            message: i18n.t('密码需要大于 4 字符'),
+            validator: (rule, value, callback) => {
+              if (!value) return callback(new Error(this.$t('install.err.passwordRequired')));
+              if (String(value).length < 8) return callback(new Error(this.$t('auth.passwordMin')));
+              return callback();
+            },
             trigger: "blur",
           },
         ],
-        ip_address: [
+        confirm: [
           {
-            required: true,
-            message: i18n.t('需要用户名'),
+            validator: (rule, value, callback) => {
+              if (!value) return callback(new Error(this.$t('install.err.confirmRequired')));
+              if (value !== this.adduser.password) return callback(new Error(this.$t('install.err.mismatch')));
+              return callback();
+            },
             trigger: "blur",
           },
-          { pattern: /\d{1,3}(\.\d{1,3}){3}$/, message: i18n.t('请输入有效的IP地址'), trigger: 'blur' }
         ],
-        ff_port: [
-          { required: true, message: i18n.t('端口是必须项'), trigger: "blur" },
-          { type: 'number', message: i18n.t('端口必须是数字'), trigger: 'blur' },
-          // { min: 1, max: 65535, message: '端口范围在1到65535之间', trigger: 'blur' }
+      },
+      networkRules: {
+        public_ip: [
+          {
+            validator: (rule, value, callback) => {
+              const s = String(value || "").trim();
+              if (!s) return callback(new Error(this.$t('install.err.ipRequired')));
+              if (/[:/\s]/.test(s)) return callback(new Error(this.$t('install.err.ipNoScheme')));
+              if (!/^[A-Za-z0-9]([A-Za-z0-9.-]*[A-Za-z0-9])?$/.test(s)) {
+                return callback(new Error(this.$t('install.err.ipInvalid')));
+              }
+              return callback();
+            },
+            trigger: "blur",
+          },
+        ],
+        rtsp_port_start: [
+          {
+            validator: (rule, value, callback) => {
+              const n = Number(value);
+              if (value === "" || value === null || value === undefined || !isFinite(n)) {
+                return callback(new Error(this.$t('install.err.portRequired')));
+              }
+              if (Math.floor(n) !== n) return callback(new Error(this.$t('install.err.portInt')));
+              if (n < 1024 || n > 65000) return callback(new Error(this.$t('install.err.portRange')));
+              return callback();
+            },
+            trigger: "change",
+          },
         ],
       },
     };
   },
-  methods: {
-    isEmpty(obj) {
-      return obj ? Object.keys(obj).length === 0 : true;
-    },
-    isInstalled(){
-      return this.$axios
-        .get("installed")
-        .then((res) => {
-          if(res.data.installed === true){
-            return true;
-          }else{
-            return false;
-          }
-        })
-        .catch((error) => {
-          return false;
-        });
-    },
-    getAdmin() {
-      this.$axios
-        .get("init_admin")
-        .then((res) => {
-          console.log(res)
-          if(res.data.status === "ok"){
-            this.admin = res.data.data;
-            console.log(this.admin)
-          }
-          this.loading = false;
-        })
-        .catch((error) => {
-          console.error(error);
-        });
-    },
-    getSysConfig() {
-      this.$axios
-        .get("sysinfo")
-        .then((res) => {
-          console.log(res)
-          if(res.data.status === "ok"){
-            this.sysinfo = res.data.config;
-              if (this.sysinfo && this.sysinfo.ff_port) {
-                this.sysinfo.ff_port = Number(this.sysinfo.ff_port);
-              }
-          }
-          this.loading = false;
-        })
-        .catch((error) => {
-          console.error(error);
-        });
-    },
-    finishInit(){
-      this.$axios
-        .post("finish")
-        .then((res) => {
-          if(res.data.status === "ok"){
-            localStorage.setItem("installed", true);
-            this.$router.push('/');
-          }
-        })
-        .catch((error) => {
-          console.error(error);
-        });
-    },
-    nextStep() {
-      if (this.activeStep < 3) {
-        this.activeStep++;
-      }
-      if (this.activeStep ===2 ){
-        this.finish();
-      }
-    },
-    prevStep() {
-      if (this.activeStep > 0) {
-        this.activeStep--;
-      }
-    },
-    finish() {
-      this.finishInit();
-      this.$message.success(i18n.t('初始化完成'));
-    },
-    getInitAdmin() {
-      this.$axios
-        .get("init_admin")
-        .then((res) => {
-          this.init_admin = res.data.data;
-          this.loading = false;
-        })
-        .catch((error) => {
-          console.error(error);
-        });
-    },
-    submitAddUser(name) {
-      this.$refs[name].validate((valid) => {
-        if (valid) {
-          this.$axios
-            .post("user", this.adduser)
-            .then((res) => {
-              this.$Message.success(i18n.t('{0} 成功.', [name]));
-              this.nextStep();
-            })
-            .catch((error) => {
-              console.error(error);
-            });
-        }
-      });
-    },
-    handlePasswordInput(event) {
-      if (this.showPassword) {
-        this.adduser.password = event.target.value;
-      }
-    },
-    togglePasswordVisibility() {
-      this.showPassword = !this.showPassword;
-    },
-    submitSysInfo(name) {
-      this.$refs[name].validate((valid) => {
-        if (valid) {
-          this.$axios
-            .post("sysinfo", this.sysinfo)
-            .then((res) => {
-              this.$Message.success(i18n.t('{0} 成功.', [name]));
-              this.nextStep();
-            })
-            .catch((error) => {
-              this.$Message.error(i18n.t('{0} 失败.', [name]));
-              console.error(error);
-            });
-        }
-      });
+  computed: {
+    isAdmin() {
+      return this.$store.getters.isAdmin;
     },
   },
   mounted() {
-    this.isInstalled().then((isInstalled) => {
-      if (isInstalled) {
-        console.log("Installed");
-        this.$router.push('/');
-      } else {
-        console.log("Not installed");
-        this.getAdmin();
-        this.getSysConfig();
+    this.boot();
+  },
+  methods: {
+    installError(error) {
+      const e = apiError(error);
+      const msg = (e.message || "").toLowerCase();
+      if (
+        e.status === 401 ||
+        e.status === 403 ||
+        e.code === "invalid_setup_token" ||
+        /setup[_ ]?token/.test(msg)
+      ) {
+        let msg = this.$t('install.authFailed');
+        if (e.message) msg += " " + this.$t('install.serverSaid', [String(e.message)]);
+        return msg;
       }
-    }).catch((error) => {
-      console.error("Error:", error);
-    });
+      if (e.errors && e.errors.length) {
+        return e.errors.map((x) => x.msg).filter(Boolean).join(" ") || errorMessage(e);
+      }
+      return errorMessage(e, this.$t('install.requestFailed'));
+    },
+    async boot() {
+      this.loading = true;
+      this.error = "";
+      let info = null;
+      try {
+        info = await this.$store.dispatch("fetchInstalled", true);
+      } catch (e) {
+        info = this.$store.state.install;
+      }
+      info = info || {};
+      this.installed = !!info.installed;
+      this.setupRequired = !!info.setupRequired;
+      this.setupTokenRequired = info.setupTokenRequired !== false;
+      if (this.installed) {
+        this.loading = false;
+        this.$router.replace(this.$store.state.token ? "/" : "/login").catch(() => {});
+        return;
+      }
+      if (this.setupRequired) {
+        // Fresh install: create the first administrator with the setup token.
+        this.activeStep = 0;
+        this.adminExists = false;
+      } else if (this.$store.state.token && this.isAdmin) {
+        // Administrator exists and we are signed in: resume at the remaining steps.
+        this.activeStep = 1;
+        await this.loadSettings();
+      } else {
+        this.activeStep = 0;
+        this.adminExists = true;
+      }
+      this.loading = false;
+    },
+    async loadSettings() {
+      try {
+        const res = await this.$axios.get("settings");
+        const body = res.data || {};
+        const d = body.data !== undefined ? body.data : body;
+        const values = d.values || {};
+        if (typeof values["network.public_ip"] === "string" && values["network.public_ip"]) {
+          this.sysinfo.public_ip = values["network.public_ip"];
+        }
+        if (values["network.rtsp_port_start"] !== undefined) {
+          this.sysinfo.rtsp_port_start = Number(values["network.rtsp_port_start"]) || 9100;
+        }
+        if (d.revision !== undefined) this.revision = d.revision;
+      } catch (e) {
+        // Non-fatal: the user can still enter values manually.
+      }
+    },
+    submitAdmin() {
+      if (this.submitting) return;
+      this.error = "";
+      if (this.setupTokenRequired && !String(this.setupToken || "").trim()) {
+        this.error = this.$t('install.setupTokenRequired');
+        return;
+      }
+      this.$refs.adminForm.validate((valid) => {
+        if (!valid) return;
+        this.submitting = true;
+        const body = {
+          install: true,
+          username: this.adduser.username.trim(),
+          password: this.adduser.password,
+        };
+        if (String(this.setupToken || "").trim()) {
+          body.setup_token = this.setupToken.trim();
+        }
+        this.$axios
+          .post("user", body)
+          .then(async (res) => {
+            const rb = res.data || {};
+            const d = rb.data || rb || {};
+            if (!d.token) {
+              throw new Error(this.$t('install.tokenMissing'));
+            }
+            this.$store.commit("set_token", {
+              token: d.token,
+              user: {
+                name: d.username || d.name || body.username,
+                admin: d.admin !== false,
+              },
+            });
+            this.$Message.success(this.$t('install.adminCreated'));
+            this.activeStep = 1;
+            await this.loadSettings();
+          })
+          .catch((error) => {
+            this.error = this.installError(error);
+          })
+          .then(() => {
+            this.submitting = false;
+          });
+      });
+    },
+    submitNetwork() {
+      if (this.submitting) return;
+      this.error = "";
+      this.$refs.networkForm.validate((valid) => {
+        if (!valid) return;
+        this.submitting = true;
+        const payload = {
+          values: {
+            "network.public_ip": String(this.sysinfo.public_ip || "").trim(),
+            "network.rtsp_port_start": Number(this.sysinfo.rtsp_port_start),
+          },
+        };
+        if (this.revision !== null && this.revision !== undefined) {
+          payload.revision = this.revision;
+        }
+        this.$axios
+          .put("settings", payload)
+          .then((res) => {
+            const body = res.data || {};
+            const d = body.data !== undefined ? body.data : body;
+            if (d.revision !== undefined) this.revision = d.revision;
+            this.$Message.success(this.$t('install.networkSaved'));
+            this.activeStep = 2;
+          })
+          .catch((error) => {
+            this.error = this.installError(error);
+          })
+          .then(() => {
+            this.submitting = false;
+          });
+      });
+    },
+    finishSetup() {
+      if (this.finishing) return;
+      this.error = "";
+      this.finishing = true;
+      this.$axios
+        .post("finish", {})
+        .then(async () => {
+          this.$store.commit("set_install_state", {
+            loaded: true,
+            installed: true,
+            setupRequired: false,
+          });
+          this.$Message.success(this.$t('install.complete'));
+          const target = this.$store.state.token ? "/" : "/login";
+          this.$router.replace(target).catch(() => {});
+        })
+        .catch((error) => {
+          this.error = this.installError(error);
+        })
+        .then(() => {
+          this.finishing = false;
+        });
+    },
+    goLogin() {
+      this.$router.push("/login").catch(() => {});
+    },
   },
 };
 </script>
 
 <style scoped>
-
+.install-page {
+  padding: 20px 0;
+}
 .content {
-  width: 70%;
-  height: 100%;
-  margin-left: auto;
-  margin-right: auto;
-  padding: 20px;
+  width: 66%;
+  margin: 24px auto 0;
 }
-
-.password-input-container {
-  position: relative;
+.step-card {
+  padding: 6px 8px 12px;
 }
-
-.icon {
-  cursor: pointer;
-  position: absolute;
-  right: -25px; /* Adjust according to your layout */
-  top: 50%;
-  transform: translateY(-50%);
+.mb {
+  margin-bottom: 12px;
+}
+.muted {
+  color: #909399;
+  font-size: 12px;
+  line-height: 1.6;
+}
+.small {
+  font-size: 11px;
+  margin-top: 4px;
+}
+h4 {
+  margin: 6px 0 8px;
+}
+code {
+  background: #f5f7fa;
+  padding: 1px 4px;
+  border-radius: 3px;
 }
 </style>

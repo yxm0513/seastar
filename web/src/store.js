@@ -1,49 +1,189 @@
-import { defineStore } from 'pinia';
+import { createStore } from "vuex";
+import axios from "axios";
+import createPersistedState from "vuex-persistedstate";
+import { apiError } from "./utils/api";
 
-export const useConsoleStore = defineStore('console', {
-  state: () => ({
-    search_value: '',
-    expand_row: '',
-    token: '',
-    user: '',
-  }),
-  actions: {
-    set_search(value) {
-      this.search_value = value;
-    },
-    set_expand(value) {
-      this.expand_row = value;
-    },
-    set_token({ token, user }) {
-      this.token = token;
-      this.user = user || localStorage.getItem('user') || '';
-      localStorage.setItem('token', token);
-      if (this.user) localStorage.setItem('user', this.user);
-    },
-    del_token() {
-      this.token = '';
-      this.user = '';
-      localStorage.removeItem('token');
-      localStorage.removeItem('user');
-    },
-    hydrate() {
-      this.token = localStorage.getItem('token') || '';
-      this.user = localStorage.getItem('user') || '';
-    },
-  },
-});
+function readStoredUser() {
+  try {
+    const raw = localStorage.getItem("user");
+    const u = raw ? JSON.parse(raw) : null;
+    return u && u.name ? { name: u.name, admin: !!u.admin } : null;
+  } catch (e) {
+    return null;
+  }
+}
 
-// Backwards-compatible $store bridge for Options API components
-export const legacyStore = {
-  get state() {
-    return useConsoleStore();
+function normalizeUser(user) {
+  if (!user) return null;
+  if (typeof user === "string") return { name: user, admin: false };
+  const name = user.name || user.username || "";
+  if (!name) return null;
+  return { name: name, admin: !!user.admin };
+}
+
+let statsInFlight = null;
+let installedInFlight = null;
+
+const state = {
+  token: localStorage.getItem("token") || "",
+  user: readStoredUser(),
+  search_value: "",
+  expand_row: "",
+  install: {
+    loaded: false,
+    installed: localStorage.getItem("installed") === "OK",
+    setupRequired: false,
+    setupTokenRequired: false,
   },
-  commit(mutation, payload) {
-    const store = useConsoleStore();
-    if (typeof store[mutation] === 'function') {
-      store[mutation](payload);
-    } else {
-      console.warn('Unknown store mutation:', mutation);
-    }
+  system: {
+    stats: null,
+    fetchedAt: 0,
+    loading: false,
+    error: null,
+    errorAt: 0,
+    failures: 0,
   },
 };
+
+const mutations = {
+  set_search(state, value) {
+    state.search_value = value;
+  },
+  set_expand(state, value) {
+    state.expand_row = value;
+  },
+  set_token(state, payload) {
+    const p = payload || {};
+    const token = p.token || "";
+    const user = normalizeUser(p.user);
+    state.token = token;
+    state.user = token ? user : null;
+    if (token && user) {
+      localStorage.setItem("token", token);
+      localStorage.setItem("user", JSON.stringify(user));
+    } else {
+      localStorage.removeItem("token");
+      localStorage.removeItem("user");
+    }
+  },
+  del_token(state) {
+    state.token = "";
+    state.user = null;
+    localStorage.removeItem("token");
+    localStorage.removeItem("user");
+    state.system = {
+      stats: null,
+      fetchedAt: 0,
+      loading: false,
+      error: null,
+      errorAt: 0,
+      failures: 0,
+    };
+  },
+  set_install_state(state, patch) {
+    state.install = Object.assign({}, state.install, patch || {});
+    if (state.install.loaded) {
+      if (state.install.installed) localStorage.setItem("installed", "OK");
+      else localStorage.removeItem("installed");
+    }
+  },
+  SYSTEM_LOADING(state) {
+    state.system.loading = true;
+  },
+  SYSTEM_SUCCESS(state, payload) {
+    state.system.stats = payload.stats;
+    state.system.fetchedAt = payload.at;
+    state.system.loading = false;
+    state.system.error = null;
+    state.system.errorAt = 0;
+    state.system.failures = 0;
+  },
+  SYSTEM_ERROR(state, payload) {
+    state.system.loading = false;
+    state.system.error = payload.message;
+    state.system.errorAt = payload.at;
+    state.system.failures += 1;
+  },
+};
+
+const actions = {
+  fetchInstalled({ commit, state }, force) {
+    if (state.install.loaded && !force) return Promise.resolve(state.install);
+    if (installedInFlight) return installedInFlight;
+    installedInFlight = axios
+      .get("installed")
+      .then((res) => {
+        const body = res.data || {};
+        const d = body.data && typeof body.data === "object" ? body.data : body;
+        commit("set_install_state", {
+          loaded: true,
+          installed: !!d.installed,
+          setupRequired: !!d.setup_required,
+          setupTokenRequired: !!d.setup_token_required,
+        });
+        return state.install;
+      })
+      .catch(() => {
+        commit("set_install_state", { loaded: true });
+        return state.install;
+      })
+      .then((result) => {
+        installedInFlight = null;
+        return result;
+      });
+    return installedInFlight;
+  },
+  fetchStats({ commit, state }) {
+    if (!state.token) return Promise.resolve(null);
+    if (statsInFlight) return statsInFlight;
+    commit("SYSTEM_LOADING");
+    statsInFlight = axios
+      .get("stats")
+      .then((res) => {
+        const body = res.data || {};
+        const d =
+          body.data && typeof body.data === "object" ? body.data : {};
+        const merged = Object.assign({}, body, d);
+        delete merged.data;
+        delete merged.status;
+        commit("SYSTEM_SUCCESS", { stats: merged, at: Date.now() });
+        return merged;
+      })
+      .catch((error) => {
+        const e = apiError(error);
+        commit("SYSTEM_ERROR", {
+          message: e.message || e.code || "Request failed",
+          at: Date.now(),
+        });
+        throw e;
+      })
+      .then(
+        (result) => {
+          statsInFlight = null;
+          return result;
+        },
+        (err) => {
+          statsInFlight = null;
+          throw err;
+        }
+      );
+    return statsInFlight;
+  },
+};
+
+export default createStore({
+  plugins: [
+    createPersistedState({
+      storage: window.localStorage,
+      paths: ["search_value", "expand_row"],
+    }),
+  ],
+  state,
+  mutations,
+  actions,
+  getters: {
+    isAdmin: (state) => !!(state.user && state.user.admin),
+    currentUser: (state) => state.user,
+    systemStats: (state) => state.system.stats,
+  },
+});

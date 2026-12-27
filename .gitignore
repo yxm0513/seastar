@@ -1,12 +1,20 @@
+# dependencies / build output
+node_modules/
 */node_modules
-.venv
-venv/
-__pycache__/
-*.pyc
+web/dist/
 .idea
-thumbnail/*
-app/__pycache__
-db/*
-build/ffserver.tar
-venv
+.venv/
+venv/
 
+# python caches
+__pycache__/
+*.py[cod]
+.pytest_cache/
+
+# runtime data (created by the app; secrets and media never belong in git)
+data/
+videos/
+
+# environment / logs
+.env
+*.log

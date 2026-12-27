@@ -1,131 +1,113 @@
-from flask import Blueprint, request, jsonify
-import logging, os
-from vms import models
-from flask_jwt_extended import jwt_required
+"""Legacy /sysinfo compatibility endpoints (admin only).
 
-admin_mod = Blueprint('admin', __name__)
+The canonical settings API lives in settings_api.py.  /sysinfo remains as a
+thin, authenticated compatibility alias used by the install/legacy UI; it
+never accepts "installed" or arbitrary keys.
+"""
+from __future__ import annotations
 
-@admin_mod.route("/installed", methods=["GET"])
-def installed():
-    logging.info("received : %s" % request.data)
-    # 检查是否已经安装
-    installed = models.SiteConfig.query.filter_by(key = 'installed').first()
-    if installed and installed.value == "OK":
-        return jsonify({"status": "ok", 'installed': True})
-    else:
-        return jsonify({"status": "ok", 'installed': False})
+import json
 
-@admin_mod.route("/finish", methods=["POST"])
-def finish():
-    # 检查是否已经安装
-    installed = models.SiteConfig.query.filter_by(key = 'installed').first()
-    if installed:
-        installed.value = "OK"
-        return jsonify({"status": "ok"})
-    else:
-        tmp = models.SiteConfig(key="installed", value="OK")
-        tmp.save()
-        return jsonify({"status": "ok"})
+from flask import Blueprint, jsonify, request
+
+from vms import models, security, settings
+from vms.views._helpers import audit, control_lock, json_body, parse_int, validation_error
+
+admin_mod = Blueprint("admin", __name__)
 
 
-@admin_mod.route("/init_admin", methods=["GET"])
-def init_admin():
-    logging.info("received : %s" % request.data)
-    # 只有未安装, 安装完成就必须有，否则重新安装程序，或者初始化数据
-    # 如果已经有了这个用户，但为完成初始化的，就可以更新
-    admin = models.User.query.first()
-    if admin:
-        return jsonify({"status": "ok", 'data': admin})
-    else:
-        return jsonify({"status": "fail"})
-
-@admin_mod.route("/user", methods=["POST",  "GET", "PUT"])
-def user():
-    logging.info("received : %s" % request.data)
-
-    if request.method == 'POST' and 'install' in request.json:
-        username = request.json["username"]
-        password = request.json["password"]
-        installed = models.SiteConfig.query.filter_by(key="install").first()
-        if installed:
-            return jsonify({"status": "fail", 'msg': "已经安装过了，不能设置管理员"})
-        else:
-            user = models.User.query.filter_by(id=1).first()
-            if user:
-                user.name = username
-                user.update_password(password)
-                user.save()
-            else:
-                user = models.User(username, password, admin=True)
-                user.save()
-            return jsonify({"status": "ok", 'data': user.to_dict()})
-
-    @jwt_required()
-    def require_jwt():
-        if request.method == "GET":
-            users = models.User.query.all()
-            return jsonify({"status": "ok", 'data': users})
-        if request.method == "POST":
-            username = request.json["username"]
-            password = request.json["password"]
-            user = models.User.query.filter_by(name=username).first()
-            if user:
-                return jsonify({"status": "fail", 'msg':"用户已经存在"})
-            else:
-                user = models.User(username, password)
-                user.save()
-                return jsonify({"status": "ok", 'data': user.to_dict()})
-
-    return require_jwt()
+def _installed():
+    row = models.SiteConfig.query.filter_by(key="installed").first()
+    return "OK" if (row and row.value == "OK") else ""
 
 
-@admin_mod.route("/user/<string:username>", methods=["POST", "DELETE"])
-@jwt_required()
-def douser(username):
-    if request.method == "DELETE":
-        user = models.User.query.filter_by(name=username).first()
-        if user:
-            user.delete()
-            return jsonify({"status": "ok"})
-        else:
-            return jsonify({"status": "fail", 'msg':"用户不存在"})
-    if request.method == "POST":
-        password = request.json["password"]
-        user = models.User.query.filter_by(name=username).first()
-        if user:
-            user.update_password(password)
-            return jsonify({"status": "ok"})
-        else:
-            return jsonify({"status": "fail", 'msg':"用户不存在"})
+def _config_payload(flat=None):
+    flat = flat or settings.get_flat()
+    return {
+        "installed": _installed(),
+        "ip_address": flat.get("network.public_ip", ""),
+        "ff_port": flat.get("network.rtsp_port_start", 9100),
+    }
 
 
+@admin_mod.route("/sysinfo", methods=["GET"])
+@security.admin_required
+def sysinfo_get():
+    return jsonify({"status": "ok", "config": _config_payload()})
 
-# site_config, 不是隐私的数据
-@admin_mod.route("/sysinfo", methods=["GET", "POST"])
-def site_config():
-    if request.method == "GET":
-        cfg = models.SiteConfig.query.all()
-        cfg_dict = {item.key: item.value for item in cfg}
-        return jsonify({"status": "ok", "config": cfg_dict})
-    if request.method == "POST":
-        data = request.json
-        for k in data:
-            item = models.SiteConfig.query.filter_by(key= k).first()
-            if item:
-                setattr(item, k, data[k])
-                item.update()
-            else:
-                item = models.SiteConfig(k, data[k])
-                item.save()
-        cfg = models.SiteConfig.query.all()
-        cfg_dict = {item.key: item.value for item in cfg}
-        return jsonify({"status": "ok", 'data': cfg_dict})
 
-# init_db
-@admin_mod.route("/init_db", methods=["GET"])
-@jwt_required()
-def init_db():
-    logging.info("received : %s" % request.json)
-    if request.method == "GET":
-        models.init_db(data=False)
-        return jsonify({"status": "ok"})
+@admin_mod.route("/sysinfo", methods=["POST"])
+@security.admin_required
+def sysinfo_post():
+    data = json_body()
+    if data is None:
+        return security.json_error("invalid_request", "JSON object body required", 400)
+    patch = {}
+    if "ip_address" in data:
+        patch["network.public_ip"] = data["ip_address"]
+    if "ff_port" in data:
+        patch["network.rtsp_port_start"] = data["ff_port"]
+    # "installed" and unknown legacy keys are deliberately ignored here.
+    if not patch:
+        return jsonify({"status": "ok", "config": _config_payload()})
+    try:
+        with control_lock("settings"):
+            bundle = settings.update(patch)
+    except settings.SettingsValidationError as exc:
+        return validation_error(exc.errors, "invalid network settings", status=422)
+    except settings.RevisionConflict:
+        return security.json_error("revision_conflict", "settings changed concurrently", 409)
+    audit("settings.sysinfo", target="settings", detail={"fields": sorted(patch)})
+    cfg = _config_payload(bundle.get("values"))
+    return jsonify({"status": "ok", "config": cfg, "data": cfg})
+
+
+@admin_mod.route("/init_db", methods=["GET", "POST"])
+def legacy_init_db():
+    """Legacy destructive database reset was removed from the API."""
+    return security.json_error("not_found", "/init_db has been removed", 404, data={"replacement": "python -m vms.migrate_legacy"})
+
+
+def _decode_detail(raw):
+    if raw is None or raw == "":
+        return {}
+    if isinstance(raw, (dict, list)):
+        return raw
+    try:
+        return json.loads(raw)
+    except (TypeError, ValueError):
+        return raw
+
+
+@admin_mod.route("/audit", methods=["GET"])
+@security.admin_required
+def audit_list():
+    limit = 100
+    limit_raw = request.args.get("limit")
+    if limit_raw not in (None, ""):
+        try:
+            limit = parse_int(limit_raw, 1, 500)
+        except ValueError:
+            return security.json_error("invalid_request", "limit must be an integer in 1..500", 400)
+    query = models.AuditLog.query
+    action = (request.args.get("action") or "").strip()
+    if action:
+        escaped = action.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
+        query = query.filter(models.AuditLog.action.like(escaped + "%", escape="\\"))
+    actor = (request.args.get("actor") or "").strip()
+    if actor:
+        query = query.filter(models.AuditLog.actor == actor)
+    rows = query.order_by(models.AuditLog.id.desc()).limit(limit).all()
+    data = [
+        {
+            "id": row.id,
+            "created_at": models.iso(row.created_at),
+            "actor": row.actor or "",
+            "action": row.action or "",
+            "target": row.target or "",
+            "result": row.result or "",
+            "detail": _decode_detail(row.detail),
+        }
+        for row in rows
+    ]
+    return jsonify({"status": "ok", "data": data})

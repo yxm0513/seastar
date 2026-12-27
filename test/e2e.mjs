@@ -38,8 +38,8 @@ function check(name, ok, detail = '') {
 
 /* ---------------------------------------------------------------- API tests */
 async function apiTests() {
-  const sys = await fetch(`${BASE}/sysinfo`).then((r) => r.json());
-  check('GET /sysinfo', sys.status === 'ok' && sys.config, JSON.stringify(sys.config || {}));
+  const installed = await fetch(`${BASE}/installed`).then((r) => r.json());
+  check('GET /installed', installed.status === 'ok' && installed.installed === true, JSON.stringify(installed));
 
   const login = await fetch(`${BASE}/login`, {
     method: 'POST',
@@ -51,6 +51,8 @@ async function apiTests() {
   if (!token) return null;
 
   const auth = { Authorization: `Bearer ${token}` };
+  const sys = await fetch(`${BASE}/sysinfo`, { headers: auth }).then((r) => r.json());
+  check('GET /sysinfo', sys.status === 'ok' && (sys.config || sys.data), JSON.stringify(sys.config || sys.data || {}));
   const stats = await fetch(`${BASE}/stats`, { headers: auth }).then((r) => r.json());
   check(
     'GET /stats',
@@ -68,7 +70,7 @@ async function apiTests() {
   check('GET /scans', scans.status === 'ok' && Array.isArray(scans.data), `scans=${scans.data?.length}`);
 
   const ffs = await fetch(`${BASE}/ffservers`, { headers: auth }).then((r) => r.json());
-  check('GET /ffservers', ffs.status === 'ok' && Array.isArray(ffs.data), `instances=${ffs.data?.length}`);
+  check('GET /ffservers', ffs.status === 'ok' && Array.isArray(ffs.items || ffs.data), `instances=${(ffs.items || ffs.data)?.length}`);
 
   return token;
 }
@@ -244,7 +246,7 @@ async function main() {
 
     // 3. FFserver tab
     await cdp.run(`
-      [...document.querySelectorAll('.sf-tab')].find(b => b.textContent.includes('FFserver')).click()
+      [...document.querySelectorAll('.sf-tab')].find(b => b.textContent.includes('Engines')).click()
     `);
     await wait(600);
     check('UI FFserver tab works', await cdp.waitFor('.el-table'));
@@ -269,7 +271,7 @@ async function main() {
 
     // 7. Settings page
     await cdp.navigate(`${BASE}/vms/setting`);
-    check('UI settings page rendered', await cdp.waitFor('.setting-desc'));
+    check('UI settings page rendered', await cdp.waitFor('.setting-page'));
     shots.push(await cdp.screenshot('07-settings.png'));
 
     // 8. Tag editor dialog (Vue 3 tags-input compatibility)

@@ -14,10 +14,32 @@
         <i class="fas fa-video"></i>
         <span>{{ $t('首 页') }}</span>
       </router-link>
+      <router-link to="/vms/ffservers" class="sf-nav-item" active-class="is-active">
+        <i class="fas fa-server"></i>
+        <span>{{ $t('引 擎') }}</span>
+      </router-link>
       <router-link to="/vms/scan" class="sf-nav-item" active-class="is-active">
         <i class="fas fa-crosshairs"></i>
         <span>{{ $t('扫 描') }}</span>
       </router-link>
+      <router-link to="/docs" class="sf-nav-item" active-class="is-active">
+        <i class="fas fa-file-alt"></i>
+        <span>{{ $t('文 档') }}</span>
+      </router-link>
+      <template v-if="isAdmin">
+        <router-link to="/vms/upload" class="sf-nav-item" active-class="is-active">
+          <i class="fas fa-upload"></i>
+          <span>{{ $t('上 传') }}</span>
+        </router-link>
+        <router-link to="/vms/audit" class="sf-nav-item" active-class="is-active">
+          <i class="fas fa-clipboard-list"></i>
+          <span>{{ $t('审 计') }}</span>
+        </router-link>
+        <router-link to="/admin/user" class="sf-nav-item" active-class="is-active">
+          <i class="fas fa-users"></i>
+          <span>{{ $t('用 户') }}</span>
+        </router-link>
+      </template>
       <div class="sf-nav-label">{{ $t('系统') }}</div>
       <router-link to="/vms/setting" class="sf-nav-item" active-class="is-active">
         <i class="fas fa-sliders-h"></i>
@@ -43,6 +65,11 @@
 <script>
 export default {
   name: 'NavMenu',
+  computed: {
+    isAdmin() {
+      return this.$store.getters.isAdmin;
+    },
+  },
 };
 </script>
 

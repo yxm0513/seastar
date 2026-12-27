@@ -1,54 +1,75 @@
-from flask import Blueprint, request, jsonify
-import logging, os
-from vms import models
-from flask_jwt_extended import jwt_required, get_jwt_identity
+"""Markdown pages API.  Reads: any authenticated user; mutations: admin."""
+from __future__ import annotations
 
-md_mod = Blueprint('markdown', __name__)
+from flask import Blueprint, g, jsonify
+from sqlalchemy.exc import IntegrityError
 
-# get all
-@md_mod.route("/mds", methods=["POST",  "GET", "PUT"])
-@jwt_required()
-def markdowns():
-    logging.info("received : %s" % request.data)
-    if request.method == "GET":
-        md = models.Markdown.query.all()
-        for m in md:
-            if m.get_create_user():
-                m.created_user = m.get_create_user().name
-            if m.get_update_user():
-                m.updated_user = m.get_update_user().name
-        return jsonify({"status": "ok", 'data': [m.to_dict() for m in md]})
+from vms import models, security
+from vms.views._helpers import audit, json_body, validation_error
+
+md_mod = Blueprint("markdown", __name__)
 
 
-@md_mod.route("/md/<string:name>", methods=["POST", "DELETE", "GET"])
-@jwt_required()
-def markdown(name):
-    if request.method == "GET":
-        md = models.Markdown.query.filter_by(name=name).first()
-        if md:
-            return jsonify({"status": "ok", "data": md})
+@md_mod.route("/mds", methods=["GET"])
+@security.login_required
+def list_markdowns():
+    rows = models.Markdown.query.order_by(models.Markdown.id.asc()).all()
+    return jsonify({"status": "ok", "data": [row.to_dict() for row in rows]})
+
+
+@md_mod.route("/md/<string:name>", methods=["GET"])
+@security.login_required
+def get_markdown(name):
+    row = models.Markdown.query.filter_by(name=name).first()
+    if row is None:
+        # Legacy create flow: the editor opens an empty document when the page
+        # does not exist yet and POSTs to create it.  Tests and old clients
+        # rely on 200 + empty content (not 404).
+        return jsonify({"status": "ok", "data": {"name": name, "content": ""}})
+    return jsonify({"status": "ok", "data": row.to_dict()})
+
+
+@md_mod.route("/md/<string:name>", methods=["POST"])
+@security.admin_required
+def save_markdown(name):
+    data = json_body()
+    if data is None:
+        return security.json_error("invalid_request", "JSON object body required", 400)
+    content = data.get("content")
+    if not isinstance(content, str):
+        return validation_error(
+            [{"field": "content", "code": "invalid", "msg": "content must be a string"}],
+            "invalid markdown content",
+        )
+    user = g.current_user
+    row = models.Markdown.query.filter_by(name=name).first()
+    if row is not None:
+        row.update_content(content, user.id)
+        created = False
+    else:
+        try:
+            row = models.Markdown(name, content, user.id)
+            models.db.session.add(row)
+            models.db.session.commit()
+        except IntegrityError:
+            models.db.session.rollback()
+            row = models.Markdown.query.filter_by(name=name).first()
+            if row is None:
+                return security.json_error("already_exists", "markdown name is already in use", 409)
+            row.update_content(content, user.id)
+            created = False
         else:
-            return jsonify({"status": "ok", 'data': {"name":"", "content":""}})
-    if request.method == "DELETE":
-        md = models.Markdown.query.filter_by(name=name).first()
-        if md:
-            md.delete()
-            return jsonify({"status": "ok"})
-        else:
-            return jsonify({"status": "fail", 'msg':"Markdown不存在"})
-    if request.method == "POST":
-        content = request.json["content"]
-        md = models.Markdown.query.filter_by(name=name).first()
-        current_user = get_jwt_identity()
-        user = models.User.query.filter_by(name=current_user).first()
-        # 更新
-        if md:
-            md.update(content, user.id)
-            return jsonify({"status": "ok", "msg": "更新成功"})
-        else:
-        # 新建
-            name = request.json["name"]
-            content = request.json["content"]
-            md = models.Markdown(name, content, user.id)
-            md.save()
-            return jsonify({"status": "ok", "msg": "新建成功"})
+            created = True
+    audit("markdown." + ("create" if created else "update"), target=name)
+    return jsonify({"status": "ok", "msg": "新建成功" if created else "更新成功"})
+
+
+@md_mod.route("/md/<string:name>", methods=["DELETE"])
+@security.admin_required
+def delete_markdown(name):
+    row = models.Markdown.query.filter_by(name=name).first()
+    if row is None:
+        return security.json_error("not_found", "markdown not found", 404)
+    row.delete()
+    audit("markdown.delete", target=name)
+    return jsonify({"status": "ok"})
