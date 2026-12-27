@@ -1,5 +1,5 @@
 import i18n from '../lang/index'
-import {Message} from "element-ui";
+import { ElMessage as Message } from "element-plus";
 
 const showMessage = Symbol("showMessage");
 class DonMessage {

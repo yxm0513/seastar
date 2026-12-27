@@ -1,64 +1,140 @@
 <template>
-  <div class="main">
-    <el-container>
-      <el-header v-if="!$route.meta.plain" class="header">
-        <NavMenu></NavMenu>
-        <div class="language-select">
-          <LanguageSelector></LanguageSelector>
+  <div class="sf-shell">
+    <NavMenu v-if="!$route.meta.plain" />
+
+    <div class="sf-workspace">
+      <header v-if="!$route.meta.plain" class="sf-topbar">
+        <div class="sf-topbar-left">
+          <span class="sf-breadcrumb">Console</span>
+          <i class="fas fa-chevron-right sf-sep"></i>
+          <span class="sf-page-label">{{ pageTitle }}</span>
         </div>
-      </el-header>
-      <el-container>
-        <el-main>
-          <router-view :key="$route.path"></router-view>
-        </el-main>
-      </el-container>
-    </el-container>
+        <div class="sf-topbar-right">
+          <Search />
+          <span class="sf-divider"></span>
+          <LanguageSelector />
+          <User />
+        </div>
+      </header>
+
+      <main class="sf-content">
+        <router-view :key="$route.path"></router-view>
+      </main>
+    </div>
   </div>
 </template>
 
 <script>
-import i18n from './lang/index'
-
-import NavMenu from "./components/NavMenu.vue";
-import LanguageSelector from "./components/LangSelect.vue";
+import NavMenu from './components/NavMenu.vue';
+import LanguageSelector from './components/LangSelect.vue';
+import Search from './components/app/Search.vue';
+import User from './components/auth/User.vue';
 
 export default {
   components: {
     NavMenu,
-    LanguageSelector
+    LanguageSelector,
+    Search,
+    User,
   },
-  data() {
-    return {};
+  computed: {
+    pageTitle() {
+      const titles = {
+        '/vms': '首 页',
+        '/vms/scan': '扫 描',
+        '/vms/tags': '标签',
+        '/vms/setting': '设 置',
+        '/vms/about': '关 于',
+        '/vms/api': 'API',
+      };
+      return this.$t(titles[this.$route.path] || '首 页');
+    },
   },
 };
 </script>
+
 <style>
-body {
+body,
+html,
+#app {
   width: 100%;
-  height: 100%;
+  min-height: 100%;
   padding: 0;
   margin: 0;
-}
-.main {
-  width: 100%;
-  height: 100%;
-  padding: 0;
-  margin: 0;
-}
-.header {
-  background-color: #67b168;
-  padding: 0px 10px;
-  margin-bottom: 20px;
-  height: unset !important;
-  position: relative;
 }
 
-.header .language-select {
-  position: absolute;
-  right: 30px;
-  top: 1px;
+.sf-shell {
+  display: flex;
+  min-height: 100vh;
+  background: var(--sf-bg);
 }
-.header .language-select select {
-  color: white;
+
+.sf-workspace {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.sf-topbar {
+  height: 64px;
+  min-height: 64px;
+  background: var(--sf-surface);
+  border-bottom: 1px solid var(--sf-border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 28px;
+  position: sticky;
+  top: 0;
+  z-index: 20;
+}
+
+.sf-topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 13px;
+}
+.sf-breadcrumb {
+  color: var(--sf-text-muted);
+  font-weight: 500;
+}
+.sf-sep {
+  color: #cbd5e1;
+  font-size: 10px;
+}
+.sf-page-label {
+  color: var(--sf-text);
+  font-weight: 600;
+}
+
+.sf-topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.sf-divider {
+  width: 1px;
+  height: 20px;
+  background: var(--sf-border);
+}
+
+.sf-content {
+  padding: 24px 28px 36px;
+  min-height: calc(100vh - 64px);
+  box-sizing: border-box;
+}
+
+@media (max-width: 900px) {
+  .sf-shell {
+    flex-direction: column;
+  }
+  .sf-topbar {
+    padding: 0 16px;
+  }
+  .sf-content {
+    padding: 16px;
+  }
 }
 </style>

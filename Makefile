@@ -1,6 +1,17 @@
 install:
-	pip3 install -r requirements.txt
-	cd web; npm install
+	python3 -m venv .venv
+	.venv/bin/pip install -r requirements.txt
+	cd web && npm install
+
+local:
+	cd web && npm run build
+	.venv/bin/python run.py
+
+web-dev:
+	cd web && npm run dev
+
+e2e:
+	node test/e2e.mjs
 
 start:
 	pm2 start pm2.config.js

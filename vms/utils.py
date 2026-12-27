@@ -233,8 +233,8 @@ def load_env_config():
 
 
 def get_video_file_count():
-    ret = run_cmd("find /. -type f | grep -E '\.webm$|\.flv$|\.vob$|\.ogg$|\.ogv$|\.drc$|\.gifv$|\.mng$|\.avi$|\.mov$|\.qt$|\.wmv$|\.yuv$|\.rm$|\.rmvb$|/.asf$|\.amv$|\.mp4$|\.m4v$|\.mp4$|\.m?v$|\.svi$|\.3gp$|\.flv$|\.f4v$'| wc -l" )
-    t = re.findall('[\d+]', ret )
+    ret = run_cmd(r"find /. -type f | grep -E '\.webm$|\.flv$|\.vob$|\.ogg$|\.ogv$|\.drc$|\.gifv$|\.mng$|\.avi$|\.mov$|\.qt$|\.wmv$|\.yuv$|\.rm$|\.rmvb$|/.asf$|\.amv$|\.mp4$|\.m4v$|\.mp4$|\.m?v$|\.svi$|\.3gp$|\.flv$|\.f4v$'| wc -l" )
+    t = re.findall(r'[\d+]', ret )
     return t
 
 
@@ -256,7 +256,7 @@ def get_dimension(filename):
     result = subprocess.run(["ffprobe", "-v", "error", "-select_streams",
                              "v:0", "-show_entries",
                              "stream=width,height", "-of", "csv=s=x:p=0", filename],stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-    t = re.findall('[\d+|x]', result.stdout.decode("utf-8").split('\n')[-2])
+    t = re.findall(r'[\d+|x]', result.stdout.decode("utf-8").split('\n')[-2])
     return "".join(t)
 
 def get_info(filename):
@@ -268,7 +268,7 @@ def get_duration(filename):
     result = subprocess.run(["ffprobe", "-v", "error", "-show_entries",
                              "format=duration", "-of",
                              "default=noprint_wrappers=1:nokey=1", filename],stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-    t = re.findall('[\d+|\.]', result.stdout.decode('utf-8').split("\n")[-2] )
+    t = re.findall(r'[\d+|\.]', result.stdout.decode('utf-8').split("\n")[-2] )
     try:
         return float("".join(t))
     except:
@@ -278,7 +278,7 @@ def get_codec_name(filename):
     result = subprocess.run(["ffprobe", "-v", "error", "-select_streams",
                              "v:0", "-show_entries",
                              "stream=codec_name", "-of", "default=noprint_wrappers=1:nokey=1", filename],stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
-    t = re.findall('[\d+|\w+]', result.stdout.decode("utf-8").split('\n')[-2])
+    t = re.findall(r'[\d+|\w+]', result.stdout.decode("utf-8").split('\n')[-2])
     return "".join(t)
 
 

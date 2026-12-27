@@ -2,10 +2,10 @@
   <Markdown>
     <div class="md-container">
       <div>
-        <el-button type="info" icon="el-icon-document-add" circle class="add"></el-button>
+        <el-button type="info" circle class="add"><i class="fas fa-plus"></i></el-button>
         <el-dialog :title="添加"
         :close-on-click-modal="false"
-        :visible.sync="addVisible">
+        v-model="addVisible">
             <el-form class="new_form" :rules="rules" ref="form" :model="model">
               <el-form-item prop="name">
                 <el-input
@@ -16,7 +16,7 @@
                   ></el-input>
               </el-form-item>
             </el-form>
-          <div slot="footer" class="dialog-footer">
+          <template #footer><div class="dialog-footer">
           <el-button @click="editVisible = false" size="mini">{{$t('取 消')}}</el-button>
           <el-button
             type="primary"
@@ -24,13 +24,13 @@
             size="mini"
             >{{$t('确 定')}}</el-button
           >
-        </div>
+        </div></template>
         </el-dialog>
       </div>
       <el-row :gutter="20">
         <div v-for="item in pageOfItems">
           <h4>
-            <a :href="'/md/' + item.name">{{ item.name }} </a>
+            <a :href="'/docs/' + item.name">{{ item.name }} </a>
           </h4>
           <p>{{ keep300chars(item.content) }}</p>
           <el-col :span="7" :offset="17" style="font-size: 0.7em; color:#D0D3D">

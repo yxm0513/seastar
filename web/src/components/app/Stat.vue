@@ -1,63 +1,76 @@
 <template>
   <div class="stat-container">
-    <el-row :gutter="12">
-      <el-col :span="4">
-        <el-card shadow="always" class="stat-item" @click.native="emitChangeComponent(0)">
-          <i class="el-icon-files stat-icon"></i>
-          <span class="stat-value">{{$t('文件')}}: <span class="stat-value-num">{{stats.rtsp}}</span></span>
-        </el-card>
-      </el-col>
-      <el-col :span="4">
-        <el-card shadow="always" class="stat-item" @click.native="emitChangeComponent(1)">
-          <i class="el-icon-s-flag stat-icon"></i>
-          <span class="stat-value">FFserver: <span class="stat-value-num">{{stats.ffserver_live}}/{{stats.ffserver_all}}</span></span>
-        </el-card>
-      </el-col>
-      <el-col :span="4">
-        <el-card shadow="always" class="stat-item" @click.native="emitChangeComponent(2)">
-          <i class="el-icon-collection-tag stat-icon"></i>
-          <span class="stat-value">{{$t('标签')}}: <span class="stat-value-num">{{stats.tags}}</span></span>
-        </el-card>
-      </el-col>
-      <el-col :span="4">
-        <el-card shadow="always" class="stat-item">
-          <i class="el-icon-cpu stat-icon"></i>
-          <span class="stat-value"> CPU: <span class="stat-value-num">{{stats.cpu_usage}}</span></span>
-        </el-card>
-      </el-col>
-      <el-col :span="4">
-        <el-card shadow="always" class="stat-item">
-          <i class="el-icon-c-scale-to-original stat-icon"></i>
-          <span class="stat-value">Mem: <span class="stat-value-num">{{stats.mem_usage}}</span></span>
-          <!--<span style="font-size: 0.8rem;">({{stats.mem_used}}/{{stats.mem_total}})</span>-->
-        </el-card>
-      </el-col>
-      <el-col :span="4">
-        <el-card shadow="always" class="stat-item">
-          <i class="el-icon-coin stat-icon"></i>
-          <span class="stat-value">Disk: <span class="stat-value-num">{{stats.disk_usage}}</span></span>
-        </el-card>
-      </el-col>
-    </el-row>
+    <div class="stat-card stat-card--clickable" @click="emitChangeComponent(0)">
+      <div class="stat-card-top">
+        <span class="stat-label">{{ $t('文件') }}</span>
+        <span class="stat-icon stat-icon--blue"><i class="fas fa-film"></i></span>
+      </div>
+      <div class="stat-value">{{ stats.rtsp || 0 }}</div>
+      <div class="stat-hint">Indexed media files</div>
+    </div>
+
+    <div class="stat-card stat-card--clickable" @click="emitChangeComponent(1)">
+      <div class="stat-card-top">
+        <span class="stat-label">FFserver</span>
+        <span class="stat-icon stat-icon--teal"><i class="fas fa-broadcast-tower"></i></span>
+      </div>
+      <div class="stat-value">{{ stats.ffserver_live || 0 }}<span class="stat-value-sub">/{{ stats.ffserver_all || 0 }}</span></div>
+      <div class="stat-hint">Active streaming instances</div>
+    </div>
+
+    <div class="stat-card stat-card--clickable" @click="emitChangeComponent(2)">
+      <div class="stat-card-top">
+        <span class="stat-label">{{ $t('标签') }}</span>
+        <span class="stat-icon stat-icon--indigo"><i class="fas fa-tags"></i></span>
+      </div>
+      <div class="stat-value">{{ stats.tags || 0 }}</div>
+      <div class="stat-hint">Distinct tag groups</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-card-top">
+        <span class="stat-label">CPU</span>
+        <span class="stat-icon stat-icon--amber"><i class="fas fa-microchip"></i></span>
+      </div>
+      <div class="stat-value stat-value--small">{{ stats.cpu_usage || '0%' }}</div>
+      <div class="stat-hint">Processor utilization</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-card-top">
+        <span class="stat-label">Memory</span>
+        <span class="stat-icon stat-icon--purple"><i class="fas fa-server"></i></span>
+      </div>
+      <div class="stat-value stat-value--small">{{ stats.mem_usage || '0%' }}</div>
+      <div class="stat-hint">System memory</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-card-top">
+        <span class="stat-label">Disk</span>
+        <span class="stat-icon stat-icon--rose"><i class="fas fa-hdd"></i></span>
+      </div>
+      <div class="stat-value stat-value--small">{{ stats.disk_usage || '0%' }}</div>
+      <div class="stat-hint">Storage utilization</div>
+    </div>
   </div>
 </template>
 
 <script>
-import i18n from '../../lang/index';
-import {EventBus} from "components/app/event-bus";
+import { EventBus } from 'components/app/event-bus';
 
 export default {
-  components: {},
   data() {
     return {
       loading: false,
       stats: {},
-    }
+    };
   },
   mounted() {
+    this.getStat();
     this.startGetStat();
   },
-  beforeDestroy() {
+  beforeUnmount() {
     this.stopGetStat();
   },
   methods: {
@@ -76,57 +89,101 @@ export default {
       }
     },
     getStat() {
-      this.loading = true;
       this.$axios
-        .get("stats")
+        .get('stats')
         .then((res) => {
           this.stats = res.data.data;
-          this.loading = false;
         })
         .catch((error) => {
           console.log(error);
         });
     },
-  }
-}
-
+  },
+};
 </script>
 
 <style scoped>
-.el-col-5{
-	width: 20%;
-}
-
 .stat-container {
-  padding-bottom: 20px;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 16px;
+  margin-bottom: 20px;
 }
 
-.stat-item {
-  border-radius: 10px;
+.stat-card {
+  background: var(--sf-surface);
+  border: 1px solid var(--sf-border);
+  border-radius: var(--sf-radius-lg);
+  box-shadow: var(--sf-shadow-sm);
+  padding: 16px 18px;
+  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+}
+.stat-card--clickable {
+  cursor: pointer;
+}
+.stat-card--clickable:hover {
+  transform: translateY(-2px);
+  border-color: #bfdbfe;
+  box-shadow: var(--sf-shadow-md);
+}
+.stat-card-top {
   display: flex;
-  justify-content: center;
   align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
 }
-
-.stat-item:hover {
-  background-color: #7ec699;
-  border: #3c763d 1px solid;
-  color: white;
+.stat-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--sf-text-secondary);
+  letter-spacing: 0.01em;
 }
+.stat-icon {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
+}
+.stat-icon--blue { background: #eff6ff; color: #2563eb; }
+.stat-icon--teal { background: #f0fdfa; color: #0d9488; }
+.stat-icon--indigo { background: #eef2ff; color: #4f46e5; }
+.stat-icon--amber { background: #fffbeb; color: #d97706; }
+.stat-icon--purple { background: #faf5ff; color: #9333ea; }
+.stat-icon--rose { background: #fff1f2; color: #e11d48; }
 
 .stat-value {
-  font-family: "Tsukimi Rounded", serif;
-  font-style: normal;
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  color: var(--sf-text);
+  font-variant-numeric: tabular-nums;
+}
+.stat-value--small {
+  font-size: 20px;
+}
+.stat-value-sub {
+  font-size: 15px;
+  color: var(--sf-text-muted);
+  font-weight: 500;
+}
+.stat-hint {
+  margin-top: 4px;
+  font-size: 11px;
+  color: var(--sf-text-muted);
 }
 
-.stat-value-num {
-  font-weight: 900;
+@media (max-width: 1300px) {
+  .stat-container {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
 }
-
-.stat-icon {
-  color: #67b168;
-  font-weight: 900;
-  font-size: large;
+@media (max-width: 700px) {
+  .stat-container {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
-
 </style>

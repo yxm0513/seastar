@@ -13,17 +13,17 @@
         <el-table-column prop="name" :label="$t('用户名')" sortable> </el-table-column>
         <el-table-column prop="premission" :label="$t('权限')"> </el-table-column>
         <el-table-column label="Actions" width="100px">
-          <template slot-scope="props">
+          <template v-slot="props">
             <span
               style="color: Dodgerblue; margin-right: 10px"
               @click="changePassword(props.row.name)"
-              ><i class="el-icon-edit"></i
+              ><i class="fas fa-edit"></i
             ></span>
             <span
               style="color: Tomato"
               @click="deleteUser(props.row.name)"
               v-if="props.row.id !== 1"
-              ><i class="el-icon-delete"></i
+              ><i class="fas fa-trash-alt"></i
             ></span>
           </template>
         </el-table-column>
@@ -31,7 +31,7 @@
       <el-dialog
         :title="$t('更新密码')"
         :close-on-click-modal="false"
-        :visible.sync="editVisible"
+        v-model="editVisible"
       >
         <el-form :model="changepwd">
           <el-form-item :label="$t('密码')" :label-width="formLabelWidth">
@@ -43,7 +43,7 @@
             ></el-input>
           </el-form-item>
         </el-form>
-        <div slot="footer" class="dialog-footer">
+        <template #footer><div class="dialog-footer">
           <el-button @click="editVisible = false" size="mini">{{$t('取 消')}}</el-button>
           <el-button
             type="primary"
@@ -51,12 +51,12 @@
             size="mini"
             >{{$t('确 定')}}</el-button
           >
-        </div>
+        </div></template>
       </el-dialog>
       <el-dialog
         :title="$t('新增用户')"
         :close-on-click-modal="false"
-        :visible.sync="addVisible"
+        v-model="addVisible"
       >
         <el-form :model="adduser" :rules="rules" :ref="$t('添加用户')">
           <el-form-item
@@ -84,7 +84,7 @@
             ></el-input>
           </el-form-item>
         </el-form>
-        <div slot="footer" class="dialog-footer">
+        <template #footer><div class="dialog-footer">
           <el-button @click="addVisible = false" size="mini">{{$t('取 消')}}</el-button>
           <el-button
             type="primary"
@@ -92,7 +92,7 @@
             size="mini"
             >{{$t('确 定')}}</el-button
           >
-        </div>
+        </div></template>
       </el-dialog>
     </div>
   </Admin>

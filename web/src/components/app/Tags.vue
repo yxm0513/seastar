@@ -1,4 +1,11 @@
 <template>
+  <div>
+    <div class="sf-page-header">
+      <div>
+        <h1 class="sf-page-title">{{ $t('标签') }} Groups</h1>
+        <p class="sf-page-subtitle">Media files grouped by detection tags</p>
+      </div>
+    </div>
     <div class="md-container">
       <el-table :data="AfterChangeData" v-loading="loading"
         :row-key="getRowKeys"
@@ -7,7 +14,7 @@
         stripe
       >
         <el-table-column type="expand">
-          <template slot-scope="props">
+          <template v-slot="props">
             <el-row>
               <el-col :span="12">
                 <ul>
@@ -18,7 +25,7 @@
                   >
                     <span @click="getDetail(item)"
                       >{{ item.rtsp }}
-                      <i class="el-icon-info" style="margin-left: 10px"></i>
+                      <i class="fas fa-info-circle" style="margin-left: 10px"></i>
                     </span>
                     <el-divider></el-divider>
                   </li>
@@ -33,7 +40,7 @@
           </template>
         </el-table-column>
         <el-table-column :label="$t('标签')" sortable>
-          <template slot-scope="props">
+          <template v-slot="props">
             <el-tag>{{props.row.tags}}</el-tag>
           </template>
         </el-table-column>
@@ -58,6 +65,7 @@
 
       </div>
     </div>
+  </div>
 </template>
 
 <script>

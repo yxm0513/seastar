@@ -17,7 +17,7 @@ def markdowns():
                 m.created_user = m.get_create_user().name
             if m.get_update_user():
                 m.updated_user = m.get_update_user().name
-        return jsonify({"status": "ok", 'data': md})
+        return jsonify({"status": "ok", 'data': [m.to_dict() for m in md]})
 
 
 @md_mod.route("/md/<string:name>", methods=["POST", "DELETE", "GET"])

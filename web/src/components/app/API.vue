@@ -1,7 +1,6 @@
 <template>
   <div class="md-container">
-    <a href="/API.pdf" download="api.pdf">pdf</a> |
-    <a href="/docs">api doc</a>
+    <a href="/API.pdf" download="api.pdf">pdf</a>
     <API></API>
   </div>
 </template>

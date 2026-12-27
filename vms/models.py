@@ -65,6 +65,23 @@ class RTSP(db.Model, mixins):
     scan = db.relationship('Scan',
         backref=db.backref('rtsps', lazy=True))
 
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'md5': self.md5,
+            'rtsp': self.rtsp,
+            'file': self.file,
+            'path': self.path,
+            'ff_conf': self.ff_conf,
+            'thumbnail': self.thumbnail,
+            'tags': self.tags,
+            'info': self.info,
+            'status': self.status,
+            'comments': self.comments,
+            'scan_id': self.scan_id,
+            'date_added': self.date_added.strftime('%a, %d %b %Y %H:%M:%S GMT') if self.date_added else None,
+        }
+
     @classmethod
     def get_last_id(cls):
         obj = cls.query.filter(cls.rtsp.isnot(None)).all()
@@ -240,6 +257,17 @@ class Markdown(db.Model, mixins):
         self.created_by = created_by
         #self.created_user = self.get_create_user().name
         self.save()
+
+    def to_dict(self):
+        return {
+            'id': self.id,
+            'name': self.name,
+            'content': self.content,
+            'created_date': self.created_date.isoformat() if self.created_date else None,
+            'created_user': self.created_user or '',
+            'updated_date': self.updated_date.isoformat() if self.updated_date else None,
+            'updated_user': self.updated_user or '',
+        }
 
     def update(self, content, updated_by):
         self.content = content

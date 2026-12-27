@@ -1,129 +1,94 @@
-import Vue from "vue";
+import { createApp } from 'vue';
+import ElementPlus, { ElMessage, ElMessageBox } from 'element-plus';
+import 'element-plus/dist/index.css';
+import '@/assets/fontawesome-free-5.15.4-web/css/all.css';
+import DonMessage from '@/utils/index.js';
+import i18n from '@/lang/index.js';
 
-import ElementUI from "element-ui";
-import "element-ui/lib/theme-chalk/index.css";
-import "@/assets/fontawesome-free-5.15.4-web/css/all.css";
-import DonMessage from "utils"
-import i18n from '@/lang';
+import '@/assets/element.scss';
+import '@/assets/main.css';
+import App from '@/App.vue';
+import router from '@/router';
+import { createPinia } from 'pinia';
+import { legacyStore, useConsoleStore } from '@/store.js';
+import axios from 'axios';
 
-//import "@/assets/element.scss";
-import "@/assets/main.css";
-import App from "@/App.vue";
-import router from "@/router";
-import store from "@/store";
-import Plugin from "v-fit-columns";
-import axios from "axios";
+// Runtime config injected by Vite (see vite.config.js) or docker entrypoint
+const runtimeConfig = window.__STREAMIFY_CONFIG__ || {};
+const config = {
+  ip: runtimeConfig.ip || location.hostname,
+  port: runtimeConfig.port || 3700,
+};
 
-import VueMarkdownEditor from "@kangc/v-md-editor";
-import "@kangc/v-md-editor/lib/style/base-editor.css";
-
-import githubTheme from "@kangc/v-md-editor/lib/theme/github.js";
-import "@kangc/v-md-editor/lib/theme/style/github.css";
-
-// 引入所有语言包
-import hljs from "highlight.js";
-
-VueMarkdownEditor.use(githubTheme, {
-  Hljs: hljs,
-});
-Vue.prototype.$Message = new DonMessage();
-
-// use plugin
-Vue.use(ElementUI, {i18n: (key, value) => i18n.t(key, value)});
-Vue.use(Plugin);
-Vue.use(VueMarkdownEditor);
-
-Vue.config.productionTip = false;
-
-
-//var config = {"ip": location.hostname, "port": '${be_port}'}
-var config = {"ip": location.hostname, "port": '3700'}
-
-axios.defaults.baseURL = "http://" + config.ip  + ":" + config.port;
+axios.defaults.baseURL = 'http://' + config.ip + ':' + config.port;
 
 axios.interceptors.request.use(
-  (config) => {
-    let token = localStorage.getItem("token");
-    config.headers["Access-Control-Allow-Origin"] = "*";
-    config.headers["Access-Control-Allow-Methods"] =
-      "GET, POST, PATCH, PUT, DELETE, OPTIONS";
-    if (token && config["url"] !== "login") {
-      config.headers["Authorization"] = `Bearer ${token}`;
+  (cfg) => {
+    const token = localStorage.getItem('token');
+    cfg.headers['Access-Control-Allow-Origin'] = '*';
+    cfg.headers['Access-Control-Allow-Methods'] =
+      'GET, POST, PATCH, PUT, DELETE, OPTIONS';
+    if (token && cfg.url !== 'login') {
+      cfg.headers['Authorization'] = `Bearer ${token}`;
     }
-    return config;
+    return cfg;
   },
-  (error) => {
-    return Promise.reject(error);
-  }
+  (error) => Promise.reject(error)
 );
 
 axios.interceptors.response.use(
-  (response) => {
-    return response;
-  },
+  (response) => response,
   (error) => {
-    if (error.response) {
-      switch (error.response.status) {
-        case 401:
-          store.commit("del_token");
-          router.push("/login");
-      }
+    if (error.response?.status === 401) {
+      useConsoleStore().del_token();
+      router.push('/login');
     }
     return Promise.reject(error);
   }
 );
 
-
-// global variable
-Vue.prototype.$axios = axios;
-Vue.prototype.$config = config
-
-axios
-.get("sysinfo")
-.then((res) => {
-  if(res.data.status === "ok"){
-    const sysinfo = res.data.config;
-    console.log(sysinfo)
-    if (sysinfo && sysinfo.installed) {
-      localStorage.setItem("installed", "OK")
-    }
-  }
-})
-.catch((error) => {
-  console.error(error);
-});
-
-
 router.beforeEach((to, from, next) => {
-  if (to.path !== '/install' && !localStorage.installed){
-      next({
-        path: "/install",
-      });
-  }
-  else if (to.meta.required) {
+  if (to.path !== '/install' && !localStorage.installed) {
+    next({ path: '/install' });
+  } else if (to.meta.required) {
     if (localStorage.token) {
-      store.commit("set_token", localStorage.token);
+      useConsoleStore().hydrate();
       next();
     } else {
-      next({
-        path: "/login",
-      });
+      next({ path: '/login' });
     }
   } else {
     next();
   }
 });
 
-router.afterEach((to, from, next) => {});
+const app = createApp(App);
+app.config.globalProperties.$axios = axios;
+app.config.globalProperties.$config = config;
+app.config.globalProperties.$Message = new DonMessage();
+app.config.globalProperties.$message = ElMessage;
+app.config.globalProperties.$confirm = ElMessageBox.confirm;
+app.config.globalProperties.$store = legacyStore;
 
-var vm = new Vue({
-  el: "#app",
-  router,
-  store,
-  i18n,
-  render: (h) => h(App),
-});
+app.use(createPinia());
+app.use(i18n);
+app.use(router);
+app.use(ElementPlus, { i18n: (key, value) => i18n.global.t(key, value) });
 
-
-
-
+// Resolve installation state before mounting so the first route guard sees it
+axios
+  .get('sysinfo')
+  .then((res) => {
+    if (res.data.status === 'ok') {
+      const sysinfo = res.data.config;
+      if (sysinfo && sysinfo.installed) {
+        localStorage.setItem('installed', 'OK');
+      }
+    }
+  })
+  .catch((error) => {
+    console.error('sysinfo check failed:', error);
+  })
+  .finally(() => {
+    app.mount('#app');
+  });

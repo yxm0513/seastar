@@ -48,5 +48,7 @@ ADD requirements.txt ./
 RUN pip install -r requirements.txt -i https://mirrors.aliyun.com/pypi/simple/
 ADD ./ ./
 
-ENTRYPOINT ["/bin/sh", "-c" , " if [ -z \"${ip}\" ]; then       echo \"IP is mandatory, please run with -e ip=xxxx\"; exit 1; fi && envsubst '${fe_port}' < /etc/nginx/nginx.conf.sample  > /etc/nginx/nginx.conf && envsubst '${be_port}' < /web/build.js  > /web/build.js.back && mv /web/build.js.back /web/build.js && nginx && cron && gunicorn -b '0.0.0.0:'${be_port} run:app"]
+COPY build/entrypoint.sh /entrypoint.sh
+RUN chmod +x /entrypoint.sh
+ENTRYPOINT ["/entrypoint.sh"]
 

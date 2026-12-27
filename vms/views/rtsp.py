@@ -76,11 +76,11 @@ def rtsps(page=None):
     if request.method == "GET":
         if page:
             per_page = 30
-            all = models.RTSP.query.order_by(models.RTSP.id.desc()).paginate(int(page),per_page,error_out=False)
-            return jsonify({"status": "ok", 'data': {'items': all.items, 'total': all.total }})
+            all = models.RTSP.query.order_by(models.RTSP.id.desc()).paginate(page=int(page), per_page=per_page, error_out=False)
+            return jsonify({"status": "ok", 'data': {'items': [r.to_dict() for r in all.items], 'total': all.total }})
         else:
             all = models.RTSP.query.order_by(models.RTSP.id.desc()).all() # delete is -1
-            return jsonify({"status": "ok", 'data': all})
+            return jsonify({"status": "ok", 'data': [r.to_dict() for r in all]})
     if request.method == "PUT":
         ids = request.json["ids"]
         tags = request.json["form"]["tags"]
@@ -318,12 +318,11 @@ def search():
         #all = models.RTSP.query.msearch(q,limit=20).all()
         if page:
             per_page = 30
-            all = models.RTSP.query.msearch(q).paginate(int(page),per_page,error_out=False)
-            return jsonify({"status": "ok", 'data': {'items': all.items, 'total': all.total }})
+            all = models.RTSP.query.msearch(q).paginate(page=int(page), per_page=per_page, error_out=False)
+            return jsonify({"status": "ok", 'data': {'items': [r.to_dict() for r in all.items], 'total': all.total }})
         else:
             all = models.RTSP.query.msearch(q).all()
-            logging.info(f"search result: {all}")
-            return jsonify({"status": "ok", "data": {'items': all, 'total': len(all) }})
+            return jsonify({"status": "ok", "data": {'items': [r.to_dict() for r in all], 'total': len(all) }})
 
 
 @rtsp_mod.route("/scan/<int:scan_id>", methods=["GET"])

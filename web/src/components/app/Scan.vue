@@ -1,25 +1,32 @@
 <template>
+  <div>
+    <div class="sf-page-header">
+      <div>
+        <h1 class="sf-page-title">{{ $t('扫 描') }} History</h1>
+        <p class="sf-page-subtitle">Media discovery jobs and scan logs</p>
+      </div>
+    </div>
     <div class="md-container">
       <div  @click="toggle_scan" v-if="!loading">
         <el-button :type="getTypeByScaning" circle class="scan">
           <span v-if="scanning">
-            <i class="el-icon-loading switch-button"></i>
+            <i class="fas fa-spinner fa-spin switch-button"></i>
           </span>
           <span v-else>
-            <i class="el-icon-switch-button switch-button" ></i>
+            <i class="fas fa-power-off switch-button" ></i>
           </span>
         </el-button>
       </div>
 
       <el-dialog
       title="确认停止扫描"
-      :visible.sync="dialogVisible"
+      v-model="dialogVisible"
       width="30%">
       <span>确定要停止扫描吗？</span>
-      <span slot="footer" class="dialog-footer">
+      <template #footer><span class="dialog-footer">
         <el-button @click="dialogVisible = false">取消</el-button>
         <el-button type="primary" @click="confirm_stop_scan">确认</el-button>
-      </span>
+      </span></template>
     </el-dialog>
       <el-table
         :data="scans"
@@ -31,14 +38,14 @@
         @expand-change="handleExpandChange"
       >
         <el-table-column type="expand">
-          <template slot-scope="scope">
+          <template v-slot="scope">
             <h5>{{$t('扫描日志')}}</h5>
             <pre>{{ scope.row.log }}</pre>
           </template>
         </el-table-column>
         <el-table-column prop="id" label="ID" width="90"> </el-table-column>
         <el-table-column label="Percentage">
-          <template slot-scope="scope">
+          <template v-slot="scope">
             <el-progress
               :text-inside="true"
               :stroke-width="26"
@@ -47,7 +54,7 @@
           </template>
         </el-table-column>
         <el-table-column label="Status" width="150">
-          <template slot-scope="scope">
+          <template v-slot="scope">
             <el-button
               :type="getTypeByValue(scope.row.status)"
               style="width: 100%; height: 50%"
@@ -57,6 +64,7 @@
         </el-table-column>
       </el-table>
     </div>
+  </div>
 </template>
 
 <script>
@@ -233,33 +241,53 @@ export default {
 
 <style scoped>
 .scan {
-  margin-right: 40px;
+  margin-right: 16px;
   float: right;
-  font-weight: bold;
-  background-color: transparent;
+  font-weight: 600;
+  border: 1px solid var(--sf-border);
+  background: var(--sf-surface);
+  color: var(--sf-brand);
+  box-shadow: var(--sf-shadow-sm);
 }
-
 .switch-button {
-  font-weight: bold;
-  color: #985f0d;
+  font-weight: 600;
+  color: var(--sf-brand);
 }
-
 .switch-button:hover {
-  color: black;
+  color: var(--sf-brand-hover);
   cursor: pointer;
 }
 .el-button.is-circle {
-  padding: 8px;
+  padding: 10px;
 }
 button {
-  padding: 8px 13px;
-  line-height: 1;
   font-family: inherit;
-  font-size: 0.7rem;
-  color: black;
 }
 
 pre {
   white-space: pre-wrap;
+  font-family: var(--sf-font-mono);
+  font-size: 12px;
+}
+
+.el-table .el-button--success {
+  background-color: var(--sf-success);
+  border-color: var(--sf-success);
+  color: #fff;
+}
+.el-table .el-button--danger {
+  background-color: var(--sf-danger);
+  border-color: var(--sf-danger);
+  color: #fff;
+}
+.el-table .el-button--warning {
+  background-color: var(--sf-warning);
+  border-color: var(--sf-warning);
+  color: #fff;
+}
+.el-table .el-button--info {
+  background-color: #64748b;
+  border-color: #64748b;
+  color: #fff;
 }
 </style>

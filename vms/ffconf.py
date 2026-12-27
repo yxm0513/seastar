@@ -13,10 +13,10 @@ class FfConf():
             tmp = self.content.split("<", 1)
             self.header = tmp[0].strip()
             self.entries = '<' + tmp[1].strip()
-            self.rtsps = re.findall("(?P<config><Stream (?P<id>\d+)>\nFile \"(?P<file>.*)\"\nFormat rtp\n<\/Stream>)", self.entries)
+            self.rtsps = re.findall(r"(?P<config><Stream (?P<id>\d+)>\nFile \"(?P<file>.*)\"\nFormat rtp\n<\/Stream>)", self.entries)
             # ('<Stream 1>\nFile "/tmp/3.mp4"\nFormat rtp\n</Stream>', '1', '/tmp/3.mp4')
             # (string, index, file)
-            self.port  = re.findall("RTSPPort (?P<port>\d+)", self.header)[0]
+            self.port  = re.findall(r"RTSPPort (?P<port>\d+)", self.header)[0]
         else: # new
             self.header ='''RTSPPort %s
 HTTPBindAddress 0.0.0.0

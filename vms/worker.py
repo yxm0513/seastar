@@ -6,8 +6,8 @@ sys.path.append(os.path.join(dir_path, ".."))
 
 from vms import app, models, config, utils, ffconf
 
-broker = 'redis://localhost:6379/0'
-backend = 'redis://localhost:6379/0'
+broker = os.environ.get('STREAMIFY_REDIS_URL', 'redis://localhost:6379/0')
+backend = broker
 
 celery_app = Celery('vms', broker=broker, backend=backend)
 

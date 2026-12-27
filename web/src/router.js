@@ -1,22 +1,16 @@
-import i18n from './lang/index'
-import Vue from "vue";
-import router from "vue-router";
+import { createRouter, createWebHistory } from 'vue-router';
 import Install from "./components/admin/Install.vue";
 import Vms from "./components/app/Vms.vue";
-import Tags from "./components/app/Tags.vue";
 import Setting from "./components/app/Setting.vue";
 import Scan from "./components/app/Scan.vue";
 import About from "./components/app/About.vue";
 import API from "./components/app/API.vue";
 import Login from "./components/auth/Login.vue";
 import User from "./components/admin/User.vue";
-import MarkdownHome from "./components/markdown/Home.vue";
-import Page from "./components/markdown/Page.vue";
 import NotFound from "./components/NotFound.vue";
 
-Vue.use(router);
-
-export default new router({
+export default createRouter({
+  history: createWebHistory(),
   routes: [
       {
       path: "/install",
@@ -46,8 +40,7 @@ export default new router({
     },
     {
       path: "/vms/tags",
-      name: "Tags",
-      component: Tags,
+      redirect: "/vms?tab=2",
     },
     {
       path: "/vms/scan",
@@ -75,20 +68,9 @@ export default new router({
       component: User,
     },
     {
-      path: "/mds",
-      name: "MarkdownHome",
-      component: MarkdownHome,
-    },
-    {
-      path: "/md/*",
-      name: "Page",
-      component: Page,
-    },
-    {
       path: "/:catchAll(.*)*",
       name: "NotFound",
       component: NotFound,
     },
   ],
-  mode: "history",
 });

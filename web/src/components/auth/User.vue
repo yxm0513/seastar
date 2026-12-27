@@ -4,14 +4,14 @@
       class="avatar-container"
       trigger="click"
     >
-      <el-avatar shape="circle" :size="30" :src="circleUrl"></el-avatar>
-      <el-dropdown-menu slot="dropdown" class="dropdown-menu">
+      <span class="sf-avatar">{{ (user || 'A').charAt(0).toUpperCase() }}</span>
+      <template #dropdown><el-dropdown-menu class="dropdown-menu">
         <div class="username">{{$t('用户：{0}', [user])}}</div>
         <el-dropdown-item divided> Profile</el-dropdown-item>
         <el-dropdown-item>
           <div @click="logout">{{$t('登出')}}</div>
         </el-dropdown-item>
-      </el-dropdown-menu>
+      </el-dropdown-menu></template>
     </el-dropdown>
   </div>
 </template>
@@ -43,19 +43,31 @@ export default {
 <style scoped>
 .avatar-container {
   cursor: pointer;
-  transition: background 0.3s;
+  display: flex;
+  align-items: center;
+}
+.sf-avatar {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #2563eb, #0d9488);
+  color: #fff;
+  font-weight: 700;
+  font-size: 13px;
+  box-shadow: 0 2px 6px rgba(37, 99, 235, 0.28);
 }
 .dropdown-menu {
   min-width: 150px;
 }
-
 .dropdown-menu * {
   font-size: small;
 }
-
 .dropdown-menu .username {
   padding: 0 20px;
-  font-weight: bold;
+  font-weight: 600;
+  color: var(--sf-text-secondary);
 }
-
 </style>

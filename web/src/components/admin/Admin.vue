@@ -5,7 +5,7 @@
         <el-col :span="2">
           <span v-on:click="Clicked">
             <i
-              :class="isCollapse ? 'el-icon-s-unfold' : 'el-icon-s-fold'"
+              :class="isCollapse ? 'fas fa-indent' : 'fas fa-bars'"
               style="color: #092423; font-size: 25px; margin-top: 10px"
             ></i>
           </span>

@@ -283,7 +283,7 @@ export default {
               this.nextStep();
             })
             .catch((error) => {
-              this.$Message.fail(i18n.t('{0} 失败.', [name]));
+              this.$Message.error(i18n.t('{0} 失败.', [name]));
               console.error(error);
             });
         }
@@ -294,7 +294,6 @@ export default {
     this.isInstalled().then((isInstalled) => {
       if (isInstalled) {
         console.log("Installed");
-        this.$message.info("system inited before.")
         this.$router.push('/');
       } else {
         console.log("Not installed");

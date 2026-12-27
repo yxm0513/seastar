@@ -1,16 +1,24 @@
 <template>
   <div class="table-container">
-      <el-dropdown class="dropdown">
-        <el-button class="dropbtn" type="success" plain size="mini">{{$t('批量')}} <i class="el-icon-caret-right el-icon--right"></i></el-button>
-        <el-dropdown-menu slot="dropdown" class="dropdown-menu">
+      <div class="sf-toolbar">
+        <div>
+          <h3 class="sf-toolbar-title">{{ $t('文件') }}</h3>
+          <span class="sf-toolbar-sub">Media assets and RTSP stream endpoints</span>
+        </div>
+        <el-dropdown class="dropdown">
+          <el-button class="dropbtn" type="primary" plain size="small">
+            <i class="fas fa-tasks"></i> {{$t('批量')}} <i class="fas fa-chevron-down"></i>
+          </el-button>
+        <template #dropdown><el-dropdown-menu class="dropdown-menu">
           <el-dropdown-item>
             <span @click="batchUpdate" :disabled="selected.length == 0">{{$t('更新')}}</span>
           </el-dropdown-item>
           <el-dropdown-item>
             <span @click="batchDelete" :disabled="selected.length == 0">{{$t('删除')}}</span>
           </el-dropdown-item>
-        </el-dropdown-menu>
-      </el-dropdown>
+        </el-dropdown-menu></template>
+        </el-dropdown>
+      </div>
       <el-table
         :data="videos"
         ref="table"
@@ -23,7 +31,7 @@
       >
         <el-table-column type="selection" width="55"> </el-table-column>
         <el-table-column type="expand">
-          <template slot-scope="props">
+          <template v-slot="props">
             <el-row>
               <el-col :span="12">
                 <video
@@ -43,47 +51,46 @@
               style="margin-top: 8px"
             >
               <el-descriptions-item>
-                <template slot="label"> Scan ID: </template>
+                <template #label> Scan ID: </template>
                 {{ props.row.scan_id }}
               </el-descriptions-item>
               <el-descriptions-item>
-                <template slot="label"> MD5: </template>
+                <template #label> MD5: </template>
                 {{ props.row.md5 }}
               </el-descriptions-item>
               <el-descriptions-item>
-                <template slot="label"> Added Time: </template>
+                <template #label> Added Time: </template>
                 {{ props.row.date_added }}
               </el-descriptions-item>
               <el-descriptions-item>
-                <template slot="label"> FFserver Config: </template>
+                <template #label> FFserver Config: </template>
                 {{ props.row.ff_conf }}
               </el-descriptions-item>
               <el-descriptions-item>
-                <template slot="label"> Path: </template>
+                <template #label> Path: </template>
                 {{ props.row.path }}
               </el-descriptions-item>
               <el-descriptions-item>
-                <template slot="label"> Comments: </template>
+                <template #label> Comments: </template>
                 {{ props.row.comments }}
               </el-descriptions-item>
               <el-descriptions-item>
-                <template slot="label">{{$t('同一文件的RTSP')}}</template>
+                <template #label>{{$t('同一文件的RTSP')}}</template>
                 {{ md5_rtsp }}
               </el-descriptions-item>
               <el-descriptions-item>
-                <el-drawer :visible.sync="drawer" :with-header="false">
+                <el-drawer v-model="drawer" :with-header="false">
                   <span
                     ><H2 style="text-align: center"> Info </H2>
                     <pre class="details">{{ detail }} </pre>
                   </span>
                 </el-drawer>
-                <template slot="label" >{{$t('详情：')}}</template>
+                <template #label>{{$t('详情：')}}</template>
                 <el-link
                   type="info"
-                  icon="el-icon-info"
                   @click="get_detail(props.row.id)"
                   style="font-size: 0.7rem"
-                  >{{$t('查看')}}</el-link
+                  ><i class="fas fa-info-circle"></i> {{$t('查看')}}</el-link
                 >
               </el-descriptions-item>
             </el-descriptions>
@@ -92,21 +99,19 @@
           </template>
         </el-table-column>
         <el-table-column prop="file" :label="$t('文件')" sortable>
-          <template slot-scope="props">
+          <template v-slot="props">
             <el-popover placement="top-start" width="200" trigger="hover">
               <el-image :src="get_image(props.row)"></el-image>
-              <span slot="reference">{{ props.row.file }}</span>
+              <template #reference><span>{{ props.row.file }}</span></template>
             </el-popover>
           </template>
         </el-table-column>
         <el-table-column prop="rtsp" label="RTSP" sortable>
           <template #default="{ row }">
-            <el-link :underline="false">
-              {{ row.rtsp }}
-            </el-link>
+            <span class="sf-mono rtsp-text">{{ row.rtsp }}</span>
             <i v-if="row.rtsp"
-               style="margin-left: 4px; cursor: pointer"
-               class="el-icon-document-copy"
+               class="fas fa-copy copy-icon"
+               title="Copy RTSP URL"
                @click="copyText(row.rtsp)"></i>
           </template>
         </el-table-column>
@@ -124,19 +129,19 @@
       </template>
         </el-table-column>
         <el-table-column :label="$t('执行')" width="100px">
-          <template slot-scope="props">
+          <template v-slot="props">
             <span
-              style="color: Dodgerblue; margin-right: 10px"
-              class="myhover"
+              class="sf-action"
+              title="Edit tags"
               @click="editVideo(props.row)"
-              ><i class="el-icon-collection-tag"></i
+              ><i class="fas fa-tag"></i
             ></span>
             <span
-              style="color: Tomato"
-              class="myhover"
+              class="sf-action sf-action--danger"
+              title="Delete"
               @click="deleteVideo(props.row.id, props.row.file)"
               v-if="last_action != 'getDeletedVideos'"
-              ><i class="el-icon-delete"></i
+              ><i class="fas fa-trash-alt"></i
             ></span>
           </template>
         </el-table-column>
@@ -154,7 +159,7 @@
       <el-dialog
         :title="$t('更新')"
         :close-on-click-modal="false"
-        :visible.sync="editVisible"
+        v-model="editVisible"
         @close="handleCloseEdit"
       >
         <el-form :model="form" label-position="left">
@@ -183,17 +188,17 @@
             ></el-input>
           </el-form-item>
         </el-form>
-        <div slot="footer" class="dialog-footer">
+        <template #footer><div class="dialog-footer">
           <el-button @click="editVisible = false" size="mini">{{$t('取 消')}}</el-button>
           <el-button type="primary" @click="submitVideo(form.id)" size="mini"
             >{{$t('确 定')}}</el-button
           >
-        </div>
+        </div></template>
       </el-dialog>
       <el-dialog
         :title="$t('批量更新')"
         :close-on-click-modal="false"
-        :visible.sync="batchUpdateVisible"
+        v-model="batchUpdateVisible"
       >
         <el-form :model="form">
           <el-form-item :label="$t('文件名')" :label-width="formLabelWidth">
@@ -220,16 +225,16 @@
             ></el-input>
           </el-form-item>
         </el-form>
-        <div slot="footer" class="dialog-footer">
+        <template #footer><div class="dialog-footer">
           <el-button @click="batchUpdateVisible = false" size="mini"
             >{{$t('取 消')}}</el-button
           >
           <el-button type="primary" @click="batchUpdateSubmit" size="mini"
             >{{$t('确 定')}}</el-button
           >
-        </div>
+        </div></template>
       </el-dialog>
-      <el-dialog :title="deletedialogTitle" :visible.sync="batchDeleteVisible">
+      <el-dialog :title="deletedialogTitle" v-model="batchDeleteVisible">
         <el-form :model="form">
           <el-form-item :label="$t('文件名')" :label-width="formLabelWidth">
             <span v-for="file in form.files">
@@ -237,21 +242,21 @@
             </span>
           </el-form-item>
         </el-form>
-        <div slot="footer" class="dialog-footer">
+        <template #footer><div class="dialog-footer">
           <el-button @click="batchDeleteVisible = false" size="mini"
             >{{$t('取 消')}}</el-button
           >
           <el-button type="primary" @click="batchDeleteSubmit" size="mini"
             >{{$t('确 定')}}</el-button
           >
-        </div>
+        </div></template>
       </el-dialog>
     </div>
 </template>
 
 <script>
 import i18n from '../../lang/index'
-import VueTagsInput from '@johmun/vue-tags-input';
+import VueTagsInput from '@sipec/vue3-tags-input';
 
 export default {
   components: {
@@ -301,10 +306,10 @@ export default {
   },
   methods: {
     get_video_url(row) {
-      return "http://" + this.$config.ip  + ":3700/video/" + row.id;
+      return "http://" + this.$config.ip + ":" + this.$config.port + "/video/" + row.id;
     },
     get_image(row) {
-      return "http://" + this.$config.ip + ":3700/thumbnail/" + row.thumbnail;
+      return "http://" + this.$config.ip + ":" + this.$config.port + "/thumbnail/" + row.thumbnail;
     },
     copyText(text) {
       const input = document.createElement('input');
@@ -547,23 +552,76 @@ export default {
 .table-container {
   position: relative;
   width: 100%;
-  overflow-x: auto;
+  background: var(--sf-surface);
+  border: 1px solid var(--sf-border);
+  border-radius: var(--sf-radius-lg);
+  box-shadow: var(--sf-shadow-sm);
+  padding: 18px 20px 12px;
+  box-sizing: border-box;
 }
-
+.sf-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.sf-toolbar-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--sf-text);
+}
+.sf-toolbar-sub {
+  font-size: 12px;
+  color: var(--sf-text-muted);
+}
 .dropdown {
-  float: right;
-  margin: 3px 20px;
+  display: inline-block;
 }
-
 .dropbtn {
-  border-radius: 5px;
-  margin-right: 15px;
+  border-radius: var(--sf-radius);
+}
+.rtsp-text {
+  color: var(--sf-text-secondary);
+  word-break: break-all;
+}
+.copy-icon {
+  margin-left: 8px;
+  color: var(--sf-text-muted);
+  cursor: pointer;
+  font-size: 12px;
+  transition: color 0.15s ease;
+}
+.copy-icon:hover {
+  color: var(--sf-brand);
+}
+.sf-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  margin-right: 4px;
+  border-radius: 6px;
+  color: var(--sf-brand);
+  cursor: pointer;
+  font-size: 12px;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+.sf-action:hover {
+  background: var(--sf-brand-soft);
+}
+.sf-action--danger {
+  color: var(--sf-danger);
+}
+.sf-action--danger:hover {
+  background: var(--sf-danger-soft);
 }
 .pagination-container {
   display: flex;
   align-items: center;
   justify-content: center;
-  margin: 20px 0 30px 0;
+  margin: 20px 0 8px 0;
 }
 .details {
   padding: 5px;

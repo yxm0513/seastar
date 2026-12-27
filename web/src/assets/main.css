@@ -1,30 +1,53 @@
+/* Shared layout helpers for Streamify */
+
 .myhover {
   cursor: pointer;
-  color: #409eff;
+  color: var(--sf-brand);
+  transition: color 0.15s ease;
 }
-.jsoneditor-vue {
-  height: 100% !important;
-}
-div.jsoneditor {
-  color: #1a1a1a !important;
-  border: 1px solid #d4d6d6 !important;
-  margin-bottom: 10px;
-}
-div.jsoneditor-menu {
-  height: 30px !important;
-  background-color: #d4d6d6 !important;
-  border-bottom: 1px solid #d4d6d6 !important;
-  padding: 0px !important;
-}
-.jsoneditor-poweredBy {
-  display: none;
+.myhover:hover {
+  color: var(--sf-brand-hover);
 }
 
 .md-container {
-  max-width: 85%;
-  margin-left: auto;
-  margin-right: auto;
+  width: 100%;
+  background: var(--sf-surface);
+  border: 1px solid var(--sf-border);
+  border-radius: var(--sf-radius-lg);
+  box-shadow: var(--sf-shadow-sm);
+  padding: 20px 24px;
+  box-sizing: border-box;
+}
 
-  margin-top: 20px;
-  margin-bottom: 20px;
+.sf-page-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 18px;
+}
+.sf-page-title {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--sf-text);
+  letter-spacing: -0.01em;
+}
+.sf-page-subtitle {
+  margin: 4px 0 0;
+  font-size: 13px;
+  color: var(--sf-text-secondary);
+}
+.sf-toolbar-title {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--sf-text);
+}
+.sf-toolbar-sub {
+  font-size: 12px;
+  color: var(--sf-text-muted);
+}
+.sf-mono {
+  font-family: var(--sf-font-mono);
+  font-size: 12px;
 }

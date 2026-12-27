@@ -32,21 +32,26 @@ export default {
 </script>
 
 <style scoped>
-
 .language-selector {
-  margin-top: 3px;
-  width: 50px;
-  height: 0.8rem;
+  width: 62px;
 }
 .language-selector select {
-  border: none;
+  width: 100%;
+  height: 32px;
+  border: 1px solid var(--sf-border);
+  border-radius: var(--sf-radius);
+  background-color: #f8fafc;
+  color: var(--sf-text-secondary);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  padding: 0 6px;
   outline: none;
-  background-color: transparent;
+  cursor: pointer;
 }
-
+.language-selector select:hover,
 .language-selector select:focus {
-  border: none;
-  outline: none;
-  background-color: transparent;
+  border-color: var(--sf-brand);
+  color: var(--sf-brand);
 }
 </style>
