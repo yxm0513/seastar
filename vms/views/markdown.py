@@ -1,13 +1,13 @@
 """Markdown pages API.  Reads: any authenticated user; mutations: admin."""
 from __future__ import annotations
 
-from flask import Blueprint, g, jsonify
+from vms.http import Router, g, jsonify
 from sqlalchemy.exc import IntegrityError
 
 from vms import models, security
 from vms.views._helpers import audit, json_body, validation_error
 
-md_mod = Blueprint("markdown", __name__)
+md_mod = Router()
 
 
 @md_mod.route("/mds", methods=["GET"])

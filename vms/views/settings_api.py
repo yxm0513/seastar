@@ -1,12 +1,12 @@
 """Typed settings API (admin only).  Hot-readable; no restart required."""
 from __future__ import annotations
 
-from flask import Blueprint, jsonify
+from vms.http import Router, jsonify
 
 from vms import security, settings
 from vms.views._helpers import audit, control_lock, json_body, validation_error
 
-settings_mod = Blueprint("settings", __name__)
+settings_mod = Router()
 
 
 def _bundle_response(bundle):

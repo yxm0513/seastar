@@ -72,11 +72,11 @@ def _install_fake_tools(tmp_path, monkeypatch, *, ffprobe_ok=True, ffmpeg_ok=Tru
 
 
 def _scan_row(app, scan_id):
-    with app.app_context():
+    with models.db.session_context():
         row = models.db.session.get(models.Scan, scan_id)
         empty = models.db.session.get(models.Scan, -1)
         assert empty is None
-    with app.app_context():
+    with models.db.session_context():
         row = models.db.session.get(models.Scan, scan_id)
         if row is None:
             return None
@@ -98,7 +98,7 @@ def _scan_row(app, scan_id):
 
 
 def _rtsp_rows(app):
-    with app.app_context():
+    with models.db.session_context():
         rows = models.RTSP.query.order_by(models.RTSP.id.asc()).all()
         return [
             {

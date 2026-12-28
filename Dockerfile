@@ -1,13 +1,13 @@
 # syntax=docker/dockerfile:1
 #
-# SeaStar mid-term appliance image: Flask API (gunicorn) + SeaStar agent
+# SeaStar mid-term appliance image: FastAPI (uvicorn workers) + SeaStar agent
 # (MediaMTX supervisor, FFmpeg publishers, scanner, governor) in one container.
 #
 #   build:  docker build -t seastart:midterm .
 #   run:    docker compose up -d --build     (see docker-compose.yml / .env.example)
 #
 # Stages:
-#   web-build  Node 20 + webpack 3 -> web/dist (served by Flask; no nginx needed)
+#   web-build  Node 22 + Vite -> web/dist (served by FastAPI; no nginx needed)
 #   mediamtx   pinned MediaMTX release, checksum-verified
 #   runtime    python:3.12-slim + ffmpeg/ffprobe + util-linux (flock) + tini
 #
@@ -15,16 +15,15 @@
 # The image intentionally contains no ffserver, cron, screen, Redis or Celery.
 
 ARG PYTHON_IMAGE=python:3.12-slim
-ARG NODE_IMAGE=node:20-bookworm-slim
+ARG NODE_IMAGE=node:22-bookworm-slim
 
 # ---------------------------------------------------------------------------
-# 1. Frontend build (Vue 2 + webpack 3, Node 20 with openssl-legacy-provider)
+# 1. Frontend build (Vue 3 + Vite 8, Node 22)
 # ---------------------------------------------------------------------------
 FROM ${NODE_IMAGE} AS web-build
 WORKDIR /src/web
 
-# node-sass 4.x has no prebuilt binding for Node 20; the app no longer uses
-# SCSS, so dependency install scripts are skipped.
+# No native install scripts are required for the production bundle.
 COPY web/package.json web/package-lock.json ./
 RUN npm ci --ignore-scripts --no-audit --no-fund
 
@@ -68,10 +67,12 @@ RUN set -eux; \
 # ---------------------------------------------------------------------------
 FROM ${PYTHON_IMAGE} AS runtime
 
-ENV PYTHONDONTWRITEBYTECODE=1 \
+ENV HOME=/data \
+    PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
+    SEASTART_ENV=production \
     SEASTART_DATA_DIR=/data \
     SEASTART_VIDEO_ROOT=/smb \
     SEASTART_MEDIAMTX_BIN=/usr/local/bin/mediamtx \
@@ -103,7 +104,12 @@ COPY --from=mediamtx /out/mediamtx /usr/local/bin/mediamtx
 RUN chmod +x /app/scripts/docker-entrypoint.sh /app/scripts/dev.sh \
  && mkdir -p /data /smb \
  && python -m compileall -q /app/vms /app/run.py \
- && test -f /app/web/dist/index.html
+ && test -f /app/web/dist/index.html \
+ && groupadd --system --gid 10001 seastar \
+ && useradd --system --uid 10001 --gid seastar --no-create-home seastar \
+ && chown -R seastar:seastar /app /data /smb
+
+USER seastar:seastar
 
 # SQLite DB, engine configs/logs, thumbnails, secrets live under /data.
 # The video library (storage.video_root) lives under /smb.

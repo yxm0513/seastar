@@ -10,7 +10,7 @@ import datetime
 import stat
 
 import pytest
-from flask_jwt_extended import create_access_token
+from vms.security import create_access_token
 
 from vms import config, models, security
 
@@ -230,7 +230,7 @@ def test_make_token_contains_identity_and_version(app):
     user = models.User(name="carol", password="carolpass", admin=True).save()
     token = security.make_token(user)
     assert isinstance(token, str) and token.count(".") == 2
-    from flask_jwt_extended import decode_token
+    from vms.security import decode_token
 
     decoded = decode_token(token)
     assert decoded["sub"] == "carol"
@@ -274,7 +274,7 @@ def test_admin_claim_is_rechecked_against_database(client, admin):
     # A token that claims admin must still be an admin in the DB.
     from vms.models import User, db
 
-    with client.application.app_context():
+    with models.db.session_context():
         user = User(name="demote-me", password="demotepass1", admin=True).save()
         token = security.make_token(user)
         assert token
@@ -293,7 +293,7 @@ def test_admin_claim_is_rechecked_against_database(client, admin):
 def test_expired_token_is_rejected_with_json_error(client, admin):
     from vms.models import User
 
-    with client.application.app_context():
+    with models.db.session_context():
         user = User.query.filter_by(name=admin["username"]).one()
         expired = _token_for(user, expires_delta=datetime.timedelta(seconds=-10))
     response = client.get("/me", headers=security_headers(expired))

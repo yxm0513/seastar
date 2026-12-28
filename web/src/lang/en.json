@@ -96,7 +96,9 @@
     "settings": "Settings",
     "audit": "Audit",
     "users": "Users",
-    "about": "About"
+    "about": "About",
+    "documents": "Documents",
+    "tagline": "RTSP STREAMING CONSOLE"
   },
   "common": {
     "cancel": "Cancel",
@@ -114,7 +116,34 @@
     "tooManyAttempts": "Too many failed attempts. Try again in {0}s.",
     "invalid": "Invalid username or password.",
     "noToken": "Login failed: the server did not return a token.",
-    "passwordMin": "Password must be 8–256 characters."
+    "passwordMin": "Password must be 8–256 characters.",
+    "adminRequired": "Admin permission required.",
+    "register": {
+      "title": "Create account",
+      "subtitle": "Create a new account for this SeaStar instance.",
+      "submit": "Create account",
+      "haveAccount": "Already have an account? Sign in",
+      "noAccount": "New here? Create an account",
+      "username": "Username",
+      "usernamePlaceholder": "3–64 letters, digits, . _ - {'@'}",
+      "password": "Password",
+      "passwordPlaceholder": "At least 8 characters",
+      "confirmPassword": "Confirm password",
+      "confirmPlaceholder": "Re-enter the password",
+      "hint": "Password must be 8–256 characters, not a common password, and different from the username.",
+      "usernameRequired": "Username is required.",
+      "usernameInvalid": "Username must be 3–64 characters and use letters, digits, . _ - {'@'}",
+      "passwordRequired": "Password is required.",
+      "passwordMin": "Password must be 8–256 characters.",
+      "confirmRequired": "Please confirm the password.",
+      "mismatch": "The passwords do not match.",
+      "success": "Account created. Welcome!",
+      "disabled": "Self-registration is currently disabled.",
+      "exists": "That username is already taken.",
+      "failed": "Registration failed."
+    },
+    "loginSuccess": "Signed in successfully.",
+    "loginFailed": "Sign-in failed."
   },
   "account": {
     "admin": "Admin",
@@ -566,7 +595,8 @@
       "scan": "Scan",
       "upload": "Uploads",
       "alerts": "Alerts",
-      "governance": "Resource governance"
+      "governance": "Resource governance",
+      "security": "Security"
     },
     "groupDesc": {
       "network": "Advertised address and port ranges used by new engine instances.",
@@ -575,7 +605,8 @@
       "scan": "Automatic scan scheduling, startup behavior and safety rails (sentinel marker, missing-file grace).",
       "upload": "Browser upload limits and cleanup for resumable chunked uploads.",
       "alerts": "Percentage thresholds for warnings/criticals. Warning must be below critical. 100% capacity is always a hard limit.",
-      "governance": "How the governor samples, paces and enforces resource limits. Observe is a safe kill switch: it reports only and never blocks due to thresholds."
+      "governance": "How the governor samples, paces and enforces resource limits. Observe is a safe kill switch: it reports only and never blocks due to thresholds.",
+      "security": "Account and access controls for this instance."
     },
     "apply": {
       "live": "Applies immediately",
@@ -627,7 +658,8 @@
       "governance_scan_probe_budget_per_min": "Scan probe budget",
       "governance_scan_yield_ms": "Scan yield between files",
       "governance_evict_at": "Evict idle instances at",
-      "governance_evict_high_priority": "Reserved: allow evicting high-priority instances"
+      "governance_evict_high_priority": "Reserved: allow evicting high-priority instances",
+      "security_registration_enabled": "Allow self-service registration"
     },
     "help": {
       "network_public_ip": "Advertised host in newly generated rtsp:// URLs; existing URLs are not rewritten. No scheme, port or path.",
@@ -662,7 +694,40 @@
       "governance_scan_probe_budget_per_min": "Rate limit for ffprobe/thumbnail/md5 subprocesses; reduced under load.",
       "governance_scan_yield_ms": "Sleep between processed files; increased under load.",
       "governance_evict_at": "Lowest level at which auto mode may stop an idle instance.",
-      "governance_evict_high_priority": "Reserved in v1; no priority UI."
+      "governance_evict_high_priority": "Reserved in v1; no priority UI.",
+      "security_registration_enabled": "When enabled, visitors can create a regular account from the sign-in page. New accounts never receive administrator rights; admins can still promote or remove them below."
+    },
+    "enabled": "enabled",
+    "disabled": "disabled",
+    "other": "Other",
+    "validation": {
+      "required": "A value is required.",
+      "number": "Must be a number.",
+      "integer": "Must be a whole number.",
+      "min": "Minimum is {0}.",
+      "max": "Maximum is {0}.",
+      "option": "Choose a valid option.",
+      "host": "Hostname or IP only — no scheme, port or path.",
+      "absolutePath": "Must be an absolute path.",
+      "portRange": "Must be between 1024 and 65000.",
+      "statusPortRange": "Must be 0 (disabled) or between 1024 and 65000.",
+      "warnCrit": "Must be lower than the critical threshold ({0}%).",
+      "critWarn": "Must be higher than the warning threshold ({0}%).",
+      "critMax": "Critical thresholds must be at most 99%.",
+      "capacityCrit": "Capacity critical threshold must be below 100% (full is a hard limit)."
+    },
+    "invalidValue": "Invalid value.",
+    "serverErrors": {
+      "must_be_greater": "Must be greater than the warning threshold.",
+      "must_be_lt_100": "Must be less than 100%.",
+      "port_range_overflow": "Port range exceeds 65535.",
+      "port_range_overlap": "Status port range overlaps the RTSP port range.",
+      "port_conflict": "Port range contains the backend web port.",
+      "invalid_value": "Invalid value.",
+      "unknown_setting": "Unknown setting.",
+      "invalid": "Invalid value.",
+      "required": "This field is required.",
+      "revision": "Invalid revision number."
     }
   },
   "banner": {
@@ -762,5 +827,106 @@
   "引 擎": "Engines",
   "上 传": "Upload",
   "审 计": "Audit",
-  "用 户": "Users"
+  "用 户": "Users",
+  "home": {
+    "title": "Streaming Overview",
+    "subtitle": "Monitor media assets, RTSP endpoints and streaming services",
+    "live": "Live",
+    "tabs": {
+      "media": "Media Library",
+      "engines": "Streaming Engines",
+      "tags": "Tag Groups"
+    },
+    "hints": {
+      "files": "Indexed media files",
+      "engines": "Active MediaMTX engines",
+      "tags": "Distinct tag groups",
+      "cpu": "Processor utilization",
+      "mem": "System memory",
+      "disk": "Storage utilization"
+    },
+    "labels": {
+      "cpu": "CPU",
+      "mem": "Memory",
+      "disk": "Disk"
+    }
+  },
+  "notFound": {
+    "title": "404 - Page Not Found",
+    "desc": "This page no longer exists or was moved to another location.",
+    "home": "Back to home"
+  },
+  "docs": {
+    "subtitle": "Team notes stored by the app. Editing and creating require an administrator.",
+    "newDocument": "New document",
+    "createdBy": "Created by {0}",
+    "noDocuments": "No documents yet.",
+    "createHint": "Click \"New document\" to create one.",
+    "newTitle": "New document",
+    "nameLabel": "Document name",
+    "namePlaceholder": "e.g. runbook",
+    "create": "Create",
+    "nameRequired": "Name must be at least 2 characters.",
+    "nameNoSlash": "Name must not contain slashes.",
+    "created": "Created.",
+    "allDocuments": "All documents",
+    "save": "Save",
+    "edit": "Edit",
+    "preview": "Preview",
+    "readOnly": "Read-only: admin permission is required to edit documents.",
+    "noName": "No document name was provided.",
+    "notFound": "Document not found.",
+    "loadError": "Could not load the document.",
+    "saveError": "Save failed.",
+    "saved": "Saved.",
+    "noDocumentsHint": "This document is empty.",
+    "title": "Documents"
+  },
+  "apiErrors": {
+    "generic": "Request failed.",
+    "network_error": "Network error — could not reach the server.",
+    "unauthenticated": "Your session has expired. Please sign in again.",
+    "unauthorized": "Your session has expired. Please sign in again.",
+    "invalid_token": "Your session is no longer valid. Please sign in again.",
+    "token_expired": "Your session has expired. Please sign in again.",
+    "token_revoked": "Your session is no longer valid. Please sign in again.",
+    "forbidden": "Admin permission required.",
+    "not_found": "The requested item no longer exists.",
+    "state_conflict": "State changed elsewhere. The list has been refreshed.",
+    "resource_critical": "Resource limits currently block this action.",
+    "capacity_full": "Engine capacity is full.",
+    "agent_unavailable": "The engine agent is unavailable.",
+    "scan_already_running": "A scan is already running.",
+    "no_active_scan": "No scan is currently running.",
+    "revision_conflict": "These values were changed elsewhere. Reload and try again.",
+    "validation_error": "Some values are invalid.",
+    "invalid_request": "Invalid request.",
+    "invalid_setup_token": "Invalid setup token.",
+    "invalid_action": "This action is not valid for the selected instance.",
+    "invalid_mode": "Invalid mode.",
+    "already_exists": "That name is already in use.",
+    "setup_required": "Complete initial setup first.",
+    "registration_disabled": "Self-registration is disabled.",
+    "invalid_credentials": "Invalid username or password.",
+    "invalid_password": "Password is incorrect.",
+    "too_many_attempts": "Too many attempts. Try again later.",
+    "cannot_delete_self": "You cannot delete your own account.",
+    "cannot_demote_self": "You cannot demote your own account.",
+    "cannot_demote_last_admin": "The last administrator cannot be demoted.",
+    "cannot_delete_last_admin": "The last administrator cannot be deleted.",
+    "user_in_use": "The account is still referenced by other records.",
+    "root_unavailable": "The video root is unavailable.",
+    "insufficient_space": "Not enough free space for this upload.",
+    "uploads_disabled": "Uploads are disabled.",
+    "file_too_large": "The file is too large.",
+    "invalid_offset": "Upload offset does not match.",
+    "invalid_state": "The upload is not in a valid state.",
+    "upload_failed": "Upload failed.",
+    "unsupported_format": "Unsupported video format.",
+    "unsupported_media_type": "Unsupported media type.",
+    "internal_error": "Internal server error.",
+    "too_many_requests": "Too many requests. Try again later.",
+    "scan_not_active": "No scan is currently active.",
+    "invalid_value": "Invalid value."
+  }
 }

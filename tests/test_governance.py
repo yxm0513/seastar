@@ -13,7 +13,7 @@ import types
 import pytest
 
 from helpers import governance_snapshot, make_instance, make_rtsp, set_runtime
-from vms import governance, settings
+from vms import models, governance, settings
 from vms.governance import (
     Governor,
     admission_from_snapshot,
@@ -488,7 +488,7 @@ def test_governor_thread_writes_snapshot_and_stops(app, fake_metrics):
         deadline = time.time() + 8.0
         snap = None
         while time.time() < deadline:
-            with app.app_context():
+            with models.db.session_context():
                 snap = read_snapshot()
             if snap is not None:
                 break

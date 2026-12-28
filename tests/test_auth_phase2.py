@@ -39,7 +39,7 @@ def _create_and_login(client, admin, username, password, admin_role=False):
 
 
 def _runtime_keys(app, prefix):
-    with app.app_context():
+    with models.db.session_context():
         return [row.key for row in models.RuntimeState.query.filter(models.RuntimeState.key.like(prefix + "%")).all()]
 
 
@@ -240,7 +240,7 @@ def test_promote_and_demote_flow(client, app, admin, regular):
     r = client.patch("/user/" + username, json={"admin": True}, headers=_h(admin))
     assert r.status_code == 200 and r.get_json()["data"]["admin"] is True
     assert client.get("/user", headers=_h(promoted)).status_code == 200
-    with app.app_context():
+    with models.db.session_context():
         assert models.User.query.filter_by(name=username).one().token_version == 1
 
     # demote back -> token_version bumps again, old token invalid, new token non-admin
@@ -333,7 +333,7 @@ def test_login_throttle_after_five_failures(client, app, admin):
     assert client.post("/login", json=good).status_code == 429
 
     # after the lock expires a correct login succeeds and clears the counter
-    with app.app_context():
+    with models.db.session_context():
         rows_rs = models.RuntimeState.query.filter(models.RuntimeState.key.like("login_fail:%")).all()
         assert rows_rs, "throttle state missing"
         for row in rows_rs:
@@ -376,8 +376,8 @@ def test_logout_revokes_only_the_presented_token(client, app, admin, regular):
     token = regular["token"]
     admin_token = admin["token"]
     assert client.get("/me", headers=_h(token)).status_code == 200
-    with app.app_context():
-        from flask_jwt_extended import decode_token
+    with models.db.session_context():
+        from vms.security import decode_token
 
         jti = decode_token(token)["jti"]
         assert jti
@@ -427,18 +427,18 @@ def test_logout_without_or_with_invalid_token_is_a_200_noop(client, admin):
 def test_purge_expired_revocations_and_token_revoked_code(client, app, admin, regular):
     from datetime import timedelta
 
-    from flask_jwt_extended import create_access_token, decode_token
+    from vms.security import create_access_token, decode_token
 
     token = regular["token"]
     assert client.post("/logout", headers=_h(token)).status_code == 200
     assert client.get("/me", headers=_h(token)).status_code == 401
     keys = _runtime_keys(app, "revoked_jti:")
     assert len(keys) == 1
-    with app.app_context():
+    with models.db.session_context():
         jti = decode_token(token)["jti"]
     assert keys == ["revoked_jti:" + jti]
     # purging in the past removes nothing; the live revocation stays effective
-    with app.app_context():
+    with models.db.session_context():
         assert security.purge_expired_revocations(now=time.time() - 60) == 0
         # an already-expired revocation entry (e.g. a stale logout) is pruned
         models.set_runtime("revoked_jti:stale-entry", {"ts": time.time() - 100, "exp": time.time() - 10})
@@ -448,7 +448,7 @@ def test_purge_expired_revocations_and_token_revoked_code(client, app, admin, re
     assert client.get("/me", headers=_h(token)).get_json()["code"] == "token_revoked"
     assert client.get("/me", headers=_h(admin)).status_code == 200
     # is_token_revoked helper contract
-    with app.app_context():
+    with models.db.session_context():
         assert security.is_token_revoked({}) is False
         assert security.is_token_revoked({"jti": "no-such-jti"}) is False
         assert security.is_token_revoked({"jti": jti}) is True
@@ -456,7 +456,7 @@ def test_purge_expired_revocations_and_token_revoked_code(client, app, admin, re
         models.set_runtime("revoked_jti:no-exp", {"ts": time.time(), "exp": 0})
         assert security.is_token_revoked({"jti": "no-exp"}) is True
     # an expired token is rejected as token_expired (even without a revocation entry)
-    with app.app_context():
+    with models.db.session_context():
         user = models.User.query.filter_by(name=regular["username"]).one()
         expired = create_access_token(
             identity=user.name,
@@ -506,7 +506,7 @@ def test_audit_endpoint_auth_and_shape(client, app, admin, regular):
 
 def test_audit_filters_limit_and_wildcard_escaping(client, app, admin, regular):
     # start from an empty audit table so prefix/actor assertions are deterministic
-    with app.app_context():
+    with models.db.session_context():
         models.AuditLog.query.delete()
         models.db.session.commit()
         models.AuditLog.write("promo.start", target="alice", actor="admin", detail={"admin": True})

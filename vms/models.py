@@ -1,6 +1,6 @@
 """SQLAlchemy models for SeaStar.
 
-Data model summary (see docs/IMPLEMENTATION_PLAN.md):
+Data model summary:
   EngineInstance  one MediaMTX process / RTSP port group
   RTSP            a video record (pending until assigned to an instance)
   Scan            one scan job (queued/running/paused/...)
@@ -16,10 +16,8 @@ import datetime
 import json
 import logging
 
-from flask_sqlalchemy import SQLAlchemy
-from werkzeug.security import check_password_hash, generate_password_hash
-
-db = SQLAlchemy()
+from vms.db import db
+from vms.passwords import check_password_hash, generate_password_hash
 log = logging.getLogger(__name__)
 
 
@@ -187,7 +185,7 @@ class RTSP(db.Model, Mixin):
     tags = db.Column(db.String(512), default="")
     info = db.Column(db.Text, default="")
     comments = db.Column(db.Text, default="")
-    status = db.Column(db.Integer, nullable=True)
+    status = db.Column(db.Integer, nullable=True, index=True)
     scan_id = db.Column(db.Integer, db.ForeignKey("scan.id"), nullable=True, index=True)
     date_added = db.Column(db.DateTime, default=utcnow)
     updated_at = db.Column(db.DateTime, default=utcnow, onupdate=utcnow)
@@ -419,8 +417,8 @@ def set_runtime(key, value):
 
 
 def make_access_token(user):
-    """Create a JWT access token without importing Flask app at module import."""
-    from flask_jwt_extended import create_access_token
+    """Create a signed JWT access token for ``user``."""
+    from vms.security import create_access_token
     return create_access_token(
         identity=user.name,
         additional_claims={"uid": user.id, "admin": bool(user.admin), "ver": user.token_version or 0},

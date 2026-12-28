@@ -5,15 +5,15 @@ import hashlib
 import math
 import time
 
-from flask import Blueprint, g, jsonify, request
-from flask_jwt_extended import get_jwt, verify_jwt_in_request
+from vms.http import Router, g, jsonify, request
+from vms.security import get_jwt, verify_jwt_in_request
 from sqlalchemy.exc import IntegrityError
-from werkzeug.security import check_password_hash
+from vms.passwords import check_password_hash
 
-from vms import models, security
+from vms import models, security, settings
 from vms.views._helpers import audit, control_lock, json_body, validation_error
 
-auth_mod = Blueprint("auth", __name__)
+auth_mod = Router()
 
 LOGIN_MAX_FAILURES = 5
 LOGIN_WINDOW_SECONDS = 300.0
@@ -26,6 +26,13 @@ PASSWORD_MSG = "password must be 8-256 characters, not a common password, and no
 def _installed_flag():
     row = models.SiteConfig.query.filter_by(key="installed").first()
     return bool(row and row.value == "OK")
+
+
+def registration_enabled():
+    try:
+        return bool(settings.get_flat().get("security.registration_enabled", False))
+    except Exception:
+        return False
 
 
 def _password_errors(password, username, field="password"):
@@ -41,7 +48,7 @@ def _admin_user_or_error():
     security helper so token_version / deleted-user checks behave exactly like
     @admin_required.
     """
-    # Let Flask-JWT-Extended's registered error handlers emit the specific code
+    # Let the JWT verifier emit the specific code
     # (unauthorized / invalid_token / token_expired); only then resolve the user.
     verify_jwt_in_request()
     user = security.get_current_user()
@@ -151,14 +158,14 @@ def login():
     if state and state["locked_until"] > now:
         retry_after = max(1, int(math.ceil(state["locked_until"] - now)))
         _audit_login(uname, ip, "throttled")
-        response, status = security.json_error(
+        response = security.json_error(
             "too_many_attempts",
             "Too many failed login attempts. Try again later.",
             429,
             data={"retry_after": retry_after},
         )
         response.headers["Retry-After"] = str(retry_after)
-        return response, status
+        return response
     if state and (
         (state["locked_until"] and state["locked_until"] <= now)
         or (state["first_ts"] and now - state["first_ts"] > LOGIN_WINDOW_SECONDS)
@@ -176,7 +183,7 @@ def login():
         token = security.make_token(user)
         return jsonify({
             "status": "ok",
-            "message": "登录成功",
+            "message": "Login successful",
             "data": {
                 "id": user.id,
                 "token": token,
@@ -196,6 +203,59 @@ def login():
             pass
     _audit_login(uname, ip, "failure", failures=count)
     return security.json_error("invalid_credentials", "invalid username or password", 401)
+
+
+@auth_mod.route("/register", methods=["POST"])
+def register():
+    """Self-service account creation, enabled by security.registration_enabled."""
+    data = json_body()
+    if data is None:
+        return security.json_error("invalid_request", "JSON object body required", 400)
+    if security.setup_required() or not _installed_flag():
+        return security.json_error(
+            "setup_required",
+            "complete initial setup before creating accounts",
+            409,
+        )
+    if not registration_enabled():
+        return security.json_error(
+            "registration_disabled",
+            "self-registration is disabled",
+            403,
+        )
+    name = data.get("username")
+    password = data.get("password")
+    if isinstance(name, str):
+        name = name.strip()
+    errors = []
+    if not security.username_ok(name):
+        errors.append({
+            "field": "username",
+            "code": "invalid",
+            "msg": "username must be 3-64 characters and use letters, digits, . _ - @",
+        })
+    errors.extend(_password_errors(password, name))
+    if errors:
+        return validation_error(errors, "invalid username or password")
+    with control_lock("register"):
+        if models.User.query.filter_by(name=name).first() is not None:
+            return security.json_error("already_exists", "user already exists", 409)
+        user = models.User(name, password, admin=False)
+        models.db.session.add(user)
+        try:
+            models.db.session.commit()
+        except IntegrityError:
+            models.db.session.rollback()
+            return security.json_error("already_exists", "user already exists", 409)
+        token = security.make_token(user)
+        result = {
+            "id": user.id,
+            "token": token,
+            "username": user.name,
+            "admin": False,
+        }
+    audit("auth.register", target=user.name, actor=user.name, detail={"admin": False})
+    return jsonify({"status": "ok", "data": result})
 
 
 @auth_mod.route("/logout", methods=["POST"])
@@ -259,6 +319,7 @@ def installed():
         "installed": _installed_flag(),
         "setup_required": setup_required,
         "setup_token_required": security.setup_token_required(),
+        "registration_enabled": registration_enabled(),
     })
 
 

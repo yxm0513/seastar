@@ -16,7 +16,7 @@ import re
 import threading
 import time
 
-from flask import g, jsonify, request
+from vms.http import g, jsonify, request
 
 from vms import config, models, security
 from vms.governance import coerce_epoch as _coerce_epoch, epoch_of
@@ -260,7 +260,7 @@ def lookup_op(request_id, scope):
 
 
 def replay_cached(cached, fingerprint):
-    """Return a Flask response tuple for a cached op, or an error tuple."""
+    """Return a ``(body, status)`` response tuple for a cached op, or an error."""
     if fingerprint is not None and cached.get("fingerprint") != fingerprint:
         return security.json_error(
             "invalid_request", "request_id was already used for a different request", 400

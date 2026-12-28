@@ -53,7 +53,7 @@ def _wait_for(predicate, timeout=10.0, interval=0.05):
 def _activate(app, rid, port=9100):
     """Assign a row to a running instance (so URL/instance churn can be checked)."""
     inst = make_instance(app, port, observed="running", desired="running")
-    with app.app_context():
+    with models.db.session_context():
         row = models.db.session.get(models.RTSP, rid)
         row.instance_id = inst
         row.rtsp = "rtsp://127.0.0.1:%d/%d" % (port, rid)
@@ -158,7 +158,7 @@ def test_library_marker_bootstrap_allowed_only_when_zero_rtsp_rows(app):
     make_rtsp(app, file="active.mp4", path="/v", instance_id=inst,
               rtsp="rtsp://127.0.0.1:9100/active", assignment_state="active")
     assert library.marker_bootstrap_allowed() is False
-    with app.app_context():
+    with models.db.session_context():
         models.db.session.execute(models.RTSP.__table__.delete())
         models.db.session.commit()
     assert library.marker_bootstrap_allowed() is True
@@ -272,7 +272,7 @@ def test_scan_heartbeat_recorded_advanced_and_exposed(app, video_root, tmp_path,
     assert scan["heartbeat_at"] is not None
     assert scan["heartbeat_at"] >= seen[1]
     # exposed in the model serialization
-    with app.app_context():
+    with models.db.session_context():
         row = models.db.session.get(models.Scan, scan_id)
         assert row.to_dict()["heartbeat_at"] is not None
         assert row.to_dict()["heartbeat_at"].endswith("Z")
@@ -472,7 +472,7 @@ def test_missing_record_removed_only_after_grace_elapsed(app, video_root, tmp_pa
     assert thumb.is_file()
 
     # age missing_since beyond the grace window, then scan again -> removed
-    with app.app_context():
+    with models.db.session_context():
         row_obj = models.db.session.get(models.RTSP, rid)
         row_obj.missing_since = models.utcnow() - timedelta(seconds=7200)
         models.db.session.commit()
@@ -558,7 +558,7 @@ def test_incremental_unchanged_changed_and_update_in_place(app, video_root, tmp_
 
     # activate + annotate a: updates must keep all of this
     inst = _activate(app, a_row["id"])
-    with app.app_context():
+    with models.db.session_context():
         obj = models.db.session.get(models.RTSP, a_row["id"])
         obj.tags = "keep-tag"
         obj.comments = "keep-comment"
@@ -686,7 +686,7 @@ def test_maybe_schedule_auto_disabled_or_stopping(app, video_root):
     worker = ScannerWorker(app, now_fn=lambda: 1000.0)
     assert worker.maybe_schedule_auto() is None
     assert scan_schedule(app) is None
-    with app.app_context():
+    with models.db.session_context():
         assert models.Scan.query.count() == 0
     # enabled but the worker is stopping -> no new scan
     configure_scan(video_root, **{"scan.auto_enabled": True, "scan.on_startup": True})
@@ -694,7 +694,7 @@ def test_maybe_schedule_auto_disabled_or_stopping(app, video_root):
     stop.set()
     worker = ScannerWorker(app, stop_event=stop, now_fn=lambda: 1000.0)
     assert worker.maybe_schedule_auto() is None
-    with app.app_context():
+    with models.db.session_context():
         assert models.Scan.query.count() == 0
 
 
@@ -712,7 +712,7 @@ def test_maybe_schedule_auto_runs_immediately_on_startup(app, video_root):
     assert sched == {"next_auto_at": 1600.0, "last_auto_scan_at": 1000.0}
     # not due again while the scan is active / before the interval
     assert worker.maybe_schedule_auto() is None
-    with app.app_context():
+    with models.db.session_context():
         assert models.Scan.query.count() == 1
 
 
@@ -723,14 +723,14 @@ def test_maybe_schedule_auto_on_startup_false_waits_for_interval(app, video_root
     assert worker.maybe_schedule_auto() is None
     sched = scan_schedule(app)
     assert sched["next_auto_at"] == 1600.0 and sched["last_auto_scan_at"] is None
-    with app.app_context():
+    with models.db.session_context():
         assert models.Scan.query.count() == 0
     # not due one second before; due at exactly next_auto_at
     assert worker.maybe_schedule_auto(now=1599.0) is None
     assert worker.maybe_schedule_auto(now=1600.0) is not None
     sched = scan_schedule(app)
     assert sched["next_auto_at"] == 2200.0 and sched["last_auto_scan_at"] == 1600.0
-    with app.app_context():
+    with models.db.session_context():
         scans = models.Scan.query.order_by(models.Scan.id.asc()).all()
         assert [(s.id, s.trigger, s.state) for s in scans] == [(1, "auto", "queued")]
 
@@ -743,7 +743,7 @@ def test_maybe_schedule_auto_never_overlaps_and_manual_does_not_reset_schedule(a
     manual_id = make_scan(app, state="queued", trigger="manual")
     assert worker.maybe_schedule_auto(now=2000.0) is None
     assert scan_schedule(app) is None
-    with app.app_context():
+    with models.db.session_context():
         assert models.Scan.query.count() == 1
         row = models.db.session.get(models.Scan, manual_id)
         row.state = "success"
@@ -757,7 +757,7 @@ def test_maybe_schedule_auto_never_overlaps_and_manual_does_not_reset_schedule(a
     # and the schedule is left untouched
     assert worker.maybe_schedule_auto(now=2700.0) is None
     assert scan_schedule(app) == {"next_auto_at": 2600.0, "last_auto_scan_at": 2000.0}
-    with app.app_context():
+    with models.db.session_context():
         row = models.db.session.get(models.Scan, auto.id)
         row.state = "success"
         row.status = 1
@@ -767,7 +767,7 @@ def test_maybe_schedule_auto_never_overlaps_and_manual_does_not_reset_schedule(a
     manual2_id = make_scan(app, state="queued", trigger="manual")
     assert worker.maybe_schedule_auto(now=2700.0) is None
     assert scan_schedule(app) == {"next_auto_at": 2600.0, "last_auto_scan_at": 2000.0}
-    with app.app_context():
+    with models.db.session_context():
         row = models.db.session.get(models.Scan, manual2_id)
         row.state = "success"
         row.status = 1
@@ -793,7 +793,7 @@ def test_worker_thread_runs_scheduled_auto_scan(app, video_root, tmp_path, monke
     worker.start()
     try:
         def auto_done():
-            with app.app_context():
+            with models.db.session_context():
                 rows = models.Scan.query.filter_by(trigger="auto").all()
                 for row in rows:
                     if row.state == "success":
@@ -844,7 +844,7 @@ def test_scan_api_exposes_trigger_counts_and_missing_state(client, app, admin, v
     for key in ("added_count", "updated_count", "missing_count", "removed_count", "unchanged_count"):
         assert data[key] == 0, key
     # manual scan via API creates the marker once the worker runs it
-    with app.app_context():
+    with models.db.session_context():
         assert ScannerWorker(app).scan_once(scan_id) is True
     scan = client.get("/scans/%d" % scan_id, headers=_h(admin)).get_json()["data"]
     assert scan["state"] == "success" and scan["trigger"] == "manual"
@@ -870,7 +870,7 @@ def test_scan_api_exposes_trigger_counts_and_missing_state(client, app, admin, v
     (video_root / "api.mp4").unlink()
     r = client.post("/scans/start", headers=_h(admin))
     scan2 = r.get_json()["data"]["id"]
-    with app.app_context():
+    with models.db.session_context():
         assert ScannerWorker(app).scan_once(scan2) is True
     scan = client.get("/scans/%d" % scan2, headers=_h(admin)).get_json()["data"]
     assert scan["missing_count"] == 1 and scan["removed_count"] == 0
@@ -910,7 +910,7 @@ def test_scan_schedule_endpoint(client, app, admin, regular):
         headers=_h(admin),
     )
     assert r.status_code == 200
-    with app.app_context():
+    with models.db.session_context():
         models.set_runtime("scan_schedule", {"next_auto_at": 1234.5, "last_auto_scan_at": 1000.0})
     data = client.get("/scans/schedule", headers=_h(admin)).get_json()["data"]
     assert data == {
@@ -922,7 +922,7 @@ def test_scan_schedule_endpoint(client, app, admin, regular):
         "last_auto_scan_at": 1000.0,
     }
     # malformed schedule state degrades to nulls; malformed runtime entry too
-    with app.app_context():
+    with models.db.session_context():
         models.set_runtime("scan_schedule", "not-a-dict")
     data = client.get("/scans/schedule", headers=_h(regular)).get_json()["data"]
     assert data["next_auto_at"] is None and data["last_auto_scan_at"] is None
@@ -945,6 +945,6 @@ def test_action_and_scans_start_create_manual_trigger(client, app, admin, regula
                 "removed_count", "unchanged_count"):
         assert key in item
     assert item["trigger"] == "manual"
-    with app.app_context():
+    with models.db.session_context():
         row = models.Scan.query.filter_by(trigger="auto").all()
         assert row == []

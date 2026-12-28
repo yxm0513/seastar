@@ -55,6 +55,7 @@ def test_installed_is_public_before_setup(client):
         "installed": False,
         "setup_required": True,
         "setup_token_required": True,
+        "registration_enabled": False,
     }
 
 
@@ -548,7 +549,7 @@ def test_settings_get_is_admin_only_and_has_full_bundle(client, admin, regular):
     assert body["status"] == "ok"
     assert body["values"] == settings.get_defaults()
     assert body["defaults"] == settings.get_defaults()
-    assert body["groups"] == ["network", "ffserver", "storage", "scan", "upload", "alerts", "governance"]
+    assert body["groups"] == ["network", "ffserver", "storage", "scan", "upload", "alerts", "governance", "security"]
     assert body["revision"] == 0
     assert isinstance(body["schema"], list) and len(body["schema"]) == len(settings.FIELDS)
     schema = {f["key"]: f for f in body["schema"]}
@@ -606,7 +607,7 @@ def test_settings_put_persists_and_bumps_revision(client, app, admin, regular):
     assert r.get_json()["revision"] == 1
     assert r.get_json()["values"]["ffserver.max_instances"] == 4
     # persisted in site_config under setting.<key>
-    with app.app_context():
+    with models.db.session_context():
         rows = {row.key: row.value for row in models.SiteConfig.query.all()}
     assert rows["setting.ffserver.max_instances"] == "4"
     assert rows["setting.governance.mode"] == '"manual"'
@@ -887,7 +888,7 @@ def test_ffservers_start_stop_restart_drain_cycle(client, app, admin):
     item = _server_item(client, admin, i_running)
     assert item["desired"] == "draining"
     assert item["drain_deadline"] is not None
-    with app.app_context():
+    with models.db.session_context():
         row = models.db.session.get(models.EngineInstance, i_running)
         assert row.drain_started_at is not None
         delta = (row.drain_deadline - row.drain_started_at).total_seconds()
@@ -946,7 +947,7 @@ def test_ffservers_action_state_conflicts_are_atomic(client, app, admin):
     i2 = make_instance(app, 9102, observed="running", desired="running")
     r = _action(client, admin, "drain", [i2], drain_timeout=45)
     assert r.status_code == 202
-    with app.app_context():
+    with models.db.session_context():
         row = models.db.session.get(models.EngineInstance, i2)
         delta = (row.drain_deadline - row.drain_started_at).total_seconds()
         assert 44 <= delta <= 46
@@ -1168,7 +1169,7 @@ def test_scans_start_and_stop_cycle(client, app, admin, regular):
     assert client.get("/scans/%d" % scan_id, headers=_h(admin)).get_json()["data"]["state"] == "stopping"
 
     # simulate the scanner finishing the scan
-    with app.app_context():
+    with models.db.session_context():
         row = models.db.session.get(models.Scan, scan_id)
         row.state = "success"
         row.status = 1
@@ -1320,7 +1321,7 @@ def test_legacy_action_endpoint_is_db_backed(client, app, admin, regular):
     # active until the scanner marks it terminal
     r = client.post("/action", json={"event_id": 2}, headers=_h(admin))
     assert r.get_json()["data"] == "Running"
-    with app.app_context():
+    with models.db.session_context():
         row = models.db.session.get(models.Scan, sid)
         row.state = "stopped"
         row.status = 2
@@ -1437,7 +1438,7 @@ def test_stats_merges_fresh_governance_snapshot(client, app, admin):
         ffservers=[{"id": i1, "port": 9100, "health": "ok"}],
         scope="host",
     )
-    with app.app_context():
+    with models.db.session_context():
         row = models.db.session.get(models.RuntimeState, "governance_snapshot")
         assert row is not None
     data = client.get("/stats", headers=_h(admin)).get_json()["data"]
@@ -1468,7 +1469,7 @@ def test_stats_merges_fresh_governance_snapshot(client, app, admin):
     assert data["ffserver_live"] == 1 and data["rtsp"] == 1
     # stale snapshot is ignored for admission and flagged
     snap["ts"] = time.time() - 60
-    with app.app_context():
+    with models.db.session_context():
         models.set_runtime("governance_snapshot", snap)
     data = client.get("/stats", headers=_h(admin)).get_json()["data"]
     assert data["stale"] is True
@@ -1476,7 +1477,7 @@ def test_stats_merges_fresh_governance_snapshot(client, app, admin):
     assert data["admission"]["enforced"] is False
     assert data["level"] == "critical"  # snapshot still rendered but marked stale
     # malformed snapshot degrades gracefully
-    with app.app_context():
+    with models.db.session_context():
         models.set_runtime("governance_snapshot", {"ts": "not-a-number", "admission": "bad"})
     r = client.get("/stats", headers=_h(admin))
     assert r.status_code == 200

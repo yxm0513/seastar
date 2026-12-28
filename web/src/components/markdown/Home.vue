@@ -2,15 +2,15 @@
   <div class="md-container">
     <div class="page-head">
       <div>
-        <h3 class="page-title">Documents</h3>
-        <div class="muted">Team notes stored by the app. Editing and creating require an administrator.</div>
+        <h3 class="page-title">{{ $t('docs.title') }}</h3>
+        <div class="muted">{{ $t('docs.subtitle') }}</div>
       </div>
       <el-button
         v-if="isAdmin"
         type="primary"
         size="small"
         @click="newDocument"
-      >New document</el-button>
+      >{{ $t('docs.newDocument') }}</el-button>
     </div>
     <el-alert
       v-if="loadError"
@@ -25,15 +25,15 @@
         <div class="doc-head">
           <router-link :to="'/docs/' + encodeURIComponent(item.name)" class="doc-link">{{ item.name }}</router-link>
           <span class="muted doc-meta">
-            <span v-if="item.created_user">Created by {{ item.created_user }}</span>
+            <span v-if="item.created_user">{{ $t('docs.createdBy', [item.created_user]) }}</span>
             <span v-if="item.created_date"> · {{ item.created_date }}</span>
           </span>
         </div>
         <p class="doc-snippet">{{ keep300chars(item.content) }}</p>
       </el-card>
       <div v-if="!loading && !markdowns.length && !loadError" class="empty-state">
-        No documents yet.
-        <span v-if="isAdmin">Click "New document" to create one.</span>
+        {{ $t('docs.noDocuments') }}
+        <span v-if="isAdmin">{{ $t('docs.createHint') }}</span>
       </div>
     </div>
     <div v-if="markdowns.length > pageSize" class="pagination-wrap">
@@ -94,21 +94,22 @@ export default {
           this.markdowns = Array.isArray(d) ? d : [];
         })
         .catch((error) => {
-          this.loadError = errorMessage(error, "Could not load documents.");
+          this.loadError = errorMessage(error, this.$t('docs.loadError'));
         })
         .then(() => {
           this.loading = false;
         });
     },
     newDocument() {
-      this.$prompt("Document name", "New document", {
-        confirmButtonText: "Create",
-        cancelButtonText: "Cancel",
-        inputPlaceholder: "e.g. runbook",
+      this.$prompt(this.$t("docs.namePlaceholder"), this.$t("docs.newTitle"), {
+        confirmButtonText: this.$t("docs.create"),
+        cancelButtonText: this.$t("common.cancel"),
+        inputLabel: this.$t("docs.nameLabel"),
+        inputPlaceholder: this.$t("docs.namePlaceholder"),
         inputValidator: (value) => {
           const s = String(value || "").trim();
-          if (s.length < 2) return "Name must be at least 2 characters.";
-          if (/[\\/]/.test(s)) return "Name must not contain slashes.";
+          if (s.length < 2) return this.$t("docs.nameRequired");
+          if (/[\\/]/.test(s)) return this.$t("docs.nameNoSlash");
           return true;
         },
       })

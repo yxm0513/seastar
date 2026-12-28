@@ -99,7 +99,7 @@ class ScannerWorker(threading.Thread):
     def run(self):
         # Any session left in "ingesting" at startup belongs to a previous agent
         # process that died mid-ingest; make it eligible again (idempotent ingest).
-        with self.app.app_context():
+        with models.db.session_context():
             try:
                 stuck = models.UploadSession.query.filter_by(state="ingesting").all()
                 for up in stuck:
@@ -115,7 +115,7 @@ class ScannerWorker(threading.Thread):
                 models.db.session.remove()
         while not self.stop_event.is_set():
             handled = False
-            with self.app.app_context():
+            with models.db.session_context():
                 try:
                     if self._ingest_upload_once():
                         handled = True

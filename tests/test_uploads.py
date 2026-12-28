@@ -92,7 +92,7 @@ def _part(video_root, uid):
 def _ingest(app, count=1):
     """Run the worker's upload-ingestion step count times inside an app context."""
     results = []
-    with app.app_context():
+    with models.db.session_context():
         worker = ScannerWorker(app)
         for _ in range(count):
             results.append(worker._ingest_upload_once())
@@ -164,7 +164,7 @@ def test_create_upload_validation_errors(client, app, admin, video_root):
     assert client.get("/uploads", headers=_h(admin)).get_json()["data"] == []
     assert not (video_root / library.UPLOAD_STAGING_DIR).exists()
     assert not (video_root / library.ROOT_MARKER_NAME).exists()
-    with app.app_context():
+    with models.db.session_context():
         assert models.UploadSession.query.count() == 0
     # uploads disabled
     _set(client, admin, {"upload.enabled": False})
@@ -192,7 +192,7 @@ def test_create_upload_validation_errors(client, app, admin, video_root):
     assert not (video_root / library.UPLOAD_STAGING_DIR).exists()
     assert not any((video_root / library.UPLOAD_STAGING_DIR).glob("*"))
     assert not (video_root / library.ROOT_MARKER_NAME).exists()
-    with app.app_context():
+    with models.db.session_context():
         assert models.UploadSession.query.count() == 0
 
 
@@ -278,11 +278,11 @@ def test_create_upload_with_existing_records_and_missing_marker_fails(client, ap
     assert not (video_root / library.ROOT_MARKER_NAME).exists()
     assert client.get("/uploads", headers=_h(admin)).get_json()["data"] == []
     assert not (video_root / library.UPLOAD_STAGING_DIR).exists()
-    with app.app_context():
+    with models.db.session_context():
         assert models.UploadSession.query.count() == 0
         assert models.RTSP.query.count() == 2
     # removing every record makes it a fresh library again: bootstrap is allowed
-    with app.app_context():
+    with models.db.session_context():
         for row in models.RTSP.query.all():
             models.db.session.delete(row)
         models.db.session.commit()
@@ -442,12 +442,12 @@ def test_resume_reconciles_stored_offset_with_part_file(client, app, admin, vide
     # simulate a crash after the bytes hit the part file but before the DB commit:
     # the part file has 6 bytes while the stored offset is still 4.
     _part(video_root, uid).write_bytes(payload[:6])
-    with app.app_context():
+    with models.db.session_context():
         row = models.db.session.get(models.UploadSession, uid)
         assert row.offset == 4
     # GET reconciles the offset from the actual part size and persists it
     assert _session(client, admin, uid)["data"]["offset"] == 6
-    with app.app_context():
+    with models.db.session_context():
         row = models.db.session.get(models.UploadSession, uid)
         assert row.offset == 6
     # a client using the stale offset is told the authoritative one
@@ -466,7 +466,7 @@ def test_resume_reconciles_stored_offset_with_part_file(client, app, admin, vide
     _part(video_root, uid2).write_bytes(b"ab")
     listed = client.get("/uploads", headers=_h(admin)).get_json()["data"]
     assert next(row for row in listed if row["id"] == uid2)["offset"] == 2
-    with app.app_context():
+    with models.db.session_context():
         assert models.db.session.get(models.UploadSession, uid2).offset == 2
 
 
@@ -565,7 +565,7 @@ def test_list_and_get_uploads_order_and_shape(client, app, admin, video_root):
     r2 = _create(client, admin, filename="second.mp4", size=4)
     s2 = r2.get_json()["data"]["id"]
     # deterministic created_at ordering: s1 older, s2 newer
-    with app.app_context():
+    with models.db.session_context():
         row1 = models.db.session.get(models.UploadSession, s1)
         row2 = models.db.session.get(models.UploadSession, s2)
         assert row1 is not None and row2 is not None
@@ -639,7 +639,7 @@ def test_delete_upload_by_state(client, app, admin, video_root, tmp_path, monkey
 
     # ingesting: cancel is refused
     uid = _seed_upload(client, admin, tmp_path, monkeypatch, video_root, "busy.mp4", b"busy-data")
-    with app.app_context():
+    with models.db.session_context():
         row = models.db.session.get(models.UploadSession, uid)
         row.state = "ingesting"
         models.db.session.commit()
@@ -695,7 +695,7 @@ def test_upload_ingestion_creates_pending_video(client, app, admin, video_root, 
     assert row["missing_since"] is None
     # no Scan rows were created by ingestion
     assert client.get("/scans", headers=_h(admin)).get_json()["data"] == []
-    with app.app_context():
+    with models.db.session_context():
         assert models.Scan.query.count() == 0
     # one ffprobe + one ffmpeg call for the ingested file
     calls = call_log.read_text(encoding="utf-8").splitlines()
@@ -775,7 +775,7 @@ def test_upload_ingestion_failure_and_interrupted_requeue(client, app, admin, vi
     # an "ingesting" session left behind by a crashed worker is requeued on
     # worker startup and then ingested successfully
     uid = _seed_upload(client, admin, tmp_path, monkeypatch, video_root, "requeue.mp4", b"requeue-data")
-    with app.app_context():
+    with models.db.session_context():
         row = models.db.session.get(models.UploadSession, uid)
         row.state = "ingesting"
         models.db.session.commit()
@@ -801,7 +801,7 @@ def test_agent_housekeeping_expires_stale_uploads_and_purges_revocations(client,
     fresh = _create(client, admin, filename="fresh.mp4", size=4).get_json()["data"]["id"]
     _patch(client, admin, fresh, 0, b"ab")
     queued = _seed_upload(client, admin, tmp_path, monkeypatch, video_root, "queued-keep.mp4", b"queued-keep")
-    with app.app_context():
+    with models.db.session_context():
         now_utc = models.utcnow()
         row = models.db.session.get(models.UploadSession, stale)
         row.updated_at = now_utc - timedelta(hours=48)
@@ -821,7 +821,7 @@ def test_agent_housekeeping_expires_stale_uploads_and_purges_revocations(client,
         models.db.session.commit()
 
     agent = Agent(app, keep_running=True, enable_scan=False, enable_governance=False)
-    with app.app_context():
+    with models.db.session_context():
         agent._housekeeping(settings.get_flat(), time.time())
 
     s_stale = _session(client, admin, stale)["data"]
@@ -833,7 +833,7 @@ def test_agent_housekeeping_expires_stale_uploads_and_purges_revocations(client,
     s_queued = _session(client, admin, queued)["data"]
     assert s_queued["state"] == "queued" and (video_root / "queued-keep.mp4").is_file()
     # old terminal session row purged; queued (not terminal) kept
-    with app.app_context():
+    with models.db.session_context():
         assert models.db.session.get(models.UploadSession, "oldterminal0000000000000000000000") is None
         assert models.db.session.get(models.UploadSession, queued) is not None
         # expired revocation removed, live one kept

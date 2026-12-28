@@ -1,4 +1,5 @@
 <template>
+  <el-config-provider :locale="elLocale">
   <div class="sf-shell">
     <NavMenu v-if="!$route.meta.plain" />
 
@@ -23,6 +24,7 @@
       </main>
     </div>
   </div>
+  </el-config-provider>
 </template>
 
 <script>
@@ -30,6 +32,8 @@ import NavMenu from './components/NavMenu.vue';
 import LanguageSelector from './components/LangSelect.vue';
 import Search from './components/app/Search.vue';
 import User from './components/auth/User.vue';
+import zhCn from 'element-plus/es/locale/lang/zh-cn';
+import en from 'element-plus/es/locale/lang/en';
 import SystemBanner from './components/app/SystemBanner.vue';
 
 export default {
@@ -41,6 +45,9 @@ export default {
     SystemBanner,
   },
   computed: {
+    elLocale() {
+      return this.$i18n.locale === 'zh' ? zhCn : en;
+    },
     pageTitle() {
       const titles = {
         '/vms': '首 页',

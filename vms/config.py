@@ -40,6 +40,30 @@ DEFAULT_PUBLIC_IP = os.environ.get("SEASTART_PUBLIC_IP", "127.0.0.1")
 BE_PORT = int(os.environ.get("SEASTART_BE_PORT", os.environ.get("be_port", "3700")))
 FE_PORT = int(os.environ.get("SEASTART_FE_PORT", os.environ.get("fe_port", "8000")))
 
+# Deployment mode: development | test | production. This only records the
+# runtime intent for logs/diagnostics; behaviour differences come from the
+# launcher (scripts/dev.sh, scripts/prod.sh, Docker, pytest fixture).
+_ENV_ALIASES = {
+    "dev": "development", "develop": "development", "development": "development",
+    "test": "test", "testing": "test",
+    "prod": "production", "production": "production",
+}
+
+
+def env_mode():
+    raw = os.environ.get("SEASTART_ENV", "development").strip().lower()
+    if not raw:
+        return "development"
+    mode = _ENV_ALIASES.get(raw)
+    if mode is None:
+        log.warning("unknown SEASTART_ENV=%r; falling back to development", raw)
+        return "development"
+    return mode
+
+
+APP_ENV = env_mode()
+IS_PRODUCTION = APP_ENV == "production"
+
 def scan_stall_timeout():
     """Seconds a scan/ingest worker may go without progress before it is killed."""
     try:

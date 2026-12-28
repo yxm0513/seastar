@@ -1,83 +1,229 @@
-"""SeaStar Flask application factory.
+"""SeaStar FastAPI application factory.
 
 Runtime pieces:
-  - web: this app (gunicorn/Flask); reads/writes SQLite; never starts engines/scans.
+  - web: this app (uvicorn/gunicorn); reads/writes SQLite; never starts engines/scans.
   - agent: python -m vms.agent; reconciles MediaMTX instances, runs scans/sampler.
-  - SQLite is shared; see docs/IMPLEMENTATION_PLAN.md.
+  - SQLite is shared between web and agent.
 """
 from __future__ import annotations
 
+import gzip
 import logging
-from datetime import timedelta
+import mimetypes
+import time
 from pathlib import Path
 
-from flask import Flask, jsonify, request, send_from_directory
-from flask_jwt_extended import JWTManager
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
+from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.responses import JSONResponse, Response
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
-from vms import config
-from vms.models import db
+from vms import config, http
+from vms.db import db
+from vms.http import MAX_BODY_BYTES, jsonify, request_scope, send_from_directory
+from vms.models import User
 
 log = logging.getLogger(__name__)
 
 API_PREFIXES = {
-    "login", "logout", "me", "installed", "finish", "init_admin", "user", "sysinfo",
+    "login", "logout", "register", "me", "installed", "finish", "init_admin", "user", "sysinfo",
     "rtsps", "md5", "rtsp", "tags", "tag", "search", "video", "thumbnail", "stats",
     "ffservers", "ffserver", "settings", "scan", "scans", "action", "mds", "md",
-    "uploads", "audit", "healthz",
+    "uploads", "audit", "healthz", "metrics",
 }
+
+_CSP = (
+    "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
+    "img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; "
+    "connect-src 'self'; object-src 'none'; base-uri 'self'; frame-ancestors 'self'"
+)
+_CORS_HEADERS = "Authorization, Content-Type, Upload-Offset, Upload-Length, Tus-Resumable"
+_CORS_METHODS = "GET, POST, PUT, PATCH, DELETE, OPTIONS"
+_CORS_EXPOSE = "Retry-After, Upload-Offset, Location"
+
+
+def _cors_allowed(origin: str | None) -> bool:
+    if not origin:
+        return False
+    origins = config.cors_origins()
+    return "*" in origins or origin in origins
+
+
+class _ASGIHelper:
+    """Single pure-ASGI pass for body buffering, security headers, gzip and CORS.
+
+    Avoids BaseHTTPMiddleware's task-group overhead and never buffers large
+    static/video responses: only small JSON GET responses are compressed.
+    """
+
+    def __init__(self, app: ASGIApp):
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        started = time.perf_counter()
+        status_code = 200
+        state = scope.setdefault("state", {})
+        chunks: list[bytes] = []
+        total = 0
+        while True:
+            message = await receive()
+            chunk = message.get("body", b"")
+            total += len(chunk)
+            if total > MAX_BODY_BYTES:
+                resp = JSONResponse(
+                    {"status": "fail", "code": "payload_too_large", "msg": "request body too large"},
+                    status_code=413,
+                )
+                await resp(scope, receive, send)
+                return
+            if chunk:
+                chunks.append(chunk)
+            if not message.get("more_body", False):
+                break
+        body = b"".join(chunks)
+        state["_body"] = body
+
+        async def body_receive():
+            nonlocal body
+            if body is not None:
+                payload, body = body, None
+                return {"type": "http.request", "body": payload, "more_body": False}
+            return await receive()
+
+        ext_client = scope.get("extensions", {}).get("client")
+        if ext_client:
+            scope["client"] = (ext_client[0], ext_client[1] or 0)
+        req = Request(scope, body_receive)
+        token = http._CURRENT_REQUEST.set(req)
+        origin = req.headers.get("Origin")
+        cors = _cors_allowed(origin)
+
+        if req.method == "OPTIONS" and cors and "Access-Control-Request-Method" in req.headers:
+            preflight = Response(status_code=204, headers={
+                "Access-Control-Allow-Origin": origin,
+                "Access-Control-Allow-Headers": _CORS_HEADERS,
+                "Access-Control-Allow-Methods": _CORS_METHODS,
+                "Access-Control-Expose-Headers": _CORS_EXPOSE,
+                "Access-Control-Max-Age": "600",
+                "Vary": "Origin",
+            })
+            http._CURRENT_REQUEST.reset(token)
+            await preflight(scope, body_receive, send)
+            return
+
+        compress = False
+
+        async def send_wrapper(message: Message) -> None:
+            nonlocal compress
+            if message["type"] == "http.response.start":
+                status_code = message.get("status", 200)
+                headers = list(message.get("headers") or [])
+                low = {k.lower(): v for k, v in headers}
+                headers.extend([
+                    (b"x-content-type-options", b"nosniff"),
+                    (b"x-frame-options", b"SAMEORIGIN"),
+                    (b"referrer-policy", b"no-referrer"),
+                    (b"content-security-policy", _CSP.encode()),
+                    (b"permissions-policy", b"camera=(), microphone=(), geolocation=()"),
+                ])
+                if cors:
+                    headers.extend([
+                        (b"access-control-allow-origin", origin.encode()),
+                        (b"access-control-allow-headers", _CORS_HEADERS.encode()),
+                        (b"access-control-allow-methods", _CORS_METHODS.encode()),
+                        (b"access-control-expose-headers", _CORS_EXPOSE.encode()),
+                    ])
+                    vary = low.get(b"vary", b"")
+                    if b"Origin" not in vary:
+                        headers.append((b"vary", vary + b", Origin" if vary else b"Origin"))
+                status = message.get("status", 200)
+                ctype = low.get(b"content-type", b"").decode("latin-1").split(";", 1)[0].strip().lower()
+                accept = (req.headers.get("Accept-Encoding") or "").lower()
+                clen = low.get(b"content-length")
+                if (
+                    req.method == "GET"
+                    and status == 200
+                    and ctype == "application/json"
+                    and b"content-encoding" not in low
+                    and "gzip" in accept
+                    and (clen is None or int(clen) >= 1024)
+                ):
+                    compress = True
+                    headers = [(k, v) for k, v in headers if k.lower() != b"content-length"]
+                    headers.append((b"content-encoding", b"gzip"))
+                    vary = low.get(b"vary", b"")
+                    headers.append((b"vary", vary + b", Accept-Encoding" if vary else b"Accept-Encoding"))
+                message = {**message, "headers": headers}
+            elif message["type"] == "http.response.body" and compress:
+                chunk = message.get("body", b"")
+                if chunk:
+                    message = {**message, "body": gzip.compress(chunk, compresslevel=5)}
+            await send(message)
+
+        try:
+            await self.app(scope, body_receive, send_wrapper)
+        finally:
+            http._CURRENT_REQUEST.reset(token)
+            try:
+                db.session.remove()
+            except Exception:  # pragma: no cover
+                pass
+            try:
+                from vms.metrics import record_request
+                route = scope.get("route")
+                record_request(
+                    scope["method"],
+                    getattr(route, "path", ""),
+                    status_code,
+                    time.perf_counter() - started,
+                )
+            except Exception:  # pragma: no cover
+                pass
 
 
 def create_app(register_blueprints=True, testing=False):
     config.ensure_dirs()
-    app = Flask(__name__, static_folder=None, static_url_path=None)
-    app.config.update(
-        SECRET_KEY=config.get_jwt_secret(),
-        JWT_SECRET_KEY=config.get_jwt_secret(),
-        JWT_ACCESS_TOKEN_EXPIRES=timedelta(hours=config.jwt_token_hours()),
-        JWT_TOKEN_LOCATION=["headers"],
-        JWT_HEADER_TYPE="Bearer",
-        JWT_ERROR_MESSAGE_KEY="msg",
-        SQLALCHEMY_DATABASE_URI="sqlite:///" + str(config.DB_PATH),
-        SQLALCHEMY_TRACK_MODIFICATIONS=False,
-        SQLALCHEMY_ENGINE_OPTIONS={"connect_args": {"timeout": 15}, "pool_pre_ping": True},
-        JSON_AS_ASCII=False,
-        MAX_CONTENT_LENGTH=16 * 1024 * 1024,
-        TESTING=testing,
-    )
-    db.init_app(app)
-    jwt = JWTManager(app)
+    db.init_engine()
+    log.info("SeaStar web starting in %s mode", config.APP_ENV)
+    app = FastAPI(title="SeaStar", version="3.1.0", docs_url=None, redoc_url=None, openapi_url=None)
+    app.state.testing = testing
+    app.state.env = config.APP_ENV
+    app.add_middleware(_ASGIHelper)
 
-    @jwt.unauthorized_loader
-    def _unauthorized(reason):
-        return jsonify({"status": "fail", "code": "unauthorized", "msg": reason or "authentication required"}), 401
+    @app.exception_handler(StarletteHTTPException)
+    async def _http_exception(_request: Request, exc: StarletteHTTPException):
+        code = "not_found" if exc.status_code == 404 else (
+            "method_not_allowed" if exc.status_code == 405 else "http_error"
+        )
+        return jsonify({"status": "fail", "code": code, "msg": str(exc.detail)}, status_code=exc.status_code)
 
-    @jwt.invalid_token_loader
-    def _invalid(reason):
-        return jsonify({"status": "fail", "code": "invalid_token", "msg": "invalid token"}), 401
+    from vms.security import _JWTError
 
-    @jwt.expired_token_loader
-    def _expired(_hdr, _payload):
-        return jsonify({"status": "fail", "code": "token_expired", "msg": "token expired"}), 401
+    @app.exception_handler(_JWTError)
+    async def _jwt_exception(_request: Request, exc: _JWTError):
+        return jsonify({"status": "fail", "code": exc.code, "msg": exc.msg}, status_code=401)
 
-    @jwt.revoked_token_loader
-    def _revoked(_hdr, _payload):
-        return jsonify({"status": "fail", "code": "token_revoked", "msg": "token revoked"}), 401
+    @app.exception_handler(RequestValidationError)
+    async def _validation_exception(_request: Request, exc: RequestValidationError):
+        return jsonify({
+            "status": "fail", "code": "invalid_request", "msg": "invalid request",
+            "errors": [{"field": ".".join(str(x) for x in e.get("loc", [])), "code": "invalid", "msg": e.get("msg", "")}
+                       for e in exc.errors()],
+        }, status_code=400)
 
-    @jwt.needs_fresh_token_loader
-    def _fresh(_hdr, _payload):
-        return jsonify({"status": "fail", "code": "fresh_token_required", "msg": "fresh token required"}), 401
-
-    @jwt.token_verification_failed_loader
-    def _verify_failed(_hdr, _payload):
-        return jsonify({"status": "fail", "code": "invalid_token", "msg": "token verification failed"}), 401
-
-    @jwt.token_in_blocklist_loader
-    def _token_revoked(_header, payload):
+    @app.exception_handler(Exception)
+    async def _server_error(_request: Request, _exc: Exception):
         try:
-            from vms import security
-            return security.is_token_revoked(payload)
+            db.session.rollback()
         except Exception:
-            return False
+            pass
+        log.exception("unhandled server error")
+        return jsonify({"status": "fail", "code": "internal_error", "msg": "internal server error"}, status_code=500)
 
     if register_blueprints:
         from vms.views.auth import auth_mod
@@ -88,40 +234,31 @@ def create_app(register_blueprints=True, testing=False):
         from vms.views.scans import scans_mod
         from vms.views.markdown import md_mod
         from vms.views.uploads import uploads_mod
-        for blueprint in (auth_mod, admin_mod, rtsp_mod, stat_mod, settings_mod, scans_mod, md_mod, uploads_mod):
-            app.register_blueprint(blueprint)
+        for router in (auth_mod, admin_mod, rtsp_mod, stat_mod, settings_mod, scans_mod, md_mod, uploads_mod):
+            app.include_router(router)
 
     from vms.schema import ensure_schema
-    with app.app_context():
-        ensure_schema()
-        try:
-            from vms.models import User
-            setup_required = User.query.count() == 0
-        except Exception:
-            setup_required = True
-        if setup_required:
+    ensure_schema()
+    try:
+        if User.query.count() == 0:
             token = config.get_setup_token()
             if token:
-                app.logger.warning("Initial setup required. Setup token: %s (also in %s)", token, config.SETUP_TOKEN_FILE)
+                log.warning("Initial setup required. Setup token: %s (also in %s)", token, config.SETUP_TOKEN_FILE)
+    except Exception:
+        log.exception("initial setup check failed")
 
-    @app.after_request
-    def _headers(response):
-        response.headers.setdefault("X-Content-Type-Options", "nosniff")
-        response.headers.setdefault("X-Frame-Options", "SAMEORIGIN")
-        response.headers.setdefault("Referrer-Policy", "no-referrer")
-        origins = config.cors_origins()
-        origin = request.headers.get("Origin")
-        if origin and (origin in origins or "*" in origins):
-            response.headers["Access-Control-Allow-Origin"] = origin
-            response.headers["Access-Control-Allow-Headers"] = "Authorization, Content-Type, Upload-Offset, Upload-Length, Tus-Resumable"
-            response.headers["Access-Control-Allow-Methods"] = "GET, POST, PUT, PATCH, DELETE, OPTIONS"
-            response.headers["Access-Control-Expose-Headers"] = "Retry-After, Upload-Offset, Location"
-            response.headers["Vary"] = "Origin"
-        return response
-
-    @app.route("/healthz", methods=["GET"])
+    @app.get("/healthz")
     def healthz():
         return jsonify({"status": "ok"})
+
+    if register_blueprints:
+        from vms import security
+
+        @app.get("/metrics")
+        @security.admin_required
+        def metrics():
+            from vms.metrics import render
+            return Response(content=render(), media_type="text/plain; version=0.0.4; charset=utf-8")
 
     web_dist = Path(config.BASE_DIR) / "web" / "dist"
     if web_dist.is_dir() and (web_dist / "index.html").is_file():
@@ -129,43 +266,42 @@ def create_app(register_blueprints=True, testing=False):
             first = (path or "").split("/", 1)[0]
             if first not in API_PREFIXES:
                 return False
-            # /login is POST-only API; GET /login is the SPA login page.
-            if first == "login" and request.method == "GET":
+            # /login and /register are POST-only APIs; GET serves the SPA page.
+            if first in ("login", "register") and http.request.method == "GET":
                 return False
             return True
 
-        @app.route("/", defaults={"path": ""}, methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"])
-        @app.route("/<path:path>", methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"])
-        def spa(path):
-            # Non-GET requests never receive the SPA shell: API-looking paths get
-            # 405 (wrong method), everything else is a JSON 404.
-            if request.method not in ("GET", "HEAD"):
+        @app.api_route("/", methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"])
+        @app.api_route("/{path:path}", methods=["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"])
+        def spa(path: str = ""):
+            method = http.request.method
+            if method not in ("GET", "HEAD"):
                 if _is_api(path):
-                    return jsonify({"status": "fail", "code": "method_not_allowed", "msg": "method not allowed"}), 405
-                return jsonify({"status": "fail", "code": "not_found", "msg": "not found"}), 404
-            # /login is POST-only API; GET /login is the SPA login page.
-            if _is_api(path) and not (path.strip("/") == "login"):
-                return jsonify({"status": "fail", "code": "not_found", "msg": "not found"}), 404
+                    return jsonify({"status": "fail", "code": "method_not_allowed", "msg": "method not allowed"}, status_code=405)
+                return jsonify({"status": "fail", "code": "not_found", "msg": "not found"}, status_code=404)
+            if _is_api(path) and path.strip("/") not in ("login", "register"):
+                return jsonify({"status": "fail", "code": "not_found", "msg": "not found"}, status_code=404)
             if path and (web_dist / path).is_file():
-                return send_from_directory(str(web_dist), path)
-            return send_from_directory(str(web_dist), "index.html")
-
-    @app.errorhandler(404)
-    def _not_found(_err):
-        return jsonify({"status": "fail", "code": "not_found", "msg": "not found"}), 404
-
-    @app.errorhandler(405)
-    def _method_not_allowed(_err):
-        return jsonify({"status": "fail", "code": "method_not_allowed", "msg": "method not allowed"}), 405
-
-    @app.errorhandler(500)
-    def _server_error(_err):
-        try:
-            db.session.rollback()
-        except Exception:
-            pass
-        app.logger.exception("unhandled server error")
-        return jsonify({"status": "fail", "code": "internal_error", "msg": "internal server error"}), 500
+                accept = (http.request.headers.get("Accept-Encoding") or "").lower()
+                gz_path = web_dist / (path + ".gz")
+                if "gzip" in accept and gz_path.is_file():
+                    resp = send_from_directory(
+                        str(web_dist),
+                        path + ".gz",
+                        mimetype=mimetypes.guess_type(path)[0] or "application/octet-stream",
+                    )
+                    resp.headers["Content-Encoding"] = "gzip"
+                    resp.headers["Vary"] = "Accept-Encoding"
+                else:
+                    resp = send_from_directory(str(web_dist), path)
+                if path.startswith("assets/"):
+                    resp.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+                else:
+                    resp.headers["Cache-Control"] = "public, max-age=3600"
+                return resp
+            resp = send_from_directory(str(web_dist), "index.html")
+            resp.headers["Cache-Control"] = "no-cache, no-store, must-revalidate"
+            return resp
 
     return app
 

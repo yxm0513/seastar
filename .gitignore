@@ -5,11 +5,13 @@ web/dist/
 .idea
 .venv/
 venv/
+.rust/
 
 # python caches
 __pycache__/
 *.py[cod]
 .pytest_cache/
+.pytest_tmp/
 
 # runtime data (created by the app; secrets and media never belong in git)
 data/
@@ -18,3 +20,8 @@ videos/
 # environment / logs
 .env
 *.log
+
+# test artifacts / local tools
+reports/
+.tools/
+.DS_Store

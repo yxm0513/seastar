@@ -34,6 +34,7 @@ const state = {
     installed: localStorage.getItem("installed") === "OK",
     setupRequired: false,
     setupTokenRequired: false,
+    registrationEnabled: false,
   },
   system: {
     stats: null,
@@ -120,6 +121,7 @@ const actions = {
           installed: !!d.installed,
           setupRequired: !!d.setup_required,
           setupTokenRequired: !!d.setup_token_required,
+          registrationEnabled: !!d.registration_enabled,
         });
         return state.install;
       })

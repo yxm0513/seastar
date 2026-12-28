@@ -1,7 +1,7 @@
 import { createApp } from "vue";
-import ElementPlus, { ElMessage, ElMessageBox } from "element-plus";
+import { ElMessage, ElMessageBox, ElLoading } from "element-plus";
 import "element-plus/dist/index.css";
-import "@/assets/fontawesome-free-5.15.4-web/css/all.css";
+import "@/assets/fontawesome-free-5.15.4-web/css/all.min.css";
 import DonMessage from "@/utils/index.js";
 import i18n from "@/lang/index.js";
 
@@ -12,14 +12,6 @@ import router from "@/router";
 import store from "./store";
 import axios from "axios";
 import { API_BASE } from "./utils/api";
-import hljs from "highlight.js";
-
-import VMdEditor from "@kangc/v-md-editor";
-import "@kangc/v-md-editor/lib/style/base-editor.css";
-import githubTheme from "@kangc/v-md-editor/lib/theme/github.js";
-import "@kangc/v-md-editor/lib/theme/style/github.css";
-
-VMdEditor.use(githubTheme, { Hljs: hljs });
 
 axios.defaults.baseURL = API_BASE || window.location.origin;
 axios.defaults.headers.common["Accept"] = "application/json";
@@ -46,8 +38,10 @@ axios.interceptors.response.use(
     if (status === 401) {
       const skipRedirect =
         current === "/login" ||
+        current === "/register" ||
         current === "/install" ||
         url === "login" ||
+        url === "register" ||
         url === "me/password" ||
         url === "logout";
       if (!skipRedirect && store.state.token) {
@@ -80,6 +74,5 @@ app.config.globalProperties.$confirm = ElMessageBox.confirm;
 app.use(store);
 app.use(i18n);
 app.use(router);
-app.use(ElementPlus, { i18n: (key, value) => i18n.global.t(key, value) });
-app.use(VMdEditor);
+app.use(ElLoading);
 app.mount("#app");

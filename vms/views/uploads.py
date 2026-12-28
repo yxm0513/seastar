@@ -11,13 +11,13 @@ import os
 import re
 import uuid
 
-from flask import Blueprint, g, jsonify, request
-from werkzeug.exceptions import RequestEntityTooLarge
+from vms.http import Router, g, jsonify, request
+from vms.http import PayloadTooLarge
 
 from vms import library, models, security, settings
 from vms.views._helpers import audit, control_lock, json_body, optional_body as _optional_body
 
-uploads_mod = Blueprint("uploads", __name__)
+uploads_mod = Router()
 
 HEX64_RE = re.compile(r"^[0-9a-fA-F]{64}$")
 HASH_READ_SIZE = 1024 * 1024
@@ -284,7 +284,7 @@ def patch_upload(upload_id):
     header_offset = int(raw_offset.strip())
     try:
         chunk = request.get_data(cache=False)
-    except RequestEntityTooLarge:
+    except PayloadTooLarge:
         return _fail("file_too_large", "request body is too large", 413)
 
     with control_lock("uploads"):

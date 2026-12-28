@@ -30,7 +30,7 @@ import sqlite3
 import sys
 from pathlib import Path
 
-from vms import config, create_app, models, settings
+from vms import config, models, settings
 from vms.engine import mediamtx as engine
 
 
@@ -106,7 +106,6 @@ def _legacy_port_for(row, ff_map):
 
 
 def migrate(args):
-    app = create_app(register_blueprints=False)
     config.ensure_dirs()
     legacy_db = os.path.abspath(os.path.expanduser(args.legacy_db))
     if not os.path.isfile(legacy_db):
@@ -133,7 +132,7 @@ def migrate(args):
     result = {"target_db": str(config.DB_PATH), "instances": [], "users": 0, "rtsps": 0,
               "scans": 0, "markdown": 0, "pending": 0, "ports": sorted(ports)}
 
-    with app.app_context():
+    with models.db.session_context():
         existing_instances = models.EngineInstance.query.count()
         existing_rtsp = models.RTSP.query.count()
         existing_users = models.User.query.count()

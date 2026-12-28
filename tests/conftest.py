@@ -10,11 +10,9 @@ write lives under a private temp directory which is removed at session end
 
 Fixtures
 --------
-app        full Flask app (create_app(testing=True)); blueprints registered
-client     Flask test client for `app`
-core_app   minimal Flask app with only SQLAlchemy bound (no blueprints); used by
-           unit tests for settings/security helpers that need an app context
-           but must not depend on the blueprint layer
+app        full FastAPI app (create_app(testing=True)); routers registered
+client     ASGI test client for `app` (Flask-compatible get_json shim)
+core_app   alias of `app`; tests use `models.db.session_context()` for direct DB work
 video_root pathlib.Path of the temp video library root (SEASTART_VIDEO_ROOT)
 data_dir   pathlib.Path of the temp data dir (SEASTART_DATA_DIR)
 admin      installs the first admin through the HTTP API; dict with token,
@@ -31,6 +29,7 @@ import tempfile
 from pathlib import Path
 
 import pytest
+from fastapi.testclient import TestClient
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
@@ -47,6 +46,7 @@ JWT_SECRET = "test-jwt-secret-0123456789abcdefghijklmnopqrstuvwxyz"
 # Values used by the test session.  Keep in sync with tests that build their
 # own subprocess environment (e2e): they start from os.environ.copy().
 TEST_ENV = {
+    "SEASTART_ENV": "test",
     "SEASTART_DATA_DIR": str(DATA_DIR),
     "SEASTART_DB_PATH": str(DATA_DIR / "db" / "seastart.db"),
     "SEASTART_VIDEO_ROOT": str(VIDEO_ROOT),
@@ -61,9 +61,16 @@ for _key, _value in TEST_ENV.items():
 # Do not inherit CORS settings from the developer's shell.
 os.environ.pop("SEASTART_CORS_ORIGINS", None)
 
-_MEDIAMTX = Path("/root/code/.tools/mediamtx")
+_MEDIAMTX = Path(__file__).resolve().parents[1] / ".tools" / "mediamtx"
 if _MEDIAMTX.is_file() and "SEASTART_MEDIAMTX_BIN" not in os.environ:
     os.environ["SEASTART_MEDIAMTX_BIN"] = str(_MEDIAMTX)
+
+
+def pytest_configure(config):
+    # Keep tmp_path inside the checkout: some sandboxed hosts reject mkdir on
+    # an already-existing /var/folders/.../pytest-of-<user> directory.
+    if not config.option.basetemp:
+        config.option.basetemp = str(REPO_ROOT / ".pytest_tmp")
 
 
 # ---------------------------------------------------------------------------
@@ -109,27 +116,84 @@ def _get_full_app():
         from vms import create_app
 
         _FULL_APP = create_app(testing=True)
-        _FULL_APP.config.update(TESTING=True)
     return _FULL_APP
 
 
 def _get_core_app():
-    global _CORE_APP
-    if _CORE_APP is None:
-        from flask import Flask
-        from vms.models import db
-        from vms.schema import ensure_schema
+    return _get_full_app()
 
-        core = Flask("seastart-core-tests")
-        core.config.update(
-            SQLALCHEMY_DATABASE_URI="sqlite:///" + str(DATA_DIR / "db" / "seastart.db"),
-            SQLALCHEMY_TRACK_MODIFICATIONS=False,
-        )
-        db.init_app(core)
-        with core.app_context():
-            ensure_schema()
-        _CORE_APP = core
-    return _CORE_APP
+
+class _Response:
+    """httpx.Response with Flask's ``get_json()`` alias for existing tests."""
+
+    def __init__(self, response):
+        self._response = response
+
+    def get_json(self):
+        return self._response.json()
+
+    def get_data(self, as_text=False):
+        return self._response.text if as_text else self._response.content
+
+    @property
+    def data(self):
+        return self._response.content
+
+    @property
+    def is_json(self):
+        return "json" in self._response.headers.get("content-type", "").lower()
+
+    def __getattr__(self, name):
+        return getattr(self._response, name)
+
+
+class _Client(TestClient):
+    """FastAPI TestClient adapter accepting Flask-style test kwargs."""
+
+    def __init__(self, application):
+        super().__init__(application)
+        self.application = application
+        self.app = application
+
+    @staticmethod
+    def _translate(content_type, environ_base, query_string, kwargs):
+        if content_type is not None:
+            headers = dict(kwargs.pop("headers", None) or {})
+            headers.setdefault("Content-Type", content_type)
+            kwargs["headers"] = headers
+        if query_string is not None:
+            kwargs["params"] = query_string
+        remote_addr = (environ_base or {}).get("REMOTE_ADDR")
+        if remote_addr:
+            kwargs["extensions"] = {**kwargs.get("extensions", {}), "client": (remote_addr, 0)}
+
+    def request(self, method, url, *, content_type=None, environ_base=None, query_string=None, **kwargs):
+        self._translate(content_type, environ_base, query_string, kwargs)
+        extensions = kwargs.pop("extensions", None)
+        if extensions and extensions.get("client"):
+            with TestClient(self.app, client=extensions["client"]) as scoped:
+                return _Response(scoped.request(method, url, **kwargs))
+        return _Response(super().request(method, url, **kwargs))
+
+    def open(self, *args, **kwargs):
+        if args:
+            method = kwargs.pop("method", "GET")
+            return self.request(method, args[0], *args[1:], **kwargs)
+        return self.request(**kwargs)
+
+
+def _compat_method(name):
+    def method(self, url, *, content_type=None, environ_base=None, query_string=None, **kwargs):
+        self._translate(content_type, environ_base, query_string, kwargs)
+        if kwargs.get("extensions", {}).get("client"):
+            return self.request(name.upper(), url, **kwargs)
+        return _Response(getattr(super(_Client, self), name)(url, **kwargs))
+    method.__name__ = name
+    return method
+
+
+for _name in ("get", "post", "put", "patch", "delete", "head", "options"):
+    setattr(_Client, _name, _compat_method(_name))
 
 
 @pytest.fixture(scope="session")
@@ -144,17 +208,16 @@ def core_app():
 
 @pytest.fixture()
 def client(app):
-    return app.test_client()
+    return _Client(app)
 
 
-def _reset_database(application):
+def _reset_database(_application=None):
     from vms.models import db
 
-    with application.app_context():
-        db.session.remove()
-        db.drop_all()
-        db.create_all()
-        db.session.remove()
+    db.session.remove()
+    db.drop_all()
+    db.create_all()
+    db.session.remove()
 
 
 def _clean_runtime_dirs():
@@ -174,20 +237,9 @@ def _fresh_database(request):
         yield
         return
     uses_full_app = bool({"app", "client", "admin", "regular"} & names)
-    uses_client = bool({"client", "admin", "regular"} & names)
     application = _get_full_app() if uses_full_app else _get_core_app()
     _reset_database(application)
     _clean_runtime_dirs()
-    # Push an application context so tests can call models/settings helpers
-    # directly.  Do NOT do this for tests that use the Flask test client: Flask
-    # reuses an already-pushed app context for requests, which would make the
-    # test and the request share one SQLAlchemy session (stale identity maps).
-    # Client tests that need DB access should use `with app.app_context():`
-    # and commit before issuing a request.
-    ctx = None
-    if not uses_client:
-        ctx = application.app_context()
-        ctx.push()
     try:
         yield
     finally:
@@ -197,8 +249,6 @@ def _fresh_database(request):
             db.session.remove()
         except Exception:  # pragma: no cover
             pass
-        if ctx is not None:
-            ctx.pop()
         _reset_database(application)
         _clean_runtime_dirs()
 

@@ -8,7 +8,6 @@ import stat
 import subprocess
 import time
 
-TRUE_BIN = shutil.which("true") or "true"
 from pathlib import Path
 from types import SimpleNamespace
 
@@ -18,9 +17,11 @@ import yaml
 from vms import config, settings
 from vms.engine import mediamtx
 
+TRUE_BIN = shutil.which("true") or "true"
+_REPO = Path(__file__).resolve().parents[1]
 MEDIAMTX = os.environ.get("SEASTART_MEDIAMTX_BIN", "")
 if not MEDIAMTX or not os.path.isfile(MEDIAMTX):
-    MEDIAMTX = "/root/code/.tools/mediamtx"
+    MEDIAMTX = str(_REPO / ".tools" / "mediamtx")
 HAS_MEDIAMTX = os.path.isfile(MEDIAMTX) and os.access(MEDIAMTX, os.X_OK)
 
 

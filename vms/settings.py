@@ -20,7 +20,7 @@ log = logging.getLogger(__name__)
 PREFIX = "setting."
 REVISION_KEY = "settings_revision"
 
-GROUPS = ["network", "ffserver", "storage", "scan", "upload", "alerts", "governance"]
+GROUPS = ["network", "ffserver", "storage", "scan", "upload", "alerts", "governance", "security"]
 
 # key, type, default, min, max, options, group, apply, advanced
 FIELDS = [
@@ -73,6 +73,8 @@ FIELDS = [
     ("governance.scan_yield_ms", "int", 500, 0, 60000, None, "governance", "live", True),
     ("governance.evict_at", "enum", "never", None, None, ["never", "crit"], "governance", "live", True),
     ("governance.evict_high_priority", "bool", False, None, None, None, "governance", "live", True),
+
+    ("security.registration_enabled", "bool", False, None, None, None, "security", "live", False),
 ]
 
 _SPEC = {f[0]: f for f in FIELDS}

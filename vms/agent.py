@@ -10,7 +10,7 @@ Owns:
   * a supervised child process running ScannerWorker (DB-backed scans and upload
     ingestion), with a stall watchdog so a hung filesystem cannot wedge the agent
 
-The Flask web process only writes desired state / records; this process is the
+The FastAPI web process only writes desired state / records; this process is the
 only one that mutates engine configs and starts/stops MediaMTX.
 """
 from __future__ import annotations
@@ -28,11 +28,7 @@ import time
 from datetime import datetime, timedelta
 
 import psutil
-from flask import has_app_context
-
-from vms import app as default_app
 from vms import config, library, models, settings
-from vms import create_app
 from vms.engine import mediamtx as engine
 from vms.governance import Governor, fresh_admission, read_snapshot, snapshot_freshness
 
@@ -73,7 +69,7 @@ def _tail_file(path, limit=2000):
 
 
 class Agent:
-    def __init__(self, app, keep_running=False, enable_scan=True, enable_governance=True, scan_stall_timeout=None):
+    def __init__(self, app=None, keep_running=False, enable_scan=True, enable_governance=True, scan_stall_timeout=None):
         self.app = app
         self.keep_running = keep_running
         self.enable_scan = enable_scan
@@ -627,12 +623,6 @@ class Agent:
 
     def _housekeeping(self, flat, now):
         """Periodic non-critical work: trash retention, expired uploads, JWT revocations."""
-        if not has_app_context():
-            with self.app.app_context():
-                try:
-                    return self._housekeeping(flat, now)
-                finally:
-                    models.db.session.remove()
         if now - self._last_trash_ts < 60.0:
             return
         self._last_trash_ts = now
@@ -841,7 +831,7 @@ class Agent:
 
     def _requeue_interrupted_work(self, reason="agent restarting"):
         """Put running/paused scans and ingesting uploads back in queue for a fresh worker."""
-        with self.app.app_context():
+        with models.db.session_context():
             try:
                 scans = models.Scan.query.filter(models.Scan.state.in_(("running", "paused"))).all()
                 for row in scans:
@@ -879,7 +869,7 @@ class Agent:
 
     def _mark_stalled_work(self, kind, work_id, desc):
         timeout = self.scan_stall_timeout
-        with self.app.app_context():
+        with models.db.session_context():
             try:
                 if kind == "scan":
                     row = models.db.session.get(models.Scan, work_id)
@@ -933,7 +923,7 @@ class Agent:
         if self.scan_stall_timeout <= 0:
             return
         stalled = None
-        with self.app.app_context():
+        with models.db.session_context():
             try:
                 stalled = self._find_stalled_work()
             except Exception:
@@ -990,7 +980,7 @@ class Agent:
                 gov.start()
                 self._threads.append(gov)
         try:
-            with self.app.app_context():
+            with models.db.session_context():
                 if once:
                     if self.enable_governance:
                         try:
@@ -1030,7 +1020,7 @@ class Agent:
             for t in self._threads:
                 t.join(timeout=6)
             if not once and not self.keep_running:
-                with self.app.app_context():
+                with models.db.session_context():
                     try:
                         self._shutdown_engines()
                     except Exception:
@@ -1092,10 +1082,8 @@ def main(argv=None):
         log.error("another SeaStar agent is already running (lock %s)", config.DATA_DIR / "agent.lock")
         return 1
     try:
-        app = default_app
-        if app is None:
-            app = create_app(register_blueprints=False)
-        agent = Agent(app, keep_running=args.keep_running,
+        models.db.init_engine()
+        agent = Agent(keep_running=args.keep_running,
                       enable_scan=not args.no_scan, enable_governance=not args.no_governance)
         log.info("SeaStar agent starting (pid=%s, once=%s)", os.getpid(), args.once)
         agent.run(once=args.once)

@@ -8,10 +8,6 @@
           <span v-if="revision !== null"> · {{ $t('settings.revision', [String(revision)]) }}</span>
         </div>
       </div>
-      <div class="head-actions">
-        <el-button size="small" :disabled="!dirty || saving || !isAdmin" @click="discard">{{ $t('common.discard') }}</el-button>
-        <el-button size="small" type="primary" :loading="saving" :disabled="!canSave || !isAdmin" @click="save">{{ $t('settings.save') }}</el-button>
-      </div>
     </div>
 
     <el-alert
@@ -205,6 +201,11 @@ const GROUPS = [
     key: "governance",
     title: "Resource governance",
     description: "How the governor samples, paces and enforces resource limits. Observe is a safe kill switch: it reports only and never blocks due to thresholds.",
+  },
+  {
+    key: "security",
+    title: "Security",
+    description: "Account and access controls for this instance.",
   },
 ];
 
@@ -466,7 +467,7 @@ export default {
         if (GROUP_ORDER.indexOf(g) !== -1) return;
         out.push({
           key: g,
-          title: g === "other" ? "Other" : prettyKey(g),
+          title: g === "other" ? this.$t("settings.other") : prettyKey(g),
           description: "",
           fields: buckets[g],
         });
@@ -598,7 +599,7 @@ export default {
       let rawApply = entry.apply || entry.applies_to || entry.scope || "";
       if (!rawApply) {
         if (key === "network.public_ip") rawApply = "new_streams";
-        else if (/^network\./.test(key) || /^ffserver\.(max_clients|max_http|max_bandwidth)/.test(key)) rawApply = "new_instances";
+        else if (/^network\./.test(key)) rawApply = "new_instances";
         else if (/^storage\./.test(key) || /^scan\./.test(key)) rawApply = "new_scans";
         else rawApply = "live";
       }
@@ -632,7 +633,9 @@ export default {
     },
     formatDefault(value, type, unit, options) {
       if (value === undefined || value === null || value === "") return "";
-      if (type === "bool") return value ? "enabled" : "disabled";
+      if (type === "bool") {
+        return value ? this.$t("settings.enabled") : this.$t("settings.disabled");
+      }
       if (type === "enum") {
         const found = (options || []).find((o) => o.value === value);
         return found ? found.label : String(value);
@@ -648,55 +651,55 @@ export default {
         const key = field.key;
         const v = values[key];
         if (v === undefined || v === null) {
-          errors[key] = "A value is required.";
+          errors[key] = this.$t("settings.validation.required");
           return;
         }
         if (field.type === "bool") return;
         if (field.type === "number") {
           const n = Number(v);
           if (v === "" || !isFinite(n)) {
-            errors[key] = "Must be a number.";
+            errors[key] = this.$t("settings.validation.number");
             return;
           }
           if (field.integer && Math.floor(n) !== n) {
-            errors[key] = "Must be a whole number.";
+            errors[key] = this.$t("settings.validation.integer");
             return;
           }
           if (field.min !== null && n < field.min) {
-            errors[key] = "Minimum is " + field.min + ".";
+            errors[key] = this.$t("settings.validation.min", [String(field.min)]);
             return;
           }
           if (field.max !== null && n > field.max) {
-            errors[key] = "Maximum is " + field.max + ".";
+            errors[key] = this.$t("settings.validation.max", [String(field.max)]);
             return;
           }
         } else if (field.type === "enum") {
           if (field.options && field.options.length && !field.options.some((o) => o.value === v)) {
-            errors[key] = "Choose a valid option.";
+            errors[key] = this.$t("settings.validation.option");
             return;
           }
         } else {
           const s = String(v).trim();
           if (!s) {
-            errors[key] = "A value is required.";
+            errors[key] = this.$t("settings.validation.required");
             return;
           }
           if (key === "network.public_ip" && /[:/\s]/.test(s)) {
-            errors[key] = "Hostname or IP only — no scheme, port or path.";
+            errors[key] = this.$t("settings.validation.host");
             return;
           }
           if (key === "storage.video_root" && s.charAt(0) !== "/") {
-            errors[key] = "Must be an absolute path.";
+            errors[key] = this.$t("settings.validation.absolutePath");
             return;
           }
         }
         if (field.type === "number" && key === "network.rtsp_port_start") {
           const n = Number(v);
-          if (n < 1024 || n > 65000) errors[key] = "Must be between 1024 and 65000.";
+          if (n < 1024 || n > 65000) errors[key] = this.$t("settings.validation.portRange");
         }
         if (field.type === "number" && key === "network.status_port_start") {
           const n = Number(v);
-          if (n !== 0 && (n < 1024 || n > 65000)) errors[key] = "Must be 0 (disabled) or between 1024 and 65000.";
+          if (n !== 0 && (n < 1024 || n > 65000)) errors[key] = this.$t("settings.validation.statusPortRange");
         }
       });
       // Cross-field checks: warning < critical for every *_warn_pct / *_crit_pct pair.
@@ -707,31 +710,20 @@ export default {
         const w = Number(values[key]);
         const c = Number(values[critKey]);
         if (isFinite(w) && isFinite(c) && w >= c) {
-          errors[key] = "Must be lower than the critical threshold (" + c + "%).";
-          errors[critKey] = "Must be higher than the warning threshold (" + w + "%).";
+          errors[key] = this.$t("settings.validation.warnCrit", [String(c)]);
+          errors[critKey] = this.$t("settings.validation.critWarn", [String(w)]);
         }
       });
       Object.keys(values).forEach((key) => {
         if (!/_crit_pct$/.test(key)) return;
         const n = Number(values[key]);
         if (isFinite(n) && n > 99 && key.indexOf("capacity") === -1) {
-          errors[key] = "Critical thresholds must be at most 99%.";
+          errors[key] = this.$t("settings.validation.critMax");
         }
         if (isFinite(n) && n >= 100 && key.indexOf("capacity") !== -1) {
-          errors[key] = "Capacity critical threshold must be below 100% (full is a hard limit).";
+          errors[key] = this.$t("settings.validation.capacityCrit");
         }
       });
-      if (
-        "ffserver.max_clients_per_instance" in values &&
-        "ffserver.max_http_connections_per_instance" in values
-      ) {
-        const c = Number(values["ffserver.max_clients_per_instance"]);
-        const h = Number(values["ffserver.max_http_connections_per_instance"]);
-        if (isFinite(c) && isFinite(h) && c > h) {
-          errors["ffserver.max_clients_per_instance"] =
-            "Must not exceed max HTTP connections (" + h + ").";
-        }
-      }
       return errors;
     },
     onFieldInput(field) {
@@ -884,7 +876,13 @@ export default {
           const mapped = {};
           e.errors.forEach((item) => {
             const key = String(item.field || "").replace(/^values\./, "");
-            if (key && !mapped[key]) mapped[key] = item.msg || "Invalid value.";
+            if (key && !mapped[key]) {
+              const code = String(item.code || "");
+              const ck = "settings.serverErrors." + code;
+              mapped[key] = code && this.$te(ck)
+                ? this.$t(ck)
+                : (item.msg || this.$t("settings.invalidValue"));
+            }
           });
           this.serverErrors = mapped;
           this.saveError =

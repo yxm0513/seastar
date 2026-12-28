@@ -2,10 +2,10 @@
   <div>
     <div class="sf-page-header">
       <div>
-        <h1 class="sf-page-title">Streaming Overview</h1>
-        <p class="sf-page-subtitle">Monitor media assets, RTSP endpoints and streaming services</p>
+        <h1 class="sf-page-title">{{ $t('home.title') }}</h1>
+        <p class="sf-page-subtitle">{{ $t('home.subtitle') }}</p>
       </div>
-      <span class="sf-live-badge"><i class="fas fa-circle"></i> Live</span>
+      <span class="sf-live-badge"><i class="fas fa-circle"></i> {{ $t('home.live') }}</span>
     </div>
 
     <Stat></Stat>
@@ -28,11 +28,13 @@
 </template>
 
 <script>
+import { defineAsyncComponent } from 'vue';
 import { EventBus } from 'components/app/event-bus';
 import Stat from 'components/app/Stat.vue';
-import Video from 'components/app/Video.vue';
-import Tags from 'components/app/Tags.vue';
-import FFserver from 'components/app/FFserver.vue';
+
+const Video = defineAsyncComponent(() => import('components/app/Video.vue'));
+const Tags = defineAsyncComponent(() => import('components/app/Tags.vue'));
+const FFserver = defineAsyncComponent(() => import('components/app/FFserver.vue'));
 
 export default {
   components: {
@@ -44,16 +46,18 @@ export default {
   data() {
     return {
       active: this.tabFromQuery(),
-      tabs: [
-        { name: 'Video', label: 'Media Library', icon: 'fas fa-film' },
-        { name: 'FFserver', label: 'Streaming Engines', icon: 'fas fa-server' },
-        { name: 'Tags', label: 'Tag Groups', icon: 'fas fa-tags' },
-      ],
     };
   },
   computed: {
+    tabs() {
+      return [
+        { name: 'Video', label: this.$t('home.tabs.media'), icon: 'fas fa-film' },
+        { name: 'FFserver', label: this.$t('home.tabs.engines'), icon: 'fas fa-server' },
+        { name: 'Tags', label: this.$t('home.tabs.tags'), icon: 'fas fa-tags' },
+      ];
+    },
     currentComponent() {
-      return this.tabs[this.active].name;
+      return (this.tabs[this.active] || this.tabs[0]).name;
     },
   },
   watch: {

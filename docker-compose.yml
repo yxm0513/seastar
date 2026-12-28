@@ -1,4 +1,4 @@
-# SeaStar single-container deployment: Flask web + agent + MediaMTX/FFmpeg.
+# SeaStar single-container deployment: FastAPI web + agent + MediaMTX/FFmpeg.
 #
 #   cp .env.example .env        # optional: set secrets / port
 #   docker compose up -d --build
@@ -28,6 +28,7 @@ services:
     # Compose reads .env (if present) for ${...} interpolation. Empty secrets
     # are auto-generated into the data volume on first start (0600).
     environment:
+      SEASTART_ENV: production
       SEASTART_DATA_DIR: /data
       SEASTART_VIDEO_ROOT: /smb
       SEASTART_BE_PORT: ${SEASTART_BE_PORT:-3700}

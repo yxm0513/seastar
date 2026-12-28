@@ -14,7 +14,7 @@ from vms.models import db
 
 
 def add_row(app, obj):
-    with app.app_context():
+    with models.db.session_context():
         db.session.add(obj)
         db.session.commit()
         return obj.id
@@ -47,7 +47,7 @@ def make_scan(app, **kw):
 
 
 def set_runtime(app, key, value):
-    with app.app_context():
+    with models.db.session_context():
         models.set_runtime(key, value)
 
 
@@ -87,7 +87,7 @@ def governance_snapshot(app, ts=None, mode="manual", level="ok", admission=None,
 
 
 def audit_rows(app, action=None):
-    with app.app_context():
+    with models.db.session_context():
         query = models.AuditLog.query
         if action is not None:
             query = query.filter_by(action=action)
@@ -104,12 +104,12 @@ def audit_rows(app, action=None):
 
 
 def db_count(app, model):
-    with app.app_context():
+    with models.db.session_context():
         return model.query.count()
 
 
 def get_row(app, model, row_id):
-    with app.app_context():
+    with models.db.session_context():
         row = db.session.get(model, row_id)
         if row is None:
             return None
@@ -169,7 +169,7 @@ def configure_scan(video_root, **overrides):
 
 
 def scan_dict(app, scan_id):
-    with app.app_context():
+    with models.db.session_context():
         row = db.session.get(models.Scan, scan_id)
         if row is None:
             return None
@@ -198,7 +198,7 @@ def scan_dict(app, scan_id):
 
 
 def rtsp_dicts(app):
-    with app.app_context():
+    with models.db.session_context():
         rows = models.RTSP.query.order_by(models.RTSP.id.asc()).all()
         return [
             {
@@ -227,5 +227,5 @@ def rtsp_dicts(app):
 
 
 def scan_schedule(app):
-    with app.app_context():
+    with models.db.session_context():
         return models.get_runtime("scan_schedule", None)

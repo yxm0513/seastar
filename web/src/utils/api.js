@@ -1,3 +1,5 @@
+import i18n from '../lang/index.js';
+
 // Shared API/media helpers. Runtime contract:
 // - same-origin API base in production
 // - in Vite dev, /__api is proxied to http://127.0.0.1:3700
@@ -119,8 +121,11 @@ const CODE_TEXT = {
 
 export function errorMessage(error, fallback) {
   const e = error && error.code !== undefined ? error : apiError(error);
+  if (e.code && i18n.global.te("apiErrors." + e.code)) {
+    return i18n.global.t("apiErrors." + e.code);
+  }
   if (CODE_TEXT[e.code]) return CODE_TEXT[e.code];
-  return e.message || fallback || "Request failed.";
+  return e.message || fallback || i18n.global.t("apiErrors.generic");
 }
 
 export function requestId() {

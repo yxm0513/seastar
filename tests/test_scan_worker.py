@@ -245,7 +245,7 @@ def test_scan_heartbeat_schema_upgrade_and_model(app):
     from vms import schema
 
     assert ("heartbeat_at", "DATETIME") in schema._COLUMN_UPGRADES["scan"]
-    with app.app_context():
+    with models.db.session_context():
         cols = {row[1] for row in models.db.session.execute(
             models.db.text('PRAGMA table_info("scan")')).fetchall()}
         assert "heartbeat_at" in cols
@@ -265,7 +265,7 @@ def test_scan_heartbeat_schema_upgrade_and_model(app):
 # ===========================================================================
 def test_find_stalled_work_scan_and_upload(app):
     agent = _agent(app, scan_stall_timeout=10)
-    with app.app_context():
+    with models.db.session_context():
         assert agent._find_stalled_work() is None
         old = models.utcnow() - timedelta(seconds=30)
         fresh = models.utcnow()
@@ -335,7 +335,7 @@ def test_find_stalled_work_scan_and_upload(app):
 
 def test_mark_stalled_work_scan_and_upload(app):
     agent = _agent(app, scan_stall_timeout=7)
-    with app.app_context():
+    with models.db.session_context():
         old = models.utcnow() - timedelta(seconds=30)
         scan = models.Scan(state="running", trigger="manual", log="Scan started", heartbeat_at=old)
         models.db.session.add(scan)
@@ -358,7 +358,7 @@ def test_mark_stalled_work_scan_and_upload(app):
     # second call on already-failed rows is a no-op
     agent._mark_stalled_work("scan", sid, "again")
 
-    with app.app_context():
+    with models.db.session_context():
         models.db.session.expire_all()
         row = models.db.session.get(models.Scan, sid)
         assert row.state == "failed" and row.status == -1
@@ -390,7 +390,7 @@ def test_supervise_kills_stalled_scan_child_and_restarts_after_backoff(app, monk
     try:
         agent._scan_proc = child
         agent._scan_started_at = time.time()
-        with app.app_context():
+        with models.db.session_context():
             old = models.utcnow() - timedelta(seconds=60)
             scan = models.Scan(state="running", trigger="manual", heartbeat_at=old,
                                started_at=old, created_at=old)
@@ -404,7 +404,7 @@ def test_supervise_kills_stalled_scan_child_and_restarts_after_backoff(app, monk
         assert agent._scan_proc is None
         assert agent._scan_backoff == 1.0
         assert agent._scan_restart_at == pytest.approx(now + 2.0, abs=1e-6)
-        with app.app_context():
+        with models.db.session_context():
             models.db.session.expire_all()
             row = models.db.session.get(models.Scan, sid)
             assert row.state == "failed" and row.status == -1
@@ -428,7 +428,7 @@ def test_supervise_kills_stalled_upload_ingestion_child(app, monkeypatch):
     try:
         agent._scan_proc = child
         agent._scan_started_at = time.time()
-        with app.app_context():
+        with models.db.session_context():
             old = models.utcnow() - timedelta(seconds=60)
             up = models.UploadSession(
                 id="s" * 32, filename="stall.mp4", target_name="stall.mp4", size=1, offset=1,
@@ -445,7 +445,7 @@ def test_supervise_kills_stalled_upload_ingestion_child(app, monkeypatch):
         assert child.poll() is not None, "stalled upload-ingestion worker should be killed"
         assert agent._scan_proc is None
         assert agent._scan_restart_at == pytest.approx(now + 2.0, abs=1e-6)
-        with app.app_context():
+        with models.db.session_context():
             models.db.session.expire_all()
             row = models.db.session.get(models.UploadSession, "s" * 32)
             assert row.state == "failed" and row.video_id is None
@@ -461,7 +461,7 @@ def test_supervise_requeues_on_child_exit_and_backs_off(app, monkeypatch):
     agent = _agent(app, enable_scan=True, scan_stall_timeout=10)
     spawned = []
     monkeypatch.setattr(agent, "_spawn_scan_worker", lambda now=None: spawned.append(now) or None)
-    with app.app_context():
+    with models.db.session_context():
         scan = models.Scan(state="running", trigger="manual")
         models.db.session.add(scan)
         models.db.session.add(models.UploadSession(
@@ -482,7 +482,7 @@ def test_supervise_requeues_on_child_exit_and_backs_off(app, monkeypatch):
     assert agent._scan_backoff == 2.0
     assert agent._scan_restart_at == pytest.approx(now + 2.0, abs=1e-6)
     # interrupted work was requeued for the fresh worker
-    with app.app_context():
+    with models.db.session_context():
         models.db.session.expire_all()
         assert models.db.session.get(models.Scan, sid).state == "queued"
         assert models.db.session.get(models.Scan, sid).paused_reason == "scan worker exited unexpectedly"
@@ -512,7 +512,7 @@ def test_graceful_stop_requeues_running_scan_and_ingesting_upload(app):
     try:
         agent._scan_proc = child
         agent._scan_started_at = time.time()
-        with app.app_context():
+        with models.db.session_context():
             scan = models.Scan(state="running", trigger="manual")
             models.db.session.add(scan)
             models.db.session.add(models.UploadSession(
@@ -524,7 +524,7 @@ def test_graceful_stop_requeues_running_scan_and_ingesting_upload(app):
         agent._stop_scan_worker("agent stopping")
         assert child.poll() is not None, "graceful stop should terminate the child"
         assert agent._scan_proc is None
-        with app.app_context():
+        with models.db.session_context():
             models.db.session.expire_all()
             row = models.db.session.get(models.Scan, sid)
             assert row.state == "queued" and row.paused_reason == "agent stopping"
@@ -644,7 +644,7 @@ def test_real_agent_graceful_shutdown_requeues_running_scan(app, data_dir, video
         assert scan["state"] == "success" and scan["status"] == 1, scan
         assert scan["total_files"] == 2 and scan["processed_files"] == 2
         assert scan["added_count"] >= 1 and scan["added_count"] <= 2
-        with app.app_context():
+        with models.db.session_context():
             assert models.RTSP.query.count() == 2
     assert _scan_workers(data_dir) == []
 
@@ -693,7 +693,7 @@ def test_real_agent_watchdog_fails_stalled_upload_ingestion(app, data_dir, video
     target = video_root / "stall-upload.mp4"
     target.write_bytes(b"stall-upload-bytes")
     uid = "a" * 32
-    with app.app_context():
+    with models.db.session_context():
         models.db.session.add(models.UploadSession(
             id=uid, filename="stall-upload.mp4", target_name="stall-upload.mp4",
             size=len(b"stall-upload-bytes"), offset=len(b"stall-upload-bytes"),
@@ -720,7 +720,7 @@ def test_real_agent_watchdog_fails_stalled_upload_ingestion(app, data_dir, video
         )
         assert audits and audits[-1]["result"] == "failed"
         # no RTSP row was created for the stalled upload
-        with app.app_context():
+        with models.db.session_context():
             assert models.RTSP.query.count() == 0
         assert _wait_until(lambda: not any(pid == first_pid for pid, _ in _scan_workers(data_dir)), timeout=8.0)
         second = _wait_worker(data_dir, exclude_pid=first_pid, timeout=25.0)
@@ -731,7 +731,7 @@ def test_real_agent_watchdog_fails_stalled_upload_ingestion(app, data_dir, video
 
 
 def _upload_row(app, uid):
-    with app.app_context():
+    with models.db.session_context():
         row = models.db.session.get(models.UploadSession, uid)
         if row is None:
             return None

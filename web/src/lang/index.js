@@ -17,7 +17,7 @@ const i18n = createI18n({
   fallbackLocale: 'en',
 });
 
-// Keep the Vue 2 `i18n.t(...)` helper working with Vue I18n 11
+// Compatibility helper for i18n.t(...) with Vue I18n 11
 i18n.t = (...args) => i18n.global.t(...args);
 
 export default i18n;

@@ -8,12 +8,12 @@ from __future__ import annotations
 
 import json
 
-from flask import Blueprint, jsonify, request
+from vms.http import Router, jsonify, request
 
 from vms import models, security, settings
 from vms.views._helpers import audit, control_lock, json_body, parse_int, validation_error
 
-admin_mod = Blueprint("admin", __name__)
+admin_mod = Router()
 
 
 def _installed():

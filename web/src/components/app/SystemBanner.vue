@@ -71,9 +71,11 @@ export default {
           system.fetchedAt && !system.error
             ? Math.max(0, Math.round((this.now - system.fetchedAt) / 1000))
             : null;
+        const agentOffline = stats.agent_online === false;
         if (
-          stats.stale === true ||
-          (age !== null && age > Math.max(15, interval * 3))
+          !agentOffline &&
+          (stats.stale === true ||
+            (age !== null && age > Math.max(15, interval * 3)))
         ) {
           const freshLocal = age !== null && age < 5;
           add(

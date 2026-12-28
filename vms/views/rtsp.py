@@ -4,13 +4,13 @@ from __future__ import annotations
 import os
 import shutil
 
-from flask import Blueprint, jsonify, request, send_from_directory
+from vms.http import Router, jsonify, request, send_from_directory
 from sqlalchemy import or_
 
 from vms import config, library, models, security
 from vms.views._helpers import audit, control_lock, json_body, validation_error
 
-rtsp_mod = Blueprint("rtsp", __name__)
+rtsp_mod = Router()
 
 PER_PAGE = 30
 

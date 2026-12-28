@@ -96,7 +96,9 @@
     "settings": "设置",
     "audit": "审计",
     "users": "用户",
-    "about": "关于"
+    "about": "关于",
+    "documents": "文档",
+    "tagline": "RTSP 流媒体控制台"
   },
   "common": {
     "cancel": "取消",
@@ -114,7 +116,34 @@
     "tooManyAttempts": "登录失败次数过多，请在 {0} 秒后重试。",
     "invalid": "用户名或密码错误。",
     "noToken": "登录失败：服务器未返回令牌。",
-    "passwordMin": "密码需要 8–256 个字符。"
+    "passwordMin": "密码需要 8–256 个字符。",
+    "adminRequired": "需要管理员权限。",
+    "register": {
+      "title": "创建账户",
+      "subtitle": "为当前 SeaStar 实例注册新账户。",
+      "submit": "创建账户",
+      "haveAccount": "已有账户？立即登录",
+      "noAccount": "还没有账户？立即注册",
+      "username": "用户名",
+      "usernamePlaceholder": "3–64 位字母、数字或 . _ - {'@'}",
+      "password": "密码",
+      "passwordPlaceholder": "至少 8 个字符",
+      "confirmPassword": "确认密码",
+      "confirmPlaceholder": "再次输入密码",
+      "hint": "密码需为 8–256 个字符，不能是常见弱密码，也不能与用户名相同。",
+      "usernameRequired": "请输入用户名。",
+      "usernameInvalid": "用户名需为 3–64 位字母、数字或 . _ - {'@'}",
+      "passwordRequired": "请输入密码。",
+      "passwordMin": "密码需为 8–256 个字符。",
+      "confirmRequired": "请再次输入密码。",
+      "mismatch": "两次输入的密码不一致。",
+      "success": "账户创建成功，欢迎使用！",
+      "disabled": "当前已关闭自助注册。",
+      "exists": "该用户名已被占用。",
+      "failed": "注册失败。"
+    },
+    "loginSuccess": "登录成功",
+    "loginFailed": "登录失败"
   },
   "account": {
     "admin": "管理员",
@@ -566,7 +595,8 @@
       "scan": "扫描",
       "upload": "上传",
       "alerts": "告警",
-      "governance": "资源治理"
+      "governance": "资源治理",
+      "security": "安全"
     },
     "groupDesc": {
       "network": "新引擎实例使用的对外地址与端口范围。",
@@ -575,7 +605,8 @@
       "scan": "自动扫描调度、启动行为与安全保护（根目录标记、缺失文件宽限期）。",
       "upload": "浏览器上传限制与分块续传会话清理。",
       "alerts": "告警/严重级别百分比阈值，告警必须低于严重阈值；容量 100% 永远是硬限制。",
-      "governance": "治理器采样、节流与执行策略。观察模式是安全开关：只报告，不会因阈值阻断。"
+      "governance": "治理器采样、节流与执行策略。观察模式是安全开关：只报告，不会因阈值阻断。",
+      "security": "当前实例的账户与访问控制。"
     },
     "apply": {
       "live": "立即生效",
@@ -627,7 +658,8 @@
       "governance_scan_probe_budget_per_min": "扫描探测预算",
       "governance_scan_yield_ms": "扫描文件间让出时间",
       "governance_evict_at": "回收空闲实例的级别",
-      "governance_evict_high_priority": "预留：允许回收高优先级实例"
+      "governance_evict_high_priority": "预留：允许回收高优先级实例",
+      "security_registration_enabled": "允许自助注册"
     },
     "help": {
       "network_public_ip": "新生成的 rtsp:// 地址中对外展示的主机；已有地址不会重写。不要包含协议、端口或路径。",
@@ -662,7 +694,40 @@
       "governance_scan_probe_budget_per_min": "ffprobe/缩略图/md5 子进程速率限制；高负载下进一步降低。",
       "governance_scan_yield_ms": "每个文件处理后的休眠时间；高负载下加倍。",
       "governance_evict_at": "自动模式下允许回收空闲实例的最低级别。",
-      "governance_evict_high_priority": "v1 预留；暂无优先级界面。"
+      "governance_evict_high_priority": "v1 预留；暂无优先级界面。",
+      "security_registration_enabled": "开启后，访客可在登录页自行注册普通账户。新账户不会获得管理员权限，管理员仍可在用户页调整角色或删除账户。"
+    },
+    "enabled": "已启用",
+    "disabled": "已禁用",
+    "other": "其他",
+    "validation": {
+      "required": "该项不能为空。",
+      "number": "请输入数字。",
+      "integer": "请输入整数。",
+      "min": "最小值为 {0}。",
+      "max": "最大值为 {0}。",
+      "option": "请选择有效选项。",
+      "host": "仅填写主机名或 IP — 不要包含协议、端口或路径。",
+      "absolutePath": "必须是绝对路径。",
+      "portRange": "必须在 1024 到 65000 之间。",
+      "statusPortRange": "必须为 0（禁用）或 1024 到 65000 之间。",
+      "warnCrit": "必须低于严重阈值（{0}%）。",
+      "critWarn": "必须高于告警阈值（{0}%）。",
+      "critMax": "严重阈值不能超过 99%。",
+      "capacityCrit": "容量严重阈值必须低于 100%（满载是硬限制）。"
+    },
+    "invalidValue": "输入值无效。",
+    "serverErrors": {
+      "must_be_greater": "必须大于告警阈值。",
+      "must_be_lt_100": "必须小于 100%。",
+      "port_range_overflow": "端口范围超过 65535。",
+      "port_range_overlap": "状态端口范围与 RTSP 端口范围重叠。",
+      "port_conflict": "端口范围包含后端 Web 端口。",
+      "invalid_value": "输入值无效。",
+      "unknown_setting": "未知设置项。",
+      "invalid": "输入值无效。",
+      "required": "该项不能为空。",
+      "revision": "版本号无效。"
     }
   },
   "banner": {
@@ -762,5 +827,106 @@
   "引 擎": "引 擎",
   "上 传": "上 传",
   "审 计": "审 计",
-  "用 户": "用 户"
+  "用 户": "用 户",
+  "home": {
+    "title": "流媒体总览",
+    "subtitle": "监控媒体资产、RTSP 端点与流媒体服务",
+    "live": "实时",
+    "tabs": {
+      "media": "媒体库",
+      "engines": "流媒体引擎",
+      "tags": "标签分组"
+    },
+    "hints": {
+      "files": "已索引媒体文件",
+      "engines": "运行中的 MediaMTX 引擎",
+      "tags": "不同标签分组",
+      "cpu": "处理器占用",
+      "mem": "系统内存",
+      "disk": "存储占用"
+    },
+    "labels": {
+      "cpu": "CPU",
+      "mem": "内存",
+      "disk": "磁盘"
+    }
+  },
+  "notFound": {
+    "title": "404 - 页面不存在",
+    "desc": "该页面已不存在或已移动到其他位置。",
+    "home": "返回首页"
+  },
+  "docs": {
+    "subtitle": "由系统保存的团队文档。创建和编辑需要管理员权限。",
+    "newDocument": "新建文档",
+    "createdBy": "创建者：{0}",
+    "noDocuments": "暂无文档。",
+    "createHint": "点击“新建文档”创建。",
+    "newTitle": "新建文档",
+    "nameLabel": "文档名称",
+    "namePlaceholder": "例如：运维手册",
+    "create": "创建",
+    "nameRequired": "名称至少需要 2 个字符。",
+    "nameNoSlash": "名称不能包含斜杠。",
+    "created": "已创建。",
+    "allDocuments": "全部文档",
+    "save": "保存",
+    "edit": "编辑",
+    "preview": "预览",
+    "readOnly": "只读：编辑文档需要管理员权限。",
+    "noName": "未提供文档名称。",
+    "notFound": "文档不存在。",
+    "loadError": "加载文档失败。",
+    "saveError": "保存失败。",
+    "saved": "已保存。",
+    "noDocumentsHint": "该文档为空。",
+    "title": "文档"
+  },
+  "apiErrors": {
+    "generic": "请求失败。",
+    "network_error": "网络错误 — 无法连接服务器。",
+    "unauthenticated": "登录已过期，请重新登录。",
+    "unauthorized": "登录已过期，请重新登录。",
+    "invalid_token": "登录状态已失效，请重新登录。",
+    "token_expired": "登录已过期，请重新登录。",
+    "token_revoked": "登录状态已失效，请重新登录。",
+    "forbidden": "需要管理员权限。",
+    "not_found": "请求的资源不存在。",
+    "state_conflict": "状态已在其他地方变更，列表已刷新。",
+    "resource_critical": "当前资源限制阻止了该操作。",
+    "capacity_full": "引擎容量已满。",
+    "agent_unavailable": "引擎 Agent 不可用。",
+    "scan_already_running": "已有扫描正在运行。",
+    "no_active_scan": "当前没有运行中的扫描。",
+    "revision_conflict": "设置已在其他会话中被修改，请重新加载后重试。",
+    "validation_error": "部分输入无效。",
+    "invalid_request": "请求无效。",
+    "invalid_setup_token": "安装令牌无效。",
+    "invalid_action": "所选实例不支持该操作。",
+    "invalid_mode": "模式无效。",
+    "already_exists": "该名称已被占用。",
+    "setup_required": "请先完成初始安装。",
+    "registration_disabled": "当前已关闭自助注册。",
+    "invalid_credentials": "用户名或密码错误。",
+    "invalid_password": "密码不正确。",
+    "too_many_attempts": "尝试次数过多，请稍后重试。",
+    "cannot_delete_self": "不能删除自己的账户。",
+    "cannot_demote_self": "不能降级自己的账户。",
+    "cannot_demote_last_admin": "不能降级最后一个管理员。",
+    "cannot_delete_last_admin": "不能删除最后一个管理员。",
+    "user_in_use": "该账户仍被其他记录引用。",
+    "root_unavailable": "视频根目录不可用。",
+    "insufficient_space": "可用空间不足，无法上传。",
+    "uploads_disabled": "上传功能已关闭。",
+    "file_too_large": "文件过大。",
+    "invalid_offset": "上传偏移量不匹配。",
+    "invalid_state": "上传会话状态无效。",
+    "upload_failed": "上传失败。",
+    "unsupported_format": "不支持该视频格式。",
+    "unsupported_media_type": "不支持的媒体类型。",
+    "internal_error": "服务器内部错误。",
+    "too_many_requests": "请求过于频繁，请稍后重试。",
+    "scan_not_active": "当前没有活动扫描。",
+    "invalid_value": "输入值无效。"
+  }
 }

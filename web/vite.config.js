@@ -1,7 +1,11 @@
 import { defineConfig } from 'vite'
 import vue from '@vitejs/plugin-vue'
+import Components from 'unplugin-vue-components/vite'
+import { ElementPlusResolver } from 'unplugin-vue-components/resolvers'
 import { marked } from 'marked'
 import path from 'node:path'
+import fs from 'node:fs'
+import { gzipSync } from 'node:zlib'
 
 const root = path.dirname(new URL(import.meta.url).pathname)
 
@@ -25,25 +29,30 @@ export default {
   }
 }
 
-function runtimeConfig() {
+function gzipAssets() {
   return {
-    name: 'streamify-runtime-config',
-    transformIndexHtml(html) {
-      const config = {
-        ip: process.env.APP_IP || '',
-        port: Number(process.env.BE_PORT || 3700),
+    name: 'seastart-gzip-assets',
+    apply: 'build',
+    closeBundle() {
+      const dist = path.resolve(root, 'dist')
+      const walk = (dir) => {
+        for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
+          const full = path.join(dir, entry.name)
+          if (entry.isDirectory()) walk(full)
+          else if (/\.(js|css|html|svg|json|ico)$/.test(entry.name) && !entry.name.endsWith('.gz')) {
+            const buf = fs.readFileSync(full)
+            if (buf.length >= 1024) fs.writeFileSync(full + '.gz', gzipSync(buf, { level: 9 }))
+          }
+        }
       }
-      return html.replace(
-        '<!--APP_CONFIG-->',
-        `<script>window.__STREAMIFY_CONFIG__=${JSON.stringify(config)}</script>`
-      )
+      if (fs.existsSync(dist)) walk(dist)
     },
   }
 }
 
 export default defineConfig({
   root,
-  plugins: [vue(), markdownComponent(), runtimeConfig()],
+  plugins: [vue(), markdownComponent(), gzipAssets(), Components({ dts: false, resolvers: [ElementPlusResolver({ importStyle: false })] })],
   resolve: {
     alias: {
       '@': path.resolve(root, 'src'),
@@ -67,5 +76,6 @@ export default defineConfig({
     outDir: 'dist',
     emptyOutDir: true,
     sourcemap: false,
+    chunkSizeWarningLimit: 1300,
   },
 })

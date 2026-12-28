@@ -9,7 +9,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from werkzeug.security import check_password_hash, generate_password_hash
+from vms.passwords import check_password_hash, generate_password_hash
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures" / "legacy"
 LEGACY_DB = FIXTURES / "legacy.db"
@@ -147,7 +147,7 @@ def test_migration_cli_imports_legacy_fixture(tmp_path):
     assert first["info"] == legacy_first["info"]
     assert first["rtsp"] == legacy_first["rtsp"] == "rtsp://127.0.0.1:9100/1"
     # the original path from the legacy DB is no longer referenced
-    assert not _rows(db_path, 'SELECT id FROM "RTSP" WHERE path LIKE ?', ("/Users/%",))
+    assert not _rows(db_path, 'SELECT id FROM "RTSP" WHERE path LIKE ?', ("/legacy/%",))
 
     # legacy users keep their password hash (no plaintext!)
     users = _rows(db_path, "SELECT * FROM user")

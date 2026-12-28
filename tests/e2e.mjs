@@ -1,0 +1,322 @@
+#!/usr/bin/env node
+/**
+ * SeaStar End-to-End Verification & Visual Report Generator
+ *
+ * Zero external dependencies: uses Node 22 built-ins + Chrome DevTools Protocol.
+ * Prerequisites:
+ *   1. Backend running:  .venv/bin/python run.py   (http://127.0.0.1:3700)
+ *   2. Chrome installed (override with CHROME_PATH)
+ *
+ * Usage:  node tests/e2e.mjs
+ * Output: reports/*.png and reports/e2e-report.pdf
+ */
+import fs from 'node:fs';
+import path from 'node:path';
+import { spawn } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const reports = path.join(root, 'reports');
+fs.mkdirSync(reports, { recursive: true });
+
+const BASE = process.env.STREAMIFY_URL || 'http://127.0.0.1:3700';
+const CHROME =
+  process.env.CHROME_PATH ||
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
+const PORT = 9223;
+const USERNAME = process.env.STREAMIFY_USER || 'admin';
+const PASSWORD = process.env.STREAMIFY_PASSWORD || 'admin';
+
+const results = [];
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+function check(name, ok, detail = '') {
+  results.push({ name, ok: Boolean(ok), detail });
+  console.log(`${ok ? 'PASS' : 'FAIL'}  ${name}${detail ? ' — ' + detail : ''}`);
+  return ok;
+}
+
+/* ---------------------------------------------------------------- API tests */
+async function apiTests() {
+  const installed = await fetch(`${BASE}/installed`).then((r) => r.json());
+  check('GET /installed', installed.status === 'ok' && installed.installed === true, JSON.stringify(installed));
+
+  const login = await fetch(`${BASE}/login`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username: USERNAME, password: PASSWORD }),
+  }).then((r) => r.json());
+  const token = login.data?.token;
+  check('POST /login', Boolean(token), `user=${login.data?.username || 'none'}`);
+  if (!token) return null;
+
+  const auth = { Authorization: `Bearer ${token}` };
+  const sys = await fetch(`${BASE}/sysinfo`, { headers: auth }).then((r) => r.json());
+  check('GET /sysinfo', sys.status === 'ok' && (sys.config || sys.data), JSON.stringify(sys.config || sys.data || {}));
+  const stats = await fetch(`${BASE}/stats`, { headers: auth }).then((r) => r.json());
+  check(
+    'GET /stats',
+    stats.status === 'ok' && typeof stats.data?.rtsp === 'number',
+    `rtsp=${stats.data?.rtsp}, tags=${stats.data?.tags}, ffserver=${stats.data?.ffserver_live}/${stats.data?.ffserver_all}`
+  );
+
+  const rtsps = await fetch(`${BASE}/rtsps/1`, { headers: auth }).then((r) => r.json());
+  check('GET /rtsps/1', rtsps.status === 'ok' && Array.isArray(rtsps.data?.items), `items=${rtsps.data?.items?.length}`);
+
+  const tags = await fetch(`${BASE}/tags`, { headers: auth }).then((r) => r.json());
+  check('GET /tags', tags.status === 'ok' && Array.isArray(tags.data), `groups=${tags.data?.length}`);
+
+  const scans = await fetch(`${BASE}/scans`, { headers: auth }).then((r) => r.json());
+  check('GET /scans', scans.status === 'ok' && Array.isArray(scans.data), `scans=${scans.data?.length}`);
+
+  const ffs = await fetch(`${BASE}/ffservers`, { headers: auth }).then((r) => r.json());
+  check('GET /ffservers', ffs.status === 'ok' && Array.isArray(ffs.items || ffs.data), `instances=${(ffs.items || ffs.data)?.length}`);
+
+  return token;
+}
+
+/* --------------------------------------------------------------- CDP client */
+class CDP {
+  constructor(wsUrl) {
+    this.ws = new WebSocket(wsUrl);
+    this.id = 0;
+    this.pending = new Map();
+    this.ready = new Promise((resolve, reject) => {
+      this.ws.addEventListener('open', resolve, { once: true });
+      this.ws.addEventListener('error', reject, { once: true });
+    });
+    this.ws.addEventListener('message', (event) => {
+      const msg = JSON.parse(event.data);
+      if (msg.method === 'Runtime.exceptionThrown') {
+        const d = msg.params.exceptionDetails;
+        console.error('[browser exception]', d.text, d.exception?.description || '');
+      }
+      if (msg.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(msg.params.type)) {
+        console.error('[browser console]', msg.params.args.map((a) => a.value || a.description).join(' '));
+      }
+      if (msg.id && this.pending.has(msg.id)) {
+        const { resolve, reject } = this.pending.get(msg.id);
+        this.pending.delete(msg.id);
+        if (msg.error) reject(new Error(JSON.stringify(msg.error)));
+        else resolve(msg.result);
+      }
+    });
+  }
+  send(method, params = {}) {
+    const id = ++this.id;
+    return new Promise((resolve, reject) => {
+      this.pending.set(id, { resolve, reject });
+      this.ws.send(JSON.stringify({ id, method, params }));
+    });
+  }
+  async run(expression) {
+    const res = await this.send('Runtime.evaluate', {
+      expression,
+      returnByValue: true,
+      awaitPromise: true,
+    });
+    if (res.exceptionDetails) {
+      throw new Error(res.exceptionDetails.text + ' ' + (res.exceptionDetails.exception?.description || ''));
+    }
+    return res.result?.value;
+  }
+  async waitFor(selector, timeout = 12000) {
+    const start = Date.now();
+    while (Date.now() - start < timeout) {
+      const found = await this.run(`Boolean(document.querySelector(${JSON.stringify(selector)}))`);
+      if (found) return true;
+      await wait(150);
+    }
+    return false;
+  }
+  async navigate(url) {
+    await this.send('Page.navigate', { url });
+    for (let i = 0; i < 60; i++) {
+      if ((await this.run('document.readyState')) === 'complete') break;
+      await wait(150);
+    }
+    await wait(450);
+  }
+  async screenshot(name) {
+    const res = await this.send('Page.captureScreenshot', { format: 'png', fromSurface: true });
+    const file = path.join(reports, name);
+    fs.writeFileSync(file, Buffer.from(res.data, 'base64'));
+    return file;
+  }
+  async pdf(name) {
+    const res = await this.send('Page.printToPDF', {
+      printBackground: true,
+      landscape: true,
+      paperWidth: 11.69,
+      paperHeight: 8.27,
+      marginTop: 0.3,
+      marginBottom: 0.3,
+      marginLeft: 0.3,
+      marginRight: 0.3,
+    });
+    const file = path.join(reports, name);
+    fs.writeFileSync(file, Buffer.from(res.data, 'base64'));
+    return file;
+  }
+  close() {
+    this.ws.close();
+  }
+}
+
+async function main() {
+  console.log(`SeaStar UI smoke →  ${BASE}\n`);
+  await apiTests();
+
+  const profile = `/tmp/seastart-ui-${process.pid}`;
+  const chrome = spawn(
+    CHROME,
+    [
+      '--headless=new',
+      '--no-sandbox',
+      '--disable-setuid-sandbox',
+      '--disable-gpu',
+      '--no-first-run',
+      '--no-default-browser-check',
+      '--disable-dev-shm-usage',
+      `--remote-debugging-port=${PORT}`,
+      `--user-data-dir=${profile}`,
+      '--window-size=1440,900',
+      'about:blank',
+    ],
+    { stdio: 'ignore' }
+  );
+
+  let cdp;
+  try {
+    let target;
+    for (let i = 0; i < 60; i++) {
+      try {
+        const res = await fetch(`http://127.0.0.1:${PORT}/json`);
+        const list = await res.json();
+        target = list.find((t) => t.type === 'page');
+        if (target) break;
+      } catch {}
+      await wait(250);
+    }
+    if (!target) throw new Error('Chrome CDP endpoint did not become available');
+
+    cdp = new CDP(target.webSocketDebuggerUrl);
+    await cdp.ready;
+    await cdp.send('Page.enable');
+    await cdp.send('Runtime.enable');
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: 1440,
+      height: 900,
+      deviceScaleFactor: 1,
+      mobile: false,
+    });
+
+    const shots = [];
+
+    // 1. Login page
+    await cdp.navigate(`${BASE}/login`);
+    check('UI login page rendered', await cdp.waitFor('.login-card'));
+    shots.push(await cdp.screenshot('01-login.png'));
+
+    // 2. Sign in
+    await cdp.run(`
+      (() => {
+        const inputs = [...document.querySelectorAll('.login-form input')];
+        const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
+        setter.call(inputs[0], ${JSON.stringify(USERNAME)});
+        inputs[0].dispatchEvent(new Event('input', { bubbles: true }));
+        setter.call(inputs[1], ${JSON.stringify(PASSWORD)});
+        inputs[1].dispatchEvent(new Event('input', { bubbles: true }));
+        return true;
+      })()
+    `);
+    await wait(150);
+    await cdp.run(`document.querySelector('.login-button').click()`);
+    check('UI login succeeded & dashboard loaded', await cdp.waitFor('.stat-card', 15000));
+    check('UI sidebar navigation rendered', await cdp.waitFor('.sf-nav-item.is-active'));
+    check('UI KPI cards rendered', (await cdp.run(`document.querySelectorAll('.stat-card').length`)) === 6);
+    // /stats samples CPU with interval=1s, wait until real metrics arrive
+    for (let i = 0; i < 25; i++) {
+      const firstKpi = await cdp.run(`document.querySelector('.stat-card .stat-value').textContent.trim()`);
+      if (firstKpi !== '0') break;
+      await wait(200);
+    }
+    await wait(300);
+    shots.push(await cdp.screenshot('02-dashboard.png'));
+
+    // 3. FFserver tab
+    await cdp.run(`
+      [...document.querySelectorAll('.sf-tab')].find(b => b.textContent.includes('Engines')).click()
+    `);
+    await wait(600);
+    check('UI FFserver tab works', await cdp.waitFor('.el-table'));
+    shots.push(await cdp.screenshot('03-ffserver-tab.png'));
+
+    // 4. Media library tab
+    await cdp.run(`
+      [...document.querySelectorAll('.sf-tab')].find(b => b.textContent.includes('Media Library')).click()
+    `);
+    await wait(700);
+    shots.push(await cdp.screenshot('04-media-library.png'));
+
+    // 5. Scan page
+    await cdp.navigate(`${BASE}/vms/scan`);
+    check('UI scan page rendered', await cdp.waitFor('.el-table'));
+    shots.push(await cdp.screenshot('05-scan.png'));
+
+    // 6. Tags page
+    await cdp.navigate(`${BASE}/vms/tags`);
+    check('UI tags page rendered', await cdp.waitFor('.el-table'));
+    shots.push(await cdp.screenshot('06-tags.png'));
+
+    // 7. Settings page
+    await cdp.navigate(`${BASE}/vms/setting`);
+    check('UI settings page rendered', await cdp.waitFor('.setting-page'));
+    shots.push(await cdp.screenshot('07-settings.png'));
+
+    // 8. Tag editor dialog (Vue 3 tags-input compatibility)
+    await cdp.navigate(`${BASE}/vms`);
+    await cdp.waitFor('.sf-action');
+    await cdp.run(`document.querySelector('.sf-action').click()`);
+    check('UI tag editor dialog opens', await cdp.waitFor('.el-dialog__body .ti-input', 6000));
+    await wait(400);
+    shots.push(await cdp.screenshot('08-tag-editor.png'));
+    await cdp.run(`document.querySelector('.el-dialog__headerbtn').click()`);
+
+    // 9. Secondary routes
+    for (const [route, selector, label] of [
+      ['/vms/about', '.markdown-body', 'About'],
+      ['/vms/api', '.markdown-body', 'API docs'],
+      ['/admin/user', '.el-table', 'Admin users'],
+    ]) {
+      await cdp.navigate(`${BASE}${route}`);
+      check(`UI ${label} page rendered`, await cdp.waitFor(selector, 6000));
+    }
+
+    // 10. PDF report from dashboard
+    await cdp.navigate(`${BASE}/vms`);
+    await cdp.waitFor('.stat-card');
+    await wait(800);
+    const pdfFile = await cdp.pdf('e2e-report.pdf');
+    shots.push(pdfFile);
+    check('PDF report generated', fs.statSync(pdfFile).size > 1000, path.basename(pdfFile));
+
+    fs.writeFileSync(
+      path.join(reports, 'e2e-results.json'),
+      JSON.stringify({ url: BASE, timestamp: new Date().toISOString(), results, artifacts: shots }, null, 2)
+    );
+
+    const failed = results.filter((r) => !r.ok);
+    console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
+    console.log(`Screenshots & PDF: ${reports}`);
+    if (failed.length) process.exitCode = 1;
+  } finally {
+    if (cdp) cdp.close();
+    chrome.kill('SIGTERM');
+  }
+}
+
+main().catch((err) => {
+  console.error('E2E ERROR:', err);
+  process.exitCode = 1;
+});

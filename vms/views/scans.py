@@ -6,7 +6,7 @@ config.task_id state (which broke across requests/process restarts).
 """
 from __future__ import annotations
 
-from flask import Blueprint, jsonify, request
+from vms.http import Router, jsonify, request
 from sqlalchemy import update
 
 from vms import models, security, settings
@@ -26,7 +26,7 @@ from vms.views._helpers import (
     store_op,
 )
 
-scans_mod = Blueprint("scans", __name__)
+scans_mod = Router()
 
 
 def _error(code, msg, status, data=None):

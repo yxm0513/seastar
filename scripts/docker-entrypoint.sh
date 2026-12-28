@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Container entrypoint: supervise the SeaStar agent and the gunicorn web server.
+# Container entrypoint: supervise the SeaStar agent and the FastAPI/uvicorn web server.
 #
 # Both processes are long-lived and share the SQLite DB under /data.  If either
 # one exits, the other is asked to stop and the container exits so Docker can
@@ -42,12 +42,11 @@ log "starting agent (data=${SEASTART_DATA_DIR}, video_root=${SEASTART_VIDEO_ROOT
 python -m vms.agent &
 AGENT_PID=$!
 
-log "starting gunicorn on 0.0.0.0:${SEASTART_BE_PORT}"
+log "starting uvicorn workers on 0.0.0.0:${SEASTART_BE_PORT}"
 gunicorn \
   --bind "0.0.0.0:${SEASTART_BE_PORT}" \
-  --worker-class gthread \
+  --worker-class uvicorn.workers.UvicornWorker \
   --workers "${GUNICORN_WORKERS:-2}" \
-  --threads "${GUNICORN_THREADS:-4}" \
   --timeout "${GUNICORN_TIMEOUT:-120}" \
   --graceful-timeout 15 \
   --access-logfile - \

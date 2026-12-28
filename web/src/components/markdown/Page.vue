@@ -3,7 +3,7 @@
     <div class="page-head">
       <div>
         <h3 class="page-title">{{ name }}</h3>
-        <div class="muted"><router-link to="/docs" class="back-link">← All documents</router-link></div>
+        <div class="muted"><router-link to="/docs" class="back-link">← {{ $t('docs.allDocuments') }}</router-link></div>
       </div>
       <div v-if="isAdmin && loaded && !loadError" class="head-actions">
         <el-button size="small" @click="changeMode">{{ action }}</el-button>
@@ -13,7 +13,7 @@
           size="small"
           :loading="saving"
           @click="save()"
-        >Save</el-button>
+        >{{ $t('docs.save') }}</el-button>
       </div>
     </div>
     <el-alert
@@ -27,7 +27,7 @@
     <el-alert
       v-if="!isAdmin && loaded"
       type="info"
-      title="Read-only: admin permission is required to edit documents."
+      :title="$t('docs.readOnly')"
       :closable="false"
       show-icon
       class="mb"
@@ -45,9 +45,11 @@
 
 <script>
 import { apiError, errorMessage } from "../../utils/api";
+import VMdEditor from "../../utils/mdeditor";
 
 export default {
   name: "MarkdownPage",
+  components: { VMdEditor },
   data() {
     return {
       text: "",
@@ -66,7 +68,7 @@ export default {
       return (this.$route.params && this.$route.params.name) || "";
     },
     action() {
-      return this.mode === "editable" ? "Preview" : "Edit";
+      return this.mode === "editable" ? this.$t("docs.preview") : this.$t("docs.edit");
     },
   },
   watch: {
@@ -86,7 +88,7 @@ export default {
       this.mode = "preview";
       if (!name) {
         this.loading = false;
-        this.loadError = "No document name was provided.";
+        this.loadError = this.$t('docs.noName');
         return;
       }
       this.loading = true;
@@ -107,9 +109,9 @@ export default {
             this.loaded = true;
             this.mode = "editable";
           } else if (e.status === 404) {
-            this.loadError = "Document not found.";
+            this.loadError = this.$t('docs.notFound');
           } else {
-            this.loadError = errorMessage(error, "Could not load the document.");
+            this.loadError = errorMessage(error, this.$t('docs.loadError'));
           }
         })
         .then(() => {
@@ -133,14 +135,14 @@ export default {
         .then((res) => {
           const body = res.data || {};
           if (body.status === "fail") {
-            throw new Error(body.msg || "Save failed.");
+            throw new Error(body.msg || this.$t('docs.saveError'));
           }
           this.loaded = true;
           this.loadError = "";
-          this.$Message.success(res.data && res.data.msg ? res.data.msg : "Saved.");
+          this.$Message.success(this.$t('docs.saved'));
         })
         .catch((error) => {
-          this.$Message.error(errorMessage(error, "Save failed."));
+          this.$Message.error(errorMessage(error, this.$t('docs.saveError')));
         })
         .then(() => {
           this.saving = false;

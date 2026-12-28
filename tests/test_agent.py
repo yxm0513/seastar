@@ -29,12 +29,12 @@ def _pending_row(app, name="a.mp4"):
 
 
 def _instance_rows(app):
-    with app.app_context():
+    with models.db.session_context():
         return models.EngineInstance.query.order_by(models.EngineInstance.port.asc()).all()
 
 
 def _row_state(app, rid):
-    with app.app_context():
+    with models.db.session_context():
         row = models.db.session.get(models.RTSP, rid)
         return {
             "instance_id": row.instance_id,
@@ -66,7 +66,7 @@ def test_pending_row_with_starting_instance_does_not_create_another(app):
 
     # once the instance is observed running, the next cycle assigns the row and
     # still creates no additional instance
-    with app.app_context():
+    with models.db.session_context():
         inst = models.db.session.get(models.EngineInstance, inst_id)
         inst.observed_state = "running"
         models.db.session.commit()
@@ -79,7 +79,7 @@ def test_pending_row_with_starting_instance_does_not_create_another(app):
     assert state["ff_conf"] == "9100.yml"
     assert state["rtsp"] == "rtsp://127.0.0.1:9100/%d" % rid
     # assignment is audited
-    with app.app_context():
+    with models.db.session_context():
         actions = [a.action for a in models.AuditLog.query.all()]
     assert "streams.assigned" in actions
 
@@ -94,7 +94,7 @@ def test_pending_row_uses_stopped_but_desired_running_instance(app):
     assert [r.port for r in _instance_rows(app)] == [9100]
     assert _row_state(app, rid)["instance_id"] is None
     # stopped-but-not-auto-evicted desired=running rows count as planned capacity
-    with app.app_context():
+    with models.db.session_context():
         inst = models.EngineInstance.query.one()
         inst.observed_state = "running"
         models.db.session.commit()
@@ -120,13 +120,13 @@ def test_pending_rows_create_only_enough_instances_for_capacity(app):
     agent._assign_and_create(flat, ADM_UNBLOCKED)
     assert [r.port for r in _instance_rows(app)] == [9100, 9101]
     # when both are running, FIFO fills the first then the second
-    with app.app_context():
+    with models.db.session_context():
         for inst in models.EngineInstance.query.all():
             inst.observed_state = "running"
         models.db.session.commit()
     agent._assign_and_create(flat, ADM_UNBLOCKED)
     instances = _instance_rows(app)
-    with app.app_context():
+    with models.db.session_context():
         owners = [models.db.session.get(models.RTSP, rid).instance_id for rid in ids]
     assert owners[:10] == [instances[0].id] * 10
     assert owners[10:] == [instances[1].id]
@@ -142,7 +142,7 @@ def test_max_instances_caps_creation_and_leaves_rest_pending(app):
     flat = settings.get_flat()
     agent._assign_and_create(flat, ADM_UNBLOCKED)
     assert len(_instance_rows(app)) == 1
-    with app.app_context():
+    with models.db.session_context():
         inst = models.EngineInstance.query.one()
         inst.observed_state = "running"
         models.db.session.commit()
@@ -174,7 +174,7 @@ def test_assignment_respects_max_readers_unrelated_but_stream_slots(app):
     rows = _instance_rows(app)
     assert [r.port for r in rows] == [9100, 9101]
     assert _row_state(app, extra)["instance_id"] is None
-    with app.app_context():
+    with models.db.session_context():
         new_inst = models.EngineInstance.query.filter_by(port=9101).one()
         new_inst.observed_state = "running"
         new_inst_id = new_inst.id
@@ -183,7 +183,7 @@ def test_assignment_respects_max_readers_unrelated_but_stream_slots(app):
     assert _row_state(app, extra)["instance_id"] == new_inst_id
     assert _row_state(app, extra)["rtsp"] == "rtsp://127.0.0.1:9101/%d" % extra
     # first instance still owns exactly its two rows
-    with app.app_context():
+    with models.db.session_context():
         assert models.RTSP.query.filter_by(instance_id=inst).count() == 2
 
 
@@ -251,7 +251,7 @@ def test_heartbeat_writes_runtime_state(app):
     before = time.time()
     agent._heartbeat()
     after = time.time()
-    with app.app_context():
+    with models.db.session_context():
         hb = models.get_runtime("agent_heartbeat")
     assert hb["state"] == "ok"
     assert hb["pid"] == os.getpid()
@@ -287,7 +287,7 @@ def test_auto_evict_only_in_auto_crit_mode_and_idle(app):
     assert rows[idle_small].desired_state == "stopped" and rows[idle_small].auto_evicted is True
     assert rows[idle_big].desired_state == "running" and rows[idle_big].auto_evicted is False
     assert rows[busy].desired_state == "running" and rows[busy].auto_evicted is False
-    with app.app_context():
+    with models.db.session_context():
         assert models.AuditLog.query.filter_by(action="engine.auto_evict").count() == 1
 
     # a fresh ok snapshot restores the auto-evicted instance (desired running)
@@ -295,7 +295,7 @@ def test_auto_evict_only_in_auto_crit_mode_and_idle(app):
     agent._maybe_auto_scale(settings.get_flat(), {"block_starts": False})
     rows = {r.id: r for r in _instance_rows(app)}
     assert rows[idle_small].desired_state == "running" and rows[idle_small].auto_evicted is False
-    with app.app_context():
+    with models.db.session_context():
         assert models.AuditLog.query.filter_by(action="engine.auto_restore").count() == 1
 
 

@@ -96,7 +96,7 @@ class Governor(threading.Thread):
     def run(self):
         while not self.stop_event.is_set():
             started = self.now_fn()
-            with self.app.app_context():
+            with models.db.session_context():
                 try:
                     self.sample_once(now=started)
                 except Exception:

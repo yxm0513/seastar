@@ -3,8 +3,8 @@
     <router-link to="/vms" class="sf-brand">
       <span class="sf-brand-mark"><i class="fas fa-satellite-dish"></i></span>
       <span class="sf-brand-text">
-        <span class="sf-brand-name">Streamify</span>
-        <span class="sf-brand-sub">RTSP STREAMING CONSOLE</span>
+        <span class="sf-brand-name">SeaStar</span>
+        <span class="sf-brand-sub">{{ $t('nav.tagline') }}</span>
       </span>
     </router-link>
 
@@ -57,7 +57,7 @@
 
     <div class="sf-sidebar-footer">
       <span class="sf-status-dot"></span>
-      <span>Streamify v3.0</span>
+      <span>SeaStar v3.1.0</span>
     </div>
   </aside>
 </template>

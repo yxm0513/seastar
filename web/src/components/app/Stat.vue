@@ -6,7 +6,7 @@
         <span class="stat-icon stat-icon--blue"><i class="fas fa-film"></i></span>
       </div>
       <div class="stat-value">{{ stats.rtsp || 0 }}</div>
-      <div class="stat-hint">Indexed media files</div>
+      <div class="stat-hint">{{ $t('home.hints.files') }}</div>
     </div>
 
     <div class="stat-card stat-card--clickable" @click="emitChangeComponent(1)">
@@ -15,7 +15,7 @@
         <span class="stat-icon stat-icon--teal"><i class="fas fa-broadcast-tower"></i></span>
       </div>
       <div class="stat-value">{{ stats.ffserver_live || 0 }}<span class="stat-value-sub">/{{ stats.ffserver_all || 0 }}</span></div>
-      <div class="stat-hint">Active MediaMTX engines</div>
+      <div class="stat-hint">{{ $t('home.hints.engines') }}</div>
     </div>
 
     <div class="stat-card stat-card--clickable" @click="emitChangeComponent(2)">
@@ -24,34 +24,34 @@
         <span class="stat-icon stat-icon--indigo"><i class="fas fa-tags"></i></span>
       </div>
       <div class="stat-value">{{ stats.tags || 0 }}</div>
-      <div class="stat-hint">Distinct tag groups</div>
+      <div class="stat-hint">{{ $t('home.hints.tags') }}</div>
     </div>
 
     <div class="stat-card">
       <div class="stat-card-top">
-        <span class="stat-label">CPU</span>
+        <span class="stat-label">{{ $t('home.labels.cpu') }}</span>
         <span class="stat-icon stat-icon--amber"><i class="fas fa-microchip"></i></span>
       </div>
       <div class="stat-value stat-value--small">{{ stats.cpu_usage || '0%' }}</div>
-      <div class="stat-hint">Processor utilization</div>
+      <div class="stat-hint">{{ $t('home.hints.cpu') }}</div>
     </div>
 
     <div class="stat-card">
       <div class="stat-card-top">
-        <span class="stat-label">Memory</span>
+        <span class="stat-label">{{ $t('home.labels.mem') }}</span>
         <span class="stat-icon stat-icon--purple"><i class="fas fa-server"></i></span>
       </div>
       <div class="stat-value stat-value--small">{{ stats.mem_usage || '0%' }}</div>
-      <div class="stat-hint">System memory</div>
+      <div class="stat-hint">{{ $t('home.hints.mem') }}</div>
     </div>
 
     <div class="stat-card">
       <div class="stat-card-top">
-        <span class="stat-label">Disk</span>
+        <span class="stat-label">{{ $t('home.labels.disk') }}</span>
         <span class="stat-icon stat-icon--rose"><i class="fas fa-hdd"></i></span>
       </div>
       <div class="stat-value stat-value--small">{{ stats.disk_usage || '0%' }}</div>
-      <div class="stat-hint">Storage utilization</div>
+      <div class="stat-hint">{{ $t('home.hints.disk') }}</div>
     </div>
   </div>
 </template>

@@ -1,17 +1,20 @@
 <template>
   <div class="md-container">
-    <a href="/API.pdf" download="api.pdf">pdf</a>
-    <API></API>
+    <component :is="docComponent"></component>
   </div>
 </template>
 
 <script>
-import i18n from '../../lang/index'
+import ApiEn from "./API.en.md";
+import ApiZh from "./API.zh.md";
 
-import API from "./API.md";
 export default {
-  components: {
-    API,
+  name: "API",
+  components: { ApiEn, ApiZh },
+  computed: {
+    docComponent() {
+      return this.$i18n.locale === "zh" ? "ApiZh" : "ApiEn";
+    },
   },
 };
 </script>

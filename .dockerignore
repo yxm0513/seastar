@@ -15,13 +15,7 @@ __pycache__
 .idea
 data
 videos
-build
-dev
-docs/eval
 tests
-test
 web/node_modules
 web/dist
-web/docs
-apidoc.json
 *.log

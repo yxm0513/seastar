@@ -76,7 +76,7 @@ def test_schema_is_consistent(core_app):
             assert field["min"] <= field["default"] <= field["max"]
         if field["type"] == "bool":
             assert isinstance(field["default"], bool)
-    assert settings.GROUPS == ["network", "ffserver", "storage", "scan", "upload", "alerts", "governance"]
+    assert settings.GROUPS == ["network", "ffserver", "storage", "scan", "upload", "alerts", "governance", "security"]
     assert [f["key"] for f in schema if f["group"] == "scan"] == [
         "scan.auto_enabled", "scan.interval_seconds", "scan.on_startup",
         "scan.require_root_marker", "scan.missing_grace_seconds",
@@ -98,6 +98,8 @@ def test_schema_is_consistent(core_app):
     assert by_key["storage.video_root"]["apply"] == "new_scans"
     assert by_key["network.rtsp_port_start"]["apply"] == "new_instances"
     assert by_key["alerts.cpu_warn_pct"]["group"] == "alerts"
+    assert by_key["security.registration_enabled"]["default"] is False
+    assert by_key["security.registration_enabled"]["group"] == "security"
 
 
 def test_bundle_shape_and_initial_revision(core_app):
@@ -105,7 +107,7 @@ def test_bundle_shape_and_initial_revision(core_app):
     assert bundle["revision"] == 0
     assert bundle["values"] == settings.get_defaults()
     assert bundle["defaults"] == settings.get_defaults()
-    assert bundle["groups"] == ["network", "ffserver", "storage", "scan", "upload", "alerts", "governance"]
+    assert bundle["groups"] == ["network", "ffserver", "storage", "scan", "upload", "alerts", "governance", "security"]
     assert len(bundle["schema"]) == len(settings.FIELDS)
 
 

@@ -1,21 +1,20 @@
 <template>
   <div class="md-container">
-    <AboutMd></AboutMd>
+    <component :is="docComponent"></component>
   </div>
 </template>
 
 <script>
-import i18n from '../../lang/index'
+import AboutEn from "./About.en.md";
+import AboutZh from "./About.zh.md";
 
-import AboutMd from "./About.md";
 export default {
-  components: {
-    AboutMd,
+  name: "About",
+  components: { AboutEn, AboutZh },
+  computed: {
+    docComponent() {
+      return this.$i18n.locale === "zh" ? "AboutZh" : "AboutEn";
+    },
   },
 };
 </script>
-
-<style scoped>
-
-</style>
-

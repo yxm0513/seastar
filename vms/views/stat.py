@@ -4,10 +4,11 @@ from __future__ import annotations
 import time
 from datetime import timedelta
 
-from flask import Blueprint, jsonify
+from vms.http import Router, jsonify
 from sqlalchemy import or_
 
 from vms import models, security, settings
+from vms.db import write_epoch
 from vms.views._helpers import (
     active_scan,
     agent_status,
@@ -25,7 +26,31 @@ from vms.views._helpers import (
     store_op,
 )
 
-stat_mod = Blueprint("stat", __name__)
+stat_mod = Router()
+
+# Short-lived read cache for the dashboard polling endpoints.  Entries are
+# invalidated immediately by any local DB commit (write_epoch) and otherwise
+# expire after 1s, which bounds cross-process agent updates.
+_STATS_CACHE = {}
+_STATS_TTL = 1.0
+_STATS_CACHE_LIMIT = 8
+
+
+def _cache_key():
+    return (write_epoch(), int(time.time() / _STATS_TTL))
+
+
+def _cache_get(key):
+    value = _STATS_CACHE.get(key)
+    return value if value is not None else None
+
+
+def _cache_set(key, value):
+    if len(_STATS_CACHE) >= _STATS_CACHE_LIMIT:
+        _STATS_CACHE.clear()
+    _STATS_CACHE[key] = value
+    return value
+
 
 ACTION_VALUES = ("start", "stop", "restart", "drain", "cancel_drain")
 STATE_VALUES = ("stopped", "starting", "running", "draining", "stopping", "failed", "unknown")
@@ -94,6 +119,10 @@ def _ffserver_counts(flat):
 
 
 def _ffservers_payload():
+    key = _cache_key()
+    cached = _cache_get(key)
+    if cached is not None:
+        return cached
     flat = settings.get_flat()
     counts = _ffserver_counts(flat)
     online, _hb = agent_status()
@@ -106,13 +135,13 @@ def _ffservers_payload():
         "pending_streams": counts["pending_streams"],
         "full": bool(counts["full"]),
     }
-    return {
+    return _cache_set(key, {
         "status": "ok",
         "revision": settings.revision(),
         "agent_online": bool(online),
         "capacity": capacity,
         "items": counts["items"],
-    }
+    })
 
 
 def _distinct_tag_count():
@@ -150,6 +179,10 @@ def _scan_active_summary():
 
 
 def _stats_payload():
+    key = _cache_key()
+    cached = _cache_get(key)
+    if cached is not None:
+        return cached
     now = time.time()
     flat = settings.get_flat()
     snapshot, stale, age = governance_status(now=now, flat=flat)
@@ -327,7 +360,7 @@ def _stats_payload():
     data["ffserver_all"] = counts["instance_rows"]
     data["rtsp"] = counts["rtsp_total"]
     data["tags"] = _distinct_tag_count()
-    return data
+    return _cache_set(key, data)
 
 
 @stat_mod.route("/stats", methods=["GET"])
@@ -582,7 +615,7 @@ def ffserver_actions():
                 target=",".join(str(tid) for tid in target_ids),
                 detail={"action": action, "targets": target_ids, "results": results},
             )
-        return jsonify(body), 202
+        return jsonify(body, status_code=202)
 
 
 @stat_mod.route("/ffservers/<int:instance_id>", methods=["DELETE"])

@@ -2,6 +2,10 @@
   <div class="login">
     <el-card class="login-card">
       <LanguageSelector class="language-select"></LanguageSelector>
+      <div class="auth-brand">
+        <span class="auth-brand-mark"><i class="fas fa-satellite-dish"></i></span>
+        <span>SeaStar</span>
+      </div>
       <h2>{{$t('登录')}}</h2>
       <el-alert
         v-if="expired"
@@ -52,6 +56,9 @@
           >
         </el-form-item>
       </el-form>
+      <div v-if="registrationEnabled" class="login-links">
+        <router-link to="/register">{{ $t('auth.register.noAccount') }}</router-link>
+      </div>
     </el-card>
   </div>
 </template>
@@ -75,19 +82,26 @@ export default {
       loading: false,
       error: "",
       expired: false,
-      rules: {
+    };
+  },
+  computed: {
+    registrationEnabled() {
+      return !!this.$store.state.install.registrationEnabled;
+    },
+    rules() {
+      return {
         username: [
           {
             required: true,
-            message: i18n.t('需要用户名'),
+            message: this.$t("auth.register.usernameRequired"),
             trigger: "blur",
           },
         ],
         password: [
-          { required: true, message: i18n.t('密码是必须项'), trigger: "blur" },
+          { required: true, message: this.$t("auth.register.passwordRequired"), trigger: "blur" },
         ],
-      },
-    };
+      };
+    },
   },
   created() {
     this.expired = !!(this.$route.query && this.$route.query.expired);
@@ -130,7 +144,7 @@ export default {
                 admin: !!payload.admin,
               },
             });
-            this.$Message.success(i18n.t('登录成功'));
+            this.$Message.success(this.$t('auth.loginSuccess'));
             this.$router.replace(this.safeRedirect()).catch(() => {});
           })
           .catch((error) => {
@@ -148,7 +162,7 @@ export default {
             ) {
               this.error = this.$t('auth.invalid');
             } else {
-              this.error = errorMessage(e, this.$t('登录失败'));
+              this.error = errorMessage(e, this.$t('auth.loginFailed'));
             }
           })
           .then(() => {
@@ -212,6 +226,35 @@ export default {
 }
 .login .language-select select {
   color: black;
+}
+.login-links {
+  margin-top: 12px;
+  text-align: center;
+  font-size: 13px;
+}
+.login-links a {
+  color: var(--sf-brand);
+  text-decoration: none;
+}
+.login-links a:hover {
+  text-decoration: underline;
+}
+.auth-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  color: var(--sf-brand);
+  margin-bottom: 10px;
+}
+.auth-brand-mark {
+  width: 30px;
+  height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: var(--sf-brand-soft);
 }
 .login .el-button--primary {
   background: #67b168;
