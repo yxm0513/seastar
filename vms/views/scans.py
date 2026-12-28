@@ -10,11 +10,11 @@ from vms.http import Router, jsonify, request
 from sqlalchemy import update
 
 from vms import models, security, settings
+from vms.governance import fresh_admission
 from vms.views._helpers import (
     active_scan,
     audit,
     control_lock,
-    fresh_admission,
     lookup_op,
     normalize_request_id,
     optional_body as _optional_body,

@@ -101,7 +101,7 @@ COPY scripts/ ./scripts/
 COPY --from=web-build /src/web/dist ./web/dist
 COPY --from=mediamtx /out/mediamtx /usr/local/bin/mediamtx
 
-RUN chmod +x /app/scripts/docker-entrypoint.sh /app/scripts/dev.sh \
+RUN chmod +x /app/scripts/docker-entrypoint.sh /app/scripts/run.sh \
  && mkdir -p /data /smb \
  && python -m compileall -q /app/vms /app/run.py \
  && test -f /app/web/dist/index.html \

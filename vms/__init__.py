@@ -21,7 +21,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from vms import config, http
 from vms.db import db
-from vms.http import MAX_BODY_BYTES, jsonify, request_scope, send_from_directory
+from vms.http import MAX_BODY_BYTES, jsonify, send_from_directory
 from vms.models import User
 
 log = logging.getLogger(__name__)

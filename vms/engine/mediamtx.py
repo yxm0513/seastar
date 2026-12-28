@@ -247,18 +247,3 @@ def port_available(port, host="0.0.0.0"):
             s.close()
         except OSError:
             pass
-
-
-def api_listen_ready(api_port):
-    """True when something accepts TCP on 127.0.0.1:api_port."""
-    s = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    s.settimeout(0.3)
-    try:
-        return s.connect_ex(("127.0.0.1", int(api_port))) == 0
-    except OSError:
-        return False
-    finally:
-        try:
-            s.close()
-        except OSError:
-            pass

@@ -33,11 +33,11 @@ web-build: ## Build frontend into web/dist (served by FastAPI)
 web-dev: ## Run Vite dev server on :8000 (proxies /__api to :3700)
 	cd web && $(NPM) run dev
 
-dev: ## Development mode: start web + agent locally (scripts/dev.sh)
-	./scripts/dev.sh
+dev: ## Development mode: start web + agent locally (scripts/run.sh dev)
+	./scripts/run.sh dev
 
 prod: ## Production mode on this host (uvicorn workers + agent, fail-fast checks)
-	./scripts/prod.sh
+	./scripts/run.sh prod
 
 agent: ## Run only the SeaStar agent (foreground)
 	$(PYTHON) -m vms.agent

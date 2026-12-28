@@ -22,7 +22,8 @@ log = logging.getLogger(__name__)
 
 
 def utcnow():
-    return datetime.datetime.utcnow()
+    # Naive UTC to match the existing SQLite DateTime columns.
+    return datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
 
 
 def iso(dt):

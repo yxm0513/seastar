@@ -441,15 +441,6 @@ def governance_status(now=None, flat=None):
     return snapshot, bool(stale), age
 
 
-def view_fresh_admission():
-    """Admission dict only when the snapshot is fresh (None otherwise)."""
-    snapshot, stale, _age = governance_status()
-    if snapshot is None or stale:
-        return None
-    admission = snapshot.get("admission")
-    return admission if isinstance(admission, dict) else None
-
-
 # ---------------------------------------------------------------------------
 # Helpers for API/agent readers
 # ---------------------------------------------------------------------------

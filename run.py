@@ -5,14 +5,11 @@ import os
 
 import uvicorn
 
-from vms import app, config
-from vms import utils
+from vms import app, config, utils
 
 
 def start():
-    if os.environ.get("SEASTART_DEBUG") == "1":
-        raise SystemExit("Refusing to run with debug=True; use gunicorn or SEASTART_DEBUG=0")
-    utils.setup_log(file=False)
+    utils.setup_logging()
     uvicorn.run(
         app,
         host=os.environ.get("SEASTART_BIND", "0.0.0.0"),

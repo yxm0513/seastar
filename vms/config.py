@@ -38,11 +38,10 @@ TRASH_DIR_NAME = "deleted"
 DEFAULT_VIDEO_ROOT = os.environ.get("SEASTART_VIDEO_ROOT", "/smb")
 DEFAULT_PUBLIC_IP = os.environ.get("SEASTART_PUBLIC_IP", "127.0.0.1")
 BE_PORT = int(os.environ.get("SEASTART_BE_PORT", os.environ.get("be_port", "3700")))
-FE_PORT = int(os.environ.get("SEASTART_FE_PORT", os.environ.get("fe_port", "8000")))
 
 # Deployment mode: development | test | production. This only records the
 # runtime intent for logs/diagnostics; behaviour differences come from the
-# launcher (scripts/dev.sh, scripts/prod.sh, Docker, pytest fixture).
+# launcher (scripts/run.sh, Docker, pytest fixture).
 _ENV_ALIASES = {
     "dev": "development", "develop": "development", "development": "development",
     "test": "test", "testing": "test",
@@ -62,7 +61,7 @@ def env_mode():
 
 
 APP_ENV = env_mode()
-IS_PRODUCTION = APP_ENV == "production"
+
 
 def scan_stall_timeout():
     """Seconds a scan/ingest worker may go without progress before it is killed."""
@@ -76,8 +75,6 @@ def scan_stall_timeout():
 AVAILABLE_VIDEO_FORMATS = [
     "mp4", "avi", "ts", "mkv", "flv", "mov", "264", "m4v", "webm", "mpg", "mpeg",
 ]
-# kept as a legacy alias for code that still imports config.smb
-smb = DEFAULT_VIDEO_ROOT
 
 SETUP_TOKEN_FILE = DATA_DIR / "setup_token.txt"
 JWT_SECRET_FILE = DATA_DIR / ".jwt_secret"

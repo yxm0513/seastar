@@ -8,13 +8,11 @@ without ``await``, and stores the active ``Request`` in a ContextVar so
 """
 from __future__ import annotations
 
-import contextlib
 import contextvars
 import functools
 import inspect
 import json
 import mimetypes
-import os
 import re
 from pathlib import Path
 from typing import Any
@@ -26,21 +24,9 @@ from starlette.requests import Request
 MAX_BODY_BYTES = 16 * 1024 * 1024
 
 
-class PayloadTooLarge(Exception):
-    """Raised when an incoming request body exceeds MAX_BODY_BYTES."""
-
 _CURRENT_REQUEST: contextvars.ContextVar[Request | None] = contextvars.ContextVar(
     "seastar_current_request", default=None
 )
-
-
-@contextlib.contextmanager
-def request_scope(request: Request):
-    token = _CURRENT_REQUEST.set(request)
-    try:
-        yield request
-    finally:
-        _CURRENT_REQUEST.reset(token)
 
 
 def current_request() -> Request:
@@ -176,7 +162,7 @@ def send_from_directory(directory, path, mimetype=None, conditional=False, **_kw
 
         raise HTTPException(status_code=404, detail="not found")
     media_type = mimetype or mimetypes.guess_type(str(target))[0] or "application/octet-stream"
-    return FileResponse(str(target), media_type=media_type, method="GET")
+    return FileResponse(str(target), media_type=media_type)
 
 
 # ---------------------------------------------------------------------------

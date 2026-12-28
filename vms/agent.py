@@ -28,7 +28,7 @@ import time
 from datetime import datetime, timedelta
 
 import psutil
-from vms import config, library, models, settings
+from vms import config, library, models, settings, utils
 from vms.engine import mediamtx as engine
 from vms.governance import Governor, fresh_admission, read_snapshot, snapshot_freshness
 
@@ -1049,25 +1049,6 @@ def _acquire_lock(path):
     return handle
 
 
-def setup_logging():
-    config.ensure_dirs()
-    fmt = logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
-    root = logging.getLogger()
-    root.setLevel(logging.INFO)
-    sh = logging.StreamHandler(sys.stdout)
-    sh.setFormatter(fmt)
-    root.addHandler(sh)
-    try:
-        from logging.handlers import RotatingFileHandler
-        fh = RotatingFileHandler(str(config.LOG_DIR / "agent.log"), maxBytes=5 * 1024 * 1024, backupCount=3)
-        fh.setFormatter(fmt)
-        root.addHandler(fh)
-    except OSError:
-        pass
-    logging.getLogger("urllib3").setLevel(logging.WARNING)
-    logging.getLogger("requests").setLevel(logging.WARNING)
-
-
 def main(argv=None):
     parser = argparse.ArgumentParser(description="SeaStar lifecycle agent")
     parser.add_argument("--once", action="store_true", help="run one reconcile (and one governance sample) then exit, leaving engines running")
@@ -1075,8 +1056,7 @@ def main(argv=None):
     parser.add_argument("--no-scan", action="store_true", help="do not start the scanner worker thread")
     parser.add_argument("--no-governance", action="store_true", help="do not start the governance sampler thread")
     args = parser.parse_args(argv)
-    setup_logging()
-    config.ensure_dirs()
+    utils.setup_logging("agent")
     lock = _acquire_lock(config.DATA_DIR / "agent.lock")
     if lock is None:
         log.error("another SeaStar agent is already running (lock %s)", config.DATA_DIR / "agent.lock")

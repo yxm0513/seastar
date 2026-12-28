@@ -15,27 +15,8 @@ import os
 import signal
 import sys
 import threading
-from logging.handlers import RotatingFileHandler
 
-from vms import config
-
-
-def setup_logging():
-    config.ensure_dirs()
-    fmt = logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
-    root = logging.getLogger()
-    root.setLevel(logging.INFO)
-    sh = logging.StreamHandler(sys.stderr)
-    sh.setFormatter(fmt)
-    root.addHandler(sh)
-    try:
-        fh = RotatingFileHandler(str(config.LOG_DIR / "scan_worker.log"), maxBytes=5 * 1024 * 1024, backupCount=3)
-        fh.setFormatter(fmt)
-        root.addHandler(fh)
-    except OSError:
-        pass
-    logging.getLogger("urllib3").setLevel(logging.WARNING)
-    logging.getLogger("requests").setLevel(logging.WARNING)
+from vms import utils
 
 
 def main(argv=None):
@@ -44,7 +25,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description="SeaStar scan / upload-ingestion worker")
     parser.add_argument("--data-dir", default=os.environ.get("SEASTART_DATA_DIR", ""))
     parser.parse_args(argv)
-    setup_logging()
+    utils.setup_logging("scan_worker", stream=sys.stderr)
     log = logging.getLogger("seastar.scan_worker")
     stop = threading.Event()
 

@@ -9,13 +9,12 @@ from sqlalchemy import or_
 
 from vms import models, security, settings
 from vms.db import write_epoch
+from vms.governance import fresh_admission, governance_status
 from vms.views._helpers import (
     active_scan,
     agent_status,
     audit,
     control_lock,
-    fresh_admission,
-    governance_status,
     json_body,
     lookup_op,
     normalize_request_id,
@@ -36,8 +35,8 @@ _STATS_TTL = 1.0
 _STATS_CACHE_LIMIT = 8
 
 
-def _cache_key():
-    return (write_epoch(), int(time.time() / _STATS_TTL))
+def _cache_key(kind):
+    return (kind, write_epoch(), int(time.time() / _STATS_TTL))
 
 
 def _cache_get(key):
@@ -57,8 +56,6 @@ STATE_VALUES = ("stopped", "starting", "running", "draining", "stopping", "faile
 # Capacity accounting: these observed states own a process/port slot.  The
 # agent enforces the hard limit from its own view; the API only reports it.
 LIVE_STATES = ("starting", "running", "draining")
-# States from which a start/restart can make progress.
-STARTABLE_STATES = ("stopped", "failed", "unknown")
 
 
 def _pct_text(value):
@@ -119,7 +116,7 @@ def _ffserver_counts(flat):
 
 
 def _ffservers_payload():
-    key = _cache_key()
+    key = _cache_key("ffservers")
     cached = _cache_get(key)
     if cached is not None:
         return cached
@@ -179,7 +176,7 @@ def _scan_active_summary():
 
 
 def _stats_payload():
-    key = _cache_key()
+    key = _cache_key("stats")
     cached = _cache_get(key)
     if cached is not None:
         return cached

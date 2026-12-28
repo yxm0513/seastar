@@ -1,22 +1,30 @@
-"""Small shared utilities (logging setup, time helpers)."""
+"""Shared logging setup for the FastAPI dev entrypoint, agent and scan worker."""
 from __future__ import annotations
 
 import logging
 import sys
+from logging.handlers import RotatingFileHandler
+
+from vms import config
 
 
-def setup_log(file=False):
-    """Configure root logging for local/dev runs.
-
-    Gunicorn/agent setups configure their own logging; this helper is only used
-    by run.py and ad-hoc scripts. Avoid module-global debug levels on import.
-    """
+def setup_logging(log_name=None, stream=None):
+    """Configure root logging; optionally also write a rotating file under LOG_DIR."""
+    config.ensure_dirs()
+    fmt = logging.Formatter("%(asctime)s %(levelname)s %(name)s: %(message)s")
     root = logging.getLogger()
-    if root.handlers:
-        root.setLevel(logging.INFO if not file else logging.DEBUG)
-        return
-    formatter = logging.Formatter("%(asctime)-15s %(levelname)s %(name)s: %(message)s")
-    handler = logging.StreamHandler(sys.stdout)
-    handler.setFormatter(formatter)
-    root.addHandler(handler)
     root.setLevel(logging.INFO)
+    sh = logging.StreamHandler(stream or sys.stdout)
+    sh.setFormatter(fmt)
+    root.addHandler(sh)
+    if log_name:
+        try:
+            fh = RotatingFileHandler(
+                str(config.LOG_DIR / f"{log_name}.log"), maxBytes=5 * 1024 * 1024, backupCount=3
+            )
+            fh.setFormatter(fmt)
+            root.addHandler(fh)
+        except OSError:
+            pass
+    logging.getLogger("urllib3").setLevel(logging.WARNING)
+    logging.getLogger("requests").setLevel(logging.WARNING)

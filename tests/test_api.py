@@ -1377,6 +1377,13 @@ def test_stats_shape_without_snapshot(client, admin, regular):
     assert client.get("/stats").status_code == 401
 
 
+def test_stats_and_ffservers_do_not_share_cache(client, admin):
+    ff = client.get("/ffservers", headers=_h(admin))
+    assert ff.status_code == 200 and ff.get_json()["status"] == "ok"
+    stats = client.get("/stats", headers=_h(admin))
+    assert stats.status_code == 200 and "ffserver_live" in stats.get_json()["data"]
+
+
 def test_stats_reflects_engine_and_library_counts(client, app, admin, regular):
     i1 = make_instance(app, 9100, observed="running", desired="running", active_readers=3)
     make_instance(app, 9101, observed="stopped", desired="stopped", active_readers=1)

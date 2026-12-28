@@ -1,9 +1,8 @@
-"""Shared helpers for the API blueprints (views only).
+"""Shared helpers for the API views.
 
-Small, side-effect-free utilities used by several blueprints: cross-process
-locking for check-then-write sections, RuntimeState readers (agent heartbeat /
-governance snapshot), scan serialization and idempotency helpers.  No shell,
-no legacy worker/ffconf imports.
+Small utilities used by several routers: cross-process locking for
+check-then-write sections, agent heartbeat reader, scan serialization,
+request parsing and idempotency helpers.
 """
 from __future__ import annotations
 
@@ -20,18 +19,6 @@ from vms.http import g, jsonify, request
 
 from vms import config, models, security
 from vms.governance import coerce_epoch as _coerce_epoch, epoch_of
-
-
-def governance_status(now=None, flat=None):
-    """Compatibility wrapper; implementation lives in vms.governance."""
-    from vms.governance import governance_status as _impl
-    return _impl(now=now, flat=flat)
-
-
-def fresh_admission():
-    """Compatibility wrapper; implementation lives in vms.governance."""
-    from vms.governance import fresh_admission as _impl
-    return _impl()
 
 log = logging.getLogger(__name__)
 

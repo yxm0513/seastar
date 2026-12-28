@@ -7,12 +7,12 @@ from __future__ import annotations
 
 import os
 import threading
-import time
 
 import psutil
 
 from vms import models, settings
-from vms.views._helpers import agent_status, governance_status
+from vms.governance import governance_status
+from vms.views._helpers import agent_status
 
 _LOCK = threading.Lock()
 _REQUESTS = {}

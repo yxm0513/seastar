@@ -15,7 +15,6 @@ from datetime import datetime, timedelta, timezone
 from functools import wraps
 
 import jwt
-from fastapi import HTTPException
 
 from vms import config, http, models
 
@@ -180,21 +179,6 @@ def get_current_user():
     return user
 
 
-def current_user() -> models.User:
-    """FastAPI dependency for routes that want injection instead of a decorator."""
-    user = get_current_user()
-    if user is None:
-        raise HTTPException(status_code=401, detail="authentication required")
-    return user
-
-
-def require_admin() -> models.User:
-    user = get_current_user()
-    if user is None or not user.admin:
-        raise HTTPException(status_code=403, detail="administrator privileges required")
-    return user
-
-
 # Common/weak passwords rejected for new accounts and password changes.
 COMMON_PASSWORDS = {
     "password", "password1", "password123", "12345678", "123456789",
@@ -299,8 +283,3 @@ def purge_expired_revocations(now=None):
         except Exception:
             pass
     return removed
-
-
-def request_json():
-    data = http.request.get_json(silent=True)
-    return data if isinstance(data, dict) else {}

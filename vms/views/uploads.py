@@ -12,7 +12,6 @@ import re
 import uuid
 
 from vms.http import Router, g, jsonify, request
-from vms.http import PayloadTooLarge
 
 from vms import library, models, security, settings
 from vms.views._helpers import audit, control_lock, json_body, optional_body as _optional_body
@@ -282,10 +281,7 @@ def patch_upload(upload_id):
     if raw_offset is None or not re.fullmatch(r"\d+", raw_offset.strip()):
         return _fail("invalid_request", "Upload-Offset header must be a non-negative integer", 400)
     header_offset = int(raw_offset.strip())
-    try:
-        chunk = request.get_data(cache=False)
-    except PayloadTooLarge:
-        return _fail("file_too_large", "request body is too large", 413)
+    chunk = request.get_data(cache=False)
 
     with control_lock("uploads"):
         session = models.db.session.get(models.UploadSession, upload_id)

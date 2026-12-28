@@ -1,8 +1,5 @@
 # SeaStar
 
-[![English](https://img.shields.io/badge/docs-English-blue.svg)](README.md)
-[![简体中文](https://img.shields.io/badge/docs-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-lightgrey.svg)](README.zh-CN.md)
-
 SeaStar is a self-hosted, single-node video library and on-demand RTSP streaming console. It indexes video files from a managed directory, organizes them with tags and comments, and publishes any video as an RTSP stream using MediaMTX and FFmpeg.
 
 It is designed for homelabs, labs, QA teams, and small deployments that need repeatable `rtsp://host:port/<id>` endpoints without maintaining a fragile media server stack.
@@ -45,9 +42,9 @@ SeaStar has three explicit runtime modes selected by `SEASTART_ENV` (logged at s
 
 | Mode | `SEASTART_ENV` | Entry point | What it does |
 |---|---|---|---|
-| Development | `development` (default) | `make dev` / `scripts/dev.sh` | Runs the local web server (gunicorn with 1 uvicorn worker, or `SEASTART_WEB_MODE=uvicorn`) and agent against `./data` and `./videos`. Builds `web/dist` automatically if missing (when `web/node_modules` exists); missing optional binaries produce warnings but the stack still starts. Use `make web-dev` alongside it for Vite hot reload on `:8000`. |
+| Development | `development` (default) | `make dev` / `scripts/run.sh dev` | Runs the local web server (gunicorn with 1 uvicorn worker, or `SEASTART_WEB_MODE=uvicorn`) and agent against `./data` and `./videos`. Builds `web/dist` automatically if missing (when `web/node_modules` exists); missing optional binaries produce warnings but the stack still starts. Use `make web-dev` alongside it for Vite hot reload on `:8000`. |
 | Test | `test` | `make test`, `make e2e`, `make ui-smoke` | `pytest` uses isolated temporary data/video directories and fake binaries for the fast suite; real E2E additionally needs MediaMTX/FFmpeg; `ui-smoke` runs the Chrome/CDP script against a running instance. Mode is set automatically by `tests/conftest.py`. |
-| Production | `production` | `make prod` or `make docker-up` | On a host: `scripts/prod.sh` runs gunicorn (2 uvicorn workers) + agent, fails fast if `web/dist`, dependencies, MediaMTX, FFmpeg/FFprobe are missing. Containerized: Docker Compose with restart policy, healthcheck, persistent volumes and bundled MediaMTX/FFmpeg. Put HTTPS/TLS in front. |
+| Production | `production` | `make prod` or `make docker-up` | On a host: `scripts/run.sh prod` runs gunicorn (2 uvicorn workers) + agent, fails fast if `web/dist`, dependencies, MediaMTX, FFmpeg/FFprobe are missing. Containerized: Docker Compose with restart policy, healthcheck, persistent volumes and bundled MediaMTX/FFmpeg. Put HTTPS/TLS in front. |
 
 Docker Compose is the recommended **packaging for production**, not a requirement for development or tests. Local `make dev` is the default developer workflow; `make setup` prepares the local environment in one step.
 
@@ -80,20 +77,7 @@ npm --prefix web ci --ignore-scripts --no-audit --no-fund && npm --prefix web ru
 
 Open `http://localhost:3700`. On first start SeaStar prints a one-time **setup token** and stores it in `<data>/setup_token.txt` (mode `0600`). Enter it in the install wizard to create the first administrator, then configure the public address/RTSP port and finish installation.
 
-Useful commands:
-
-```bash
-make setup       # one-command local bootstrap (deps + frontend + MediaMTX tool)
-make tools       # (re)download pinned MediaMTX into .tools/mediamtx
-make dev         # development mode: web + agent
-make prod        # production mode on this host (gunicorn + agent, fail-fast)
-make web-build   # build frontend into web/dist
-make test        # test mode: fast backend suite (no real MediaMTX/FFmpeg E2E)
-make e2e         # test mode: real agent + MediaMTX + FFmpeg E2E
-make ui-smoke    # optional Chrome/CDP UI smoke against a running instance
-```
-
-For local frontend development use `make web-dev` (Vite on `:8000`, proxies `/__api` to the backend) together with the backend.
+Run `make help` for all targets. For frontend hot reload, use `make web-dev` (Vite on `:8000`, proxies `/__api` to the backend) alongside `make dev`.
 
 ## Docker (production packaging)
 
@@ -127,20 +111,7 @@ docker compose logs seastart | grep -i "setup token"
 
 ## Configuration
 
-Bootstrap settings are environment variables; operational behavior lives in the database and is editable in the UI/API:
-
-| Variable | Purpose |
-|---|---|
-| `SEASTART_DATA_DIR` | data directory (default `./data`) |
-| `SEASTART_DB_PATH` | SQLite path |
-| `SEASTART_VIDEO_ROOT` | first-run default for library root (default `/smb`) |
-| `SEASTART_BE_PORT` | web port (default `3700`) |
-| `SEASTART_PUBLIC_IP` | first-run default advertised host |
-| `SEASTART_JWT_SECRET` / `SEASTART_SETUP_TOKEN` | optional overrides; otherwise generated files in data dir |
-| `SEASTART_TOKEN_HOURS` | access token lifetime (default 8) |
-| `SEASTART_CORS_ORIGINS` | comma-separated allowed browser origins; empty = same-origin only |
-| `SEASTART_MEDIAMTX_BIN` / `SEASTART_FFMPEG_BIN` / `SEASTART_FFPROBE_BIN` | binary paths |
-| `SEASTART_SCAN_STALL_TIMEOUT` | scan/ingest watchdog seconds (default 600, 0 disables) |
+Bootstrap settings are environment variables — see `.env.example` for the full, commented list. Operational behavior lives in the database and is editable in the UI/API.
 
 ## API overview
 
@@ -161,12 +132,7 @@ docker-compose.yml   single-service deployment
 
 ## Testing
 
-```bash
-make test                    # fast backend suite
-SEASTART_MEDIAMTX_BIN=... make e2e   # real MediaMTX/FFmpeg end-to-end
-npm --prefix web run build   # frontend production build check
-node tests/e2e.mjs           # UI smoke (needs running instance + Chrome)
-```
+`make test` runs the fast backend suite; `make e2e` runs the real MediaMTX/FFmpeg end-to-end test.
 
 ## Security notes
 
