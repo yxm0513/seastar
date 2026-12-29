@@ -88,10 +88,26 @@ html,
 }
 
 /* Buttons ---------------------------------------------------------------- */
-.el-button {
+.el-button,
+.el-button--small {
+  --el-button-size: 32px;
+  height: 32px;
+  padding: 0 14px;
   font-family: inherit;
   font-weight: 500;
+  font-size: 13px;
   border-radius: var(--sf-radius);
+}
+.el-button--small {
+  padding: 0 12px;
+}
+.el-button.is-text,
+.el-button.is-link {
+  padding: 0 8px;
+}
+.el-button.is-circle {
+  width: 32px;
+  padding: 0;
 }
 .el-button--primary {
   box-shadow: 0 2px 6px rgba(37, 99, 235, 0.18);
@@ -361,11 +377,6 @@ html,
 }
 
 @media (max-width: 640px) {
-  .el-button--small {
-    min-height: 32px;
-    padding-top: 6px;
-    padding-bottom: 6px;
-  }
   .el-table__expand-icon {
     width: 32px;
     height: 32px;

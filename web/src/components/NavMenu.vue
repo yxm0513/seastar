@@ -41,6 +41,10 @@
         </router-link>
       </template>
       <div class="sf-nav-label">{{ $t('系统') }}</div>
+      <router-link to="/vms/alerts" class="sf-nav-item" active-class="is-active">
+        <i class="fas fa-bell"></i>
+        <span>{{ $t('告 警') }}</span>
+      </router-link>
       <router-link to="/vms/setting" class="sf-nav-item" active-class="is-active">
         <i class="fas fa-sliders-h"></i>
         <span>{{ $t('设 置') }}</span>

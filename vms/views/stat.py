@@ -7,7 +7,7 @@ from datetime import timedelta
 from vms.http import Router, jsonify
 from sqlalchemy import or_
 
-from vms import models, security, settings
+from vms import alerts as alert_service, models, security, settings
 from vms.db import write_epoch
 from vms.governance import fresh_admission, governance_status
 from vms.views._helpers import (
@@ -293,6 +293,14 @@ def _stats_payload():
     alerts = []
     if snapshot and isinstance(snapshot.get("alerts"), list):
         alerts = snapshot["alerts"]
+    try:
+        alert_service.sync(
+            now=now, snapshot=snapshot, stale=stale, age=age,
+            agent_online=bool(agent_online), flat=flat,
+        )
+        alert_summary = alert_service.summary()
+    except Exception:
+        alert_summary = {"active": 0, "unhandled": 0, "handled": 0, "critical": 0}
     ffserver_diag = []
     if snapshot and isinstance(snapshot.get("ffservers"), list):
         ffserver_diag = snapshot["ffservers"]
@@ -315,6 +323,7 @@ def _stats_payload():
         "bw": merged("bw", bw_default),
         "clients": merged("clients", clients_default),
         "alerts": alerts,
+        "alert_summary": alert_summary,
         "admission": admission,
         "ffservers": ffserver_diag,
         "governor": governor,
@@ -325,7 +334,7 @@ def _stats_payload():
     if snapshot:
         computed = {
             "ts", "stale", "sample_age_s", "scope", "mode", "level", "cpu", "mem",
-            "disk", "capacity", "bw", "clients", "alerts", "admission", "ffservers",
+            "disk", "capacity", "bw", "clients", "alerts", "alert_summary", "admission", "ffservers",
             "governor", "governance", "scan",
         }
         for key, value in snapshot.items():

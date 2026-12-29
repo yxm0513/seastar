@@ -11,7 +11,7 @@ It is designed for homelabs, labs, QA teams, and small deployments that need rep
 - **Resumable uploads** — chunked browser uploads with pause/resume, optional SHA-256 verification, and server-side ingestion.
 - **Safe scanning** — manual and scheduled incremental scans, a root sentinel marker, missing-file grace period, duplicate metadata reuse and scan worker watchdog.
 - **Accounts and security** — one-time setup token, administrator/regular roles, optional self-registration, login throttling, JWT revocation, password policy and audit log.
-- **System management** — typed runtime settings with optimistic revision checks, system health banners, resource governance alerts, engine lifecycle controls (start/stop/restart/drain).
+- **System management** — typed runtime settings with optimistic revision checks, an alert center (active/handled/history with admin acknowledgement), resource governance alerts, engine lifecycle controls (start/stop/restart/drain).
 - **Bilingual UI and docs** — English and Simplified Chinese throughout the console and built-in documentation.
 - **Performance-minded** — route-level code splitting, lazy tabs, lazy-loaded Markdown editor, tree-shaken Element Plus components, precompressed static assets, static cache headers, SQLite WAL and indexes.
 - **Portable deployment** — runs locally with Python + Node, or as a single Docker container with MediaMTX and FFmpeg included.

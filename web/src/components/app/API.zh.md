@@ -60,6 +60,8 @@
 | GET/PUT | `/settings` | 读取/更新类型化设置（管理员），更新时携带 `revision` |
 | GET | `/stats` | 缓存的系统指标与容量信息 |
 | GET | `/audit` | 审计日志（管理员） |
+| GET | `/alerts` | 告警中心：活动告警、已处理与历史记录 |
+| POST | `/alerts/<id>/ack`、`/alerts/<id>/unack` | 标记已处理 / 取消处理（管理员） |
 
 ## 文档与系统
 

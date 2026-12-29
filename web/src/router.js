@@ -55,6 +55,12 @@ const routes = [
     meta: { requiresAuth: true },
   },
   {
+    path: "/vms/alerts",
+    name: "Alerts",
+    component: () => import("./components/app/Alerts.vue"),
+    meta: { requiresAuth: true },
+  },
+  {
     path: "/vms/about",
     name: "About",
     component: () => import("./components/app/About.vue"),

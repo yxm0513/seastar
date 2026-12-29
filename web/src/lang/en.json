@@ -1,6 +1,7 @@
 {
   "中文": "中文",
   "首 页": "Home",
+  "告 警": "Alerts",
   "扫 描": "Scan",
   "设 置": "Setting",
   "关 于": "About",
@@ -99,7 +100,8 @@
     "users": "Users",
     "about": "About",
     "documents": "Documents",
-    "tagline": "RTSP STREAMING CONSOLE"
+    "tagline": "RTSP STREAMING CONSOLE",
+    "alerts": "Alerts"
   },
   "common": {
     "cancel": "Cancel",
@@ -731,42 +733,97 @@
       "revision": "Invalid revision number."
     }
   },
-  "banner": {
-    "fetchErrorTitle": "System metrics are unavailable",
-    "fetchErrorDesc": "Could not load /stats: {0}. Retrying automatically.",
-    "fetchStaleTitle": "Metrics may be stale",
-    "fetchStaleDesc": "Latest refresh failed ({0}). Retrying automatically.",
-    "staleTitle": "Metrics are stale",
-    "staleFresh": "The agent has not produced a fresh metrics sample yet; engine state may not reflect reality.",
-    "staleAgo": "The last sample is {0}s old. Engine state may not reflect reality.",
-    "staleOld": "The last sample is out of date. Engine state may not reflect reality.",
-    "agentTitle": "Engine agent is offline",
-    "agentDesc": "The agent has not reported recently. Engine states are stale and start/stop actions may not take effect until it returns.",
+  "alerts": {
+    "title": "Alert center",
+    "subtitle": "Track system alerts, handling status and recent history in one place.",
+    "bellTitle": "Alert center",
+    "bellUnhandled": "Unhandled alerts: {0}",
+    "bellClear": "No unhandled alerts",
+    "bellError": "System metrics unavailable",
+    "loadError": "Failed to load alerts.",
+    "ackFailed": "Could not mark the alert as handled.",
+    "unackFailed": "Could not reopen the alert.",
+    "filters": {
+      "open": "Active",
+      "unhandled": "Unhandled",
+      "handled": "Handled",
+      "resolved": "Resolved"
+    },
+    "summary": {
+      "unhandled": "Unhandled",
+      "handled": "Handled",
+      "critical": "Critical open",
+      "resolved": "History"
+    },
+    "severity": {
+      "critical": "Critical",
+      "warning": "Warning"
+    },
+    "status": {
+      "unhandled": "Unhandled",
+      "handled": "Handled",
+      "resolved": "Resolved"
+    },
+    "titles": {
+      "critical": "{0} critical",
+      "warning": "{0} high",
+      "agent_offline": "Engine agent offline",
+      "metrics_stale": "System metrics stale",
+      "other": "Resource {0}",
+      "fallback": "System alert"
+    },
     "codes": {
       "cpu": "CPU usage",
       "mem": "Memory usage",
       "memory": "Memory usage",
       "disk": "Video storage usage",
-      "disk_meta": "Metadata storage usage",
+      "disk_reserve": "Video storage free space",
       "capacity": "Engine capacity",
       "bw": "Egress bandwidth",
       "clients": "Client connections"
     },
-    "otherResource": "Resource {0}",
-    "critical": "{0} is critical",
-    "high": "{0} is high",
-    "currentWithThreshold": "Current {0}% (threshold {1}%).",
-    "currentOnly": "Current {0}%.",
-    "capacityFullTitle": "Engine capacity is full",
-    "capacityFullSlots": "All {0} stream slots are in use ({1}/{2}). ",
-    "capacityFullRest": "New streams are blocked until capacity frees or the limit is raised.",
-    "pendingTitle": "Streams are waiting for assignment",
-    "pendingDesc": "{0} pending stream(s) will be assigned when an engine instance is available.",
-    "observeTitle": "Observe mode: limits are not enforced",
-    "observeDesc": "Thresholds would currently block {0}. Switch the resource response mode in Settings to enforce them.",
-    "wouldStarts": "new starts",
-    "wouldScans": "scans",
-    "wouldNewStreams": "new streams"
+    "desc": {
+      "currentWithThreshold": "Current {0}% (threshold {1}%).",
+      "currentOnly": "Current {0}%.",
+      "diskReserve": "{0} GiB free, below the {1} GiB reserve.",
+      "agentOffline": "The agent has not reported recently. Engine states are stale and start/stop actions may not take effect until it returns.",
+      "metricsStale": "The latest metrics sample is {0} seconds old. Engine states may be stale.",
+      "metricsStaleNoAge": "The latest metrics sample is stale. Engine states may be stale."
+    },
+    "meta": {
+      "firstSeen": "First seen",
+      "lastSeen": "Last seen",
+      "handledBy": "Handled by {0}",
+      "handledAt": "Handled at",
+      "resolvedAt": "Resolved at",
+      "note": "Note"
+    },
+    "actions": {
+      "markHandled": "Mark handled",
+      "reopen": "Reopen"
+    },
+    "ackPrompt": {
+      "title": "Mark as handled",
+      "message": "Optionally add a note. The alert stays in the active list while the condition persists.",
+      "placeholder": "Handling note (optional)",
+      "confirm": "Mark handled",
+      "cancel": "Cancel"
+    },
+    "empty": {
+      "open": "No active alerts — everything looks healthy.",
+      "resolved": "No resolved alert history yet.",
+      "none": "No alerts match this filter."
+    },
+    "readOnly": "Only administrators can handle alerts.",
+    "observe": {
+      "title": "Observe mode: limits not enforced",
+      "desc": "Current thresholds would block {0}. Switch the resource response mode in Settings to enforce them.",
+      "wouldStarts": "new starts",
+      "wouldScans": "scans",
+      "wouldNewStreams": "new streams"
+    },
+    "ackDone": "Alert marked as handled",
+    "unackDone": "Alert reopened"
   },
   "tags": {
     "noStreams": "No streams carry this tag.",
@@ -928,6 +985,11 @@
     "internal_error": "Internal server error.",
     "too_many_requests": "Too many requests. Try again later.",
     "scan_not_active": "No scan is currently active.",
-    "invalid_value": "Invalid value."
+    "invalid_value": "Invalid value.",
+    "alert_not_found": "This alert record no longer exists.",
+    "alert_resolved": "This alert has already resolved.",
+    "alert_already_handled": "This alert is already marked as handled.",
+    "alert_not_handled": "This alert is not marked as handled.",
+    "note_too_long": "The note must be at most 500 characters."
   }
 }

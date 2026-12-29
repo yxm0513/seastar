@@ -235,6 +235,7 @@ async function main() {
     check('UI login succeeded & dashboard loaded', await cdp.waitFor('.stat-card', 15000));
     check('UI sidebar navigation rendered', await cdp.waitFor('.sf-nav-item.is-active'));
     check('UI KPI cards rendered', (await cdp.run(`document.querySelectorAll('.stat-card').length`)) === 6);
+    check('UI alert bell rendered', await cdp.waitFor('.sf-alert-bell'));
     // /stats samples CPU with interval=1s, wait until real metrics arrive
     for (let i = 0; i < 25; i++) {
       const firstKpi = await cdp.run(`document.querySelector('.stat-card .stat-value').textContent.trim()`);
@@ -292,9 +293,21 @@ async function main() {
       ['/vms/about', '.markdown-body', 'About'],
       ['/vms/api', '.markdown-body', 'API docs'],
       ['/admin/user', '.el-table', 'Admin users'],
+      ['/vms/alerts', '.summary-row', 'Alert center'],
     ]) {
       await cdp.navigate(`${BASE}${route}`);
       check(`UI ${label} page rendered`, await cdp.waitFor(selector, 6000));
+    }
+
+    // 9b. Consistent button sizing on primary pages
+    for (const route of ['/vms', '/vms/alerts']) {
+      await cdp.navigate(`${BASE}${route}`);
+      await cdp.waitFor('.page-title, .stat-card', 8000);
+      await wait(400);
+      const heights = await cdp.run(`(() => [...new Set([...document.querySelectorAll('.el-button')]
+        .filter((b) => { const r = b.getBoundingClientRect(); return r.width > 0 && r.height > 0; })
+        .map((b) => Math.round(b.getBoundingClientRect().height)))])()`);
+      check(`Buttons use one height on ${route}`, heights.every((h) => h === 32), `heights=${JSON.stringify(heights)}`);
     }
 
     // 10. PDF report from dashboard
@@ -316,6 +329,7 @@ async function main() {
       ['/vms', '.stat-card'],
       ['/vms/scan', '.el-table'],
       ['/vms/setting', '.setting-page'],
+      ['/vms/alerts', '.summary-row'],
     ]) {
       await cdp.navigate(`${BASE}${route}`);
       await cdp.waitFor(selector, 8000);

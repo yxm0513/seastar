@@ -99,7 +99,8 @@
     "users": "用户",
     "about": "关于",
     "documents": "文档",
-    "tagline": "RTSP 流媒体控制台"
+    "tagline": "RTSP 流媒体控制台",
+    "alerts": "告警"
   },
   "common": {
     "cancel": "取消",
@@ -731,42 +732,97 @@
       "revision": "版本号无效。"
     }
   },
-  "banner": {
-    "fetchErrorTitle": "系统指标不可用",
-    "fetchErrorDesc": "无法加载 /stats：{0}。正在自动重试。",
-    "fetchStaleTitle": "指标可能已过期",
-    "fetchStaleDesc": "最近一次刷新失败（{0}）。正在自动重试。",
-    "staleTitle": "指标已过期",
-    "staleFresh": "Agent 尚未产生新的指标采样；引擎状态可能未反映实际情况。",
-    "staleAgo": "最近一次采样已是 {0} 秒前。引擎状态可能未反映实际情况。",
-    "staleOld": "最近一次采样已过期。引擎状态可能未反映实际情况。",
-    "agentTitle": "引擎 Agent 已离线",
-    "agentDesc": "Agent 最近未上报心跳。引擎状态可能过期，启动/停止操作在 Agent 恢复前可能不会生效。",
+  "alerts": {
+    "title": "告警中心",
+    "subtitle": "集中查看系统告警、处理进度与历史记录。",
+    "bellTitle": "告警中心",
+    "bellUnhandled": "未处理告警：{0}",
+    "bellClear": "暂无未处理告警",
+    "bellError": "系统指标暂不可用",
+    "loadError": "加载告警失败。",
+    "ackFailed": "标记已处理失败。",
+    "unackFailed": "取消处理失败。",
+    "filters": {
+      "open": "进行中",
+      "unhandled": "未处理",
+      "handled": "已处理",
+      "resolved": "已恢复"
+    },
+    "summary": {
+      "unhandled": "未处理",
+      "handled": "已处理",
+      "critical": "严重未处理",
+      "resolved": "历史记录"
+    },
+    "severity": {
+      "critical": "严重",
+      "warning": "警告"
+    },
+    "status": {
+      "unhandled": "未处理",
+      "handled": "已处理",
+      "resolved": "已恢复"
+    },
+    "titles": {
+      "critical": "{0} 严重",
+      "warning": "{0} 偏高",
+      "agent_offline": "引擎 Agent 已离线",
+      "metrics_stale": "系统指标已过期",
+      "other": "资源 {0}",
+      "fallback": "系统告警"
+    },
     "codes": {
       "cpu": "CPU 使用率",
       "mem": "内存使用率",
       "memory": "内存使用率",
       "disk": "视频存储使用率",
-      "disk_meta": "元数据存储使用率",
+      "disk_reserve": "视频存储剩余空间",
       "capacity": "引擎容量",
       "bw": "出口带宽",
       "clients": "客户端连接"
     },
-    "otherResource": "资源 {0}",
-    "critical": "{0} 严重",
-    "high": "{0} 偏高",
-    "currentWithThreshold": "当前 {0}%（阈值 {1}%）。",
-    "currentOnly": "当前 {0}%。",
-    "capacityFullTitle": "引擎容量已满",
-    "capacityFullSlots": "全部 {0} 个流槽位已占用（{1}/{2}）。",
-    "capacityFullRest": "在容量释放或提高上限前，新流将被阻止。",
-    "pendingTitle": "有流正在等待分配",
-    "pendingDesc": "{0} 个待分配流将在有可用引擎实例时自动分配。",
-    "observeTitle": "观察模式：限制未执行",
-    "observeDesc": "当前阈值会阻止 {0}。如需执行，请在“设置”中切换资源响应模式。",
-    "wouldStarts": "新的启动",
-    "wouldScans": "扫描",
-    "wouldNewStreams": "新流"
+    "desc": {
+      "currentWithThreshold": "当前 {0}%（阈值 {1}%）。",
+      "currentOnly": "当前 {0}%。",
+      "diskReserve": "剩余 {0} GiB，低于保留阈值 {1} GiB。",
+      "agentOffline": "Agent 最近未上报心跳。引擎状态可能过期，启动/停止操作在 Agent 恢复前可能不会生效。",
+      "metricsStale": "最近一次指标采样已是 {0} 秒前，引擎状态可能未反映实际情况。",
+      "metricsStaleNoAge": "最近一次指标采样已过期，引擎状态可能未反映实际情况。"
+    },
+    "meta": {
+      "firstSeen": "首次出现",
+      "lastSeen": "最近出现",
+      "handledBy": "由 {0} 处理",
+      "handledAt": "处理时间",
+      "resolvedAt": "恢复时间",
+      "note": "处理备注"
+    },
+    "actions": {
+      "markHandled": "标记已处理",
+      "reopen": "取消处理"
+    },
+    "ackPrompt": {
+      "title": "标记为已处理",
+      "message": "可填写处理备注（可选）。告警条件仍然存在时会继续保留在活动列表中。",
+      "placeholder": "处理备注（可选）",
+      "confirm": "确认处理",
+      "cancel": "取消"
+    },
+    "empty": {
+      "open": "当前没有活动告警，一切正常。",
+      "resolved": "暂无历史告警。",
+      "none": "没有符合筛选条件的告警。"
+    },
+    "readOnly": "只有管理员可以处理告警。",
+    "observe": {
+      "title": "观察模式：资源限制未执行",
+      "desc": "当前阈值会阻止 {0}。如需执行，请在“设置”中切换资源响应模式。",
+      "wouldStarts": "新的启动",
+      "wouldScans": "扫描",
+      "wouldNewStreams": "新流"
+    },
+    "ackDone": "已标记为已处理",
+    "unackDone": "已取消处理"
   },
   "tags": {
     "noStreams": "没有流使用该标签。",
@@ -928,6 +984,12 @@
     "internal_error": "服务器内部错误。",
     "too_many_requests": "请求过于频繁，请稍后重试。",
     "scan_not_active": "当前没有活动扫描。",
-    "invalid_value": "输入值无效。"
-  }
+    "invalid_value": "输入值无效。",
+    "alert_not_found": "告警记录不存在或已被清理。",
+    "alert_resolved": "该告警已恢复，无法再处理。",
+    "alert_already_handled": "该告警已标记为已处理。",
+    "alert_not_handled": "该告警尚未标记为已处理。",
+    "note_too_long": "处理备注不能超过 500 个字符。"
+  },
+  "告 警": "告 警"
 }

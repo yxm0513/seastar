@@ -9,11 +9,11 @@ SeaStar is a self-hosted video library and on-demand RTSP streaming console. It 
 - **Resumable uploads**: large files are uploaded in chunks with pause/resume support and optional SHA-256 verification.
 - **Scheduling and safety**: manual and automatic incremental scans, missing-file grace period, and a root sentinel marker that prevents an unmounted storage path from being pruned.
 - **Accounts and access control**: first-run setup token, administrator and regular user roles, optional self-service registration, login throttling, token revocation on logout and password change, and an audit log.
-- **Operations**: typed runtime settings with revision checks, system health banners, resource governance levels, backups through the data directory, and single-container Docker deployment.
+- **Operations**: typed runtime settings with revision checks, an alert center (active alerts, acknowledgement and history), resource governance levels, backups through the data directory, and single-container Docker deployment.
 
 ## Roles
 
-- **Administrator**: manages users, registration policy, system settings, engines, scans, uploads, deletion, and audit logs.
+- **Administrator**: manages users, registration policy, system settings, alert handling, engines, scans, uploads, deletion, and audit logs.
 - **Regular user**: browses and searches the library, edits tags and comments for existing videos, and views documents.
 
 ## Deployment notes

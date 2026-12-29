@@ -392,6 +392,64 @@ class Markdown(db.Model, Mixin):
         }
 
 
+class Alert(db.Model, Mixin):
+    """One lifecycle record of an active system alert (government or availability).
+
+    A record is opened the first time its ``code`` is reported active, kept up
+    to date on every sync, resolved (``resolved_at``) once the condition clears
+    and reopened as a new row if it recurs later.  Operators may acknowledge
+    (mark as handled) an active record without hiding the underlying condition.
+    """
+    __tablename__ = "alert"
+    id = db.Column(db.Integer, primary_key=True, autoincrement=True)
+    code = db.Column(db.String(64), nullable=False, index=True)
+    scope = db.Column(db.String(32), nullable=False, default="")
+    severity = db.Column(db.String(16), nullable=False, default="warning")
+    message_key = db.Column(db.String(128), nullable=False, default="")
+    params = db.Column(db.Text, nullable=False, default="{}")
+    value_pct = db.Column(db.Float, nullable=True)
+    threshold_pct = db.Column(db.Float, nullable=True)
+    first_seen_at = db.Column(db.DateTime, default=utcnow, nullable=False)
+    last_seen_at = db.Column(db.DateTime, default=utcnow, nullable=False)
+    acked_at = db.Column(db.DateTime, nullable=True)
+    acked_by = db.Column(db.String(128), nullable=True)
+    ack_note = db.Column(db.String(512), nullable=True)
+    resolved_at = db.Column(db.DateTime, nullable=True)
+
+    def params_dict(self):
+        try:
+            value = json.loads(self.params or "{}")
+        except (TypeError, ValueError):
+            return {}
+        return value if isinstance(value, dict) else {}
+
+    def status(self):
+        if self.resolved_at is not None:
+            return "resolved"
+        if self.acked_at is not None:
+            return "handled"
+        return "unhandled"
+
+    def to_dict(self):
+        return {
+            "id": self.id,
+            "code": self.code,
+            "scope": self.scope,
+            "severity": self.severity,
+            "message_key": self.message_key,
+            "params": self.params_dict(),
+            "value_pct": self.value_pct,
+            "threshold_pct": self.threshold_pct,
+            "first_seen_at": iso(self.first_seen_at),
+            "last_seen_at": iso(self.last_seen_at),
+            "acked_at": iso(self.acked_at),
+            "acked_by": self.acked_by,
+            "ack_note": self.ack_note or "",
+            "resolved_at": iso(self.resolved_at),
+            "status": self.status(),
+        }
+
+
 # ---------------------------------------------------------------------------
 # Runtime state helpers
 # ---------------------------------------------------------------------------

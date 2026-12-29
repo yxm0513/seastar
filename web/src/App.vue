@@ -21,6 +21,7 @@
         </div>
         <div class="sf-topbar-right">
           <Search />
+          <AlertBell />
           <span class="sf-divider"></span>
           <LanguageSelector />
           <UserMenu />
@@ -28,7 +29,6 @@
       </header>
 
       <main class="sf-content">
-        <SystemBanner v-if="!$route.meta.plain" />
         <router-view :key="$route.path"></router-view>
       </main>
     </div>
@@ -48,7 +48,7 @@ import Search from './components/app/Search.vue';
 import UserMenu from './components/auth/UserMenu.vue';
 import zhCn from 'element-plus/es/locale/lang/zh-cn';
 import en from 'element-plus/es/locale/lang/en';
-import SystemBanner from './components/app/SystemBanner.vue';
+import AlertBell from './components/app/AlertBell.vue';
 
 export default {
   components: {
@@ -56,7 +56,7 @@ export default {
     LanguageSelector,
     Search,
     UserMenu,
-    SystemBanner,
+    AlertBell,
   },
   data() {
     return { navOpen: false };
@@ -78,6 +78,7 @@ export default {
         '/vms/tags': '标签',
         '/vms/upload': '上 传',
         '/vms/audit': '审 计',
+        '/vms/alerts': '告 警',
         '/vms/setting': '设 置',
         '/vms/about': '关 于',
         '/vms/api': 'API',

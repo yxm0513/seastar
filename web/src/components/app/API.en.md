@@ -60,6 +60,8 @@ All API endpoints use JSON. Except for public endpoints (`/installed`, `/login`,
 | GET/PUT | `/settings` | Read/update typed settings (admin); include `revision` on update |
 | GET | `/stats` | Cached system metrics and capacity |
 | GET | `/audit` | Audit log (admin) |
+| GET | `/alerts` | Alert center: active, handled and resolved alerts |
+| POST | `/alerts/<id>/ack`, `/alerts/<id>/unack` | Mark handled / reopen (admin) |
 
 ## Documents and system
 
