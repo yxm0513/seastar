@@ -184,6 +184,13 @@ export default {
 @media (max-width: 700px) {
   .stat-container {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+  .stat-card {
+    padding: 14px;
+  }
+  .stat-value {
+    font-size: 23px;
   }
 }
 </style>

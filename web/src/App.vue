@@ -1,10 +1,19 @@
 <template>
   <el-config-provider :locale="elLocale">
   <div class="sf-shell">
-    <NavMenu v-if="!$route.meta.plain" />
+    <NavMenu v-if="!$route.meta.plain" :open="navOpen" @close="navOpen = false" />
 
     <div class="sf-workspace">
       <header v-if="!$route.meta.plain" class="sf-topbar">
+        <button
+          type="button"
+          class="sf-menu-btn"
+          :aria-label="$t('nav.toggle')"
+          :aria-expanded="navOpen ? 'true' : 'false'"
+          @click="navOpen = !navOpen"
+        >
+          <i class="fas fa-bars"></i>
+        </button>
         <div class="sf-topbar-left">
           <span class="sf-breadcrumb">Console</span>
           <i class="fas fa-chevron-right sf-sep"></i>
@@ -23,6 +32,11 @@
         <router-view :key="$route.path"></router-view>
       </main>
     </div>
+    <div
+      v-if="navOpen && !$route.meta.plain"
+      class="sf-nav-overlay"
+      @click="navOpen = false"
+    ></div>
   </div>
   </el-config-provider>
 </template>
@@ -43,6 +57,14 @@ export default {
     Search,
     UserMenu,
     SystemBanner,
+  },
+  data() {
+    return { navOpen: false };
+  },
+  watch: {
+    '$route.fullPath'() {
+      this.navOpen = false;
+    },
   },
   computed: {
     elLocale() {
@@ -128,11 +150,34 @@ html,
   display: flex;
   align-items: center;
   gap: 16px;
+  margin-left: auto;
 }
 .sf-divider {
   width: 1px;
   height: 20px;
   background: var(--sf-border);
+}
+.sf-menu-btn {
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  flex: 0 0 auto;
+  border: 1px solid var(--sf-border);
+  border-radius: var(--sf-radius);
+  background: var(--sf-surface);
+  color: var(--sf-text);
+  font-size: 14px;
+  cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease;
+}
+.sf-menu-btn:hover {
+  border-color: var(--sf-brand);
+  color: var(--sf-brand);
+}
+.sf-nav-overlay {
+  display: none;
 }
 
 .sf-content {
@@ -167,6 +212,25 @@ html,
   }
   .sf-content {
     padding: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .sf-menu-btn {
+    display: inline-flex;
+  }
+  .sf-nav-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 35;
+    background: rgba(15, 23, 42, 0.45);
+  }
+  .sf-topbar-right {
+    gap: 8px;
+  }
+  .sf-topbar .sf-divider {
+    display: none;
   }
 }
 </style>

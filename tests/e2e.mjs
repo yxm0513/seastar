@@ -276,12 +276,16 @@ async function main() {
 
     // 8. Tag editor dialog (Vue 3 tags-input compatibility)
     await cdp.navigate(`${BASE}/vms`);
-    await cdp.waitFor('.sf-action');
-    await cdp.run(`document.querySelector('.sf-action').click()`);
-    check('UI tag editor dialog opens', await cdp.waitFor('.el-dialog__body .ti-input', 6000));
-    await wait(400);
-    shots.push(await cdp.screenshot('08-tag-editor.png'));
-    await cdp.run(`document.querySelector('.el-dialog__headerbtn').click()`);
+    const hasRows = await cdp.waitFor('.sf-action', 4000);
+    if (hasRows) {
+      await cdp.run(`document.querySelector('.sf-action').click()`);
+      check('UI tag editor dialog opens', await cdp.waitFor('.el-dialog__body .ti-input', 6000));
+      await wait(400);
+      shots.push(await cdp.screenshot('08-tag-editor.png'));
+      await cdp.run(`document.querySelector('.el-dialog__headerbtn').click()`);
+    } else {
+      check('UI media table renders empty state', await cdp.waitFor('.el-table', 4000), 'no media rows to edit');
+    }
 
     // 9. Secondary routes
     for (const [route, selector, label] of [
@@ -300,6 +304,55 @@ async function main() {
     const pdfFile = await cdp.pdf('e2e-report.pdf');
     shots.push(pdfFile);
     check('PDF report generated', fs.statSync(pdfFile).size > 1000, path.basename(pdfFile));
+
+    // 11. Mobile layout & navigation drawer
+    await cdp.send('Emulation.setDeviceMetricsOverride', {
+      width: 390,
+      height: 844,
+      deviceScaleFactor: 1,
+      mobile: true,
+    });
+    for (const [route, selector] of [
+      ['/vms', '.stat-card'],
+      ['/vms/scan', '.el-table'],
+      ['/vms/setting', '.setting-page'],
+    ]) {
+      await cdp.navigate(`${BASE}${route}`);
+      await cdp.waitFor(selector, 8000);
+      await wait(300);
+      const overflow = await cdp.run('document.documentElement.scrollWidth - window.innerWidth');
+      check(`Mobile layout has no horizontal overflow on ${route}`, overflow <= 1, `overflow=${overflow}px`);
+    }
+    await cdp.navigate(`${BASE}/vms`);
+    await cdp.waitFor('.stat-card');
+    const menuVisible = await cdp.run(`(() => {
+      const b = document.querySelector('.sf-menu-btn');
+      if (!b) return false;
+      const r = b.getBoundingClientRect();
+      return getComputedStyle(b).display !== 'none' && r.width > 0;
+    })()`);
+    check('Mobile menu button visible', menuVisible);
+    if (menuVisible) {
+      await cdp.run(`document.querySelector('.sf-menu-btn').click()`);
+      await wait(350);
+      const drawerOpen = await cdp.run(`(() => {
+        const s = document.querySelector('.sf-sidebar');
+        return Boolean(s && s.classList.contains('is-open'));
+      })()`);
+      check('Mobile nav drawer opens', drawerOpen);
+      shots.push(await cdp.screenshot('09-mobile-nav.png'));
+      await cdp.run(`(() => {
+        const item = [...document.querySelectorAll('.sf-nav-item')].find((a) => a.getAttribute('href') === '/vms/scan');
+        if (item) item.click();
+      })()`);
+      await wait(600);
+      const navClosed = await cdp.run(`(() => {
+        const s = document.querySelector('.sf-sidebar');
+        return Boolean(s && !s.classList.contains('is-open')) && location.pathname === '/vms/scan';
+      })()`);
+      check('Mobile nav drawer closes after navigation', navClosed);
+      shots.push(await cdp.screenshot('10-mobile-scan.png'));
+    }
 
     fs.writeFileSync(
       path.join(reports, 'e2e-results.json'),

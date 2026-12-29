@@ -131,4 +131,15 @@ export default {
   color: var(--sf-brand);
   border-bottom-color: var(--sf-brand);
 }
+
+@media (max-width: 600px) {
+  .sf-tabs {
+    flex-wrap: wrap;
+    gap: 0 2px;
+  }
+  .sf-tab {
+    padding: 9px 10px;
+    font-size: 12px;
+  }
+}
 </style>

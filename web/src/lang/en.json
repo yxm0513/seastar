@@ -88,6 +88,7 @@
   "离线": "Offline",
   "nav": {
     "primary": "Primary navigation",
+    "toggle": "Toggle navigation",
     "home": "Home",
     "engines": "Engines",
     "scan": "Scan",

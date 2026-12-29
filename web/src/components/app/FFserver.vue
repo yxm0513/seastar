@@ -68,8 +68,8 @@
       stripe
       @selection-change="onSelectionChange"
     >
-      <el-table-column v-if="isAdmin" type="selection" width="46" />
-      <el-table-column :label="$t('engines.col.engine')" min-width="170">
+      <el-table-column v-if="isAdmin" type="selection" width="44" />
+      <el-table-column :label="$t('engines.col.engine')" min-width="150">
         <template #default="{ row }">
           <div class="engine-name">{{ row.filename || row.port + ".yml" }}</div>
           <div class="muted">{{ $t('engines.port') }} {{ row.port }} · {{ $t('engines.api') }} {{ row.api_port == null ? '—' : row.api_port }}</div>
@@ -78,7 +78,7 @@
           </el-tooltip>
         </template>
       </el-table-column>
-      <el-table-column :label="$t('engines.col.state')" width="150">
+      <el-table-column :label="$t('engines.col.state')" width="124">
         <template #default="{ row }">
           <el-tag :type="stateType(row.state)" size="small" effect="plain">{{ stateLabel(row.state) }}</el-tag>
           <el-tooltip v-if="showDesired(row)" :content="$t('engines.desiredTooltip', [stateLabel(row.desired)])" placement="top">
@@ -88,28 +88,28 @@
           <div v-if="row.desired && row.desired !== row.state" class="muted small">{{ $t('engines.desired', [stateLabel(row.desired)]) }}</div>
         </template>
       </el-table-column>
-      <el-table-column :label="$t('engines.col.streams')" width="80">
+      <el-table-column :label="$t('engines.col.streams')" width="84">
         <template #default="{ row }">{{ row.streams == null ? '—' : row.streams }}</template>
       </el-table-column>
-      <el-table-column :label="$t('engines.col.readers')" width="80">
+      <el-table-column :label="$t('engines.col.readers')" width="84">
         <template #default="{ row }">{{ row.readers == null ? '—' : row.readers }}</template>
       </el-table-column>
-      <el-table-column :label="$t('engines.col.pid')" width="76">
+      <el-table-column :label="$t('engines.col.pid')" width="68">
         <template #default="{ row }">{{ row.pid || '—' }}</template>
       </el-table-column>
-      <el-table-column :label="$t('engines.col.resident')" width="140">
+      <el-table-column :label="$t('engines.col.resident')" width="122">
         <template #default="{ row }">
           <span>{{ row.rss_bytes == null ? '—' : formatBytes(row.rss_bytes) }}</span>
           <span v-if="row.cpu_pct != null" class="muted"> · {{ fmtNum(row.cpu_pct) }}%</span>
         </template>
       </el-table-column>
-      <el-table-column :label="$t('engines.col.started')" width="150">
+      <el-table-column :label="$t('engines.col.started')" width="138">
         <template #default="{ row }">
           <span>{{ formatDate(row.started_at) }}</span>
           <div v-if="row.started_at" class="muted small">{{ ago(row.started_at) }}</div>
         </template>
       </el-table-column>
-      <el-table-column :label="$t('engines.col.actions')" :width="isAdmin ? 330 : 80">
+      <el-table-column :label="$t('engines.col.actions')" :width="isAdmin ? 316 : 80">
         <template #default="{ row }">
           <template v-if="isAdmin">
             <el-button

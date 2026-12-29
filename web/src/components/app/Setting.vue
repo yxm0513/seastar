@@ -937,15 +937,20 @@ export default {
 .field-item {
   margin-bottom: 16px;
 }
+.field-item :deep(.el-form-item__content) {
+  display: block;
+  line-height: 1.5;
+}
 .field-label {
   font-size: 13px;
   font-weight: 600;
-  margin-bottom: 5px;
+  margin-bottom: 6px;
   color: #303133;
 }
 .field-control {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
 }
 .control-number {
@@ -966,8 +971,8 @@ export default {
   color: #909399;
   font-size: 12px;
   line-height: 1.5;
-  margin-top: 4px;
-  max-width: 860px;
+  margin-top: 5px;
+  max-width: 760px;
 }
 .help-strong {
   color: #606266;
@@ -986,6 +991,10 @@ export default {
   display: flex;
   align-items: center;
   gap: 6px;
+}
+.advanced-toggle .el-button i {
+  margin-right: 6px;
+  font-size: 11px;
 }
 .save-bar {
   position: sticky;
@@ -1020,11 +1029,13 @@ export default {
   .control-number,
   .control-enum,
   .control-text {
-    width: 100%;
+    flex: 1 1 150px;
+    width: auto;
+    min-width: 0;
     max-width: 100%;
   }
-  .control-number {
-    min-width: 140px;
+  .unit {
+    flex: 0 0 auto;
   }
   .save-bar {
     flex-direction: column;

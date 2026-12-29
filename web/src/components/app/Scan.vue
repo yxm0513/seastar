@@ -97,23 +97,23 @@
           </div>
         </template>
       </el-table-column>
-      <el-table-column prop="id" :label="$t('scan.table.id')" width="64"></el-table-column>
-      <el-table-column :label="$t('scan.table.progress')" min-width="230">
+      <el-table-column prop="id" :label="$t('scan.table.id')" width="56"></el-table-column>
+      <el-table-column :label="$t('scan.table.progress')" min-width="196">
         <template #default="{ row }">
           <el-progress :percentage="pctOf(row)" :text-inside="true" :stroke-width="18" :status="progressStatus(row)"></el-progress>
           <div class="muted small phase-text">{{ phaseText(row) }}</div>
         </template>
       </el-table-column>
-      <el-table-column :label="$t('scan.table.files')" width="86">
+      <el-table-column :label="$t('scan.table.files')" width="76">
         <template #default="{ row }">{{ filesText(row) }}</template>
       </el-table-column>
-      <el-table-column :label="$t('scan.table.trigger')" width="92">
+      <el-table-column :label="$t('scan.table.trigger')" width="82">
         <template #default="{ row }">
           <el-tag v-if="row.trigger" :type="row.trigger === 'auto' ? 'info' : ''" size="small" effect="plain">{{ triggerLabel(row.trigger) }}</el-tag>
           <span v-else class="muted">—</span>
         </template>
       </el-table-column>
-      <el-table-column :label="$t('scan.table.changes')" width="176">
+      <el-table-column :label="$t('scan.table.changes')" width="150">
         <template #default="{ row }">
           <div v-if="hasCounts(row)" class="counts">
             <span class="count-chip c-added" :title="$t('scan.counts.added')">+{{ countOf(row, 'added_count') }}</span>
@@ -125,14 +125,14 @@
           <span v-else class="muted">—</span>
         </template>
       </el-table-column>
-      <el-table-column :label="$t('scan.table.status')" width="128">
+      <el-table-column :label="$t('scan.table.status')" width="108">
         <template #default="{ row }">
           <el-tag :type="stateTagType(row)" size="small" effect="plain">{{ stateLabel(row) }}</el-tag>
           <div v-if="row.error" class="row-error" :title="row.error">{{ truncate(row.error, 48) }}</div>
           <div v-if="row.cancel_requested && stateOf(row) !== 'stopping' && stateOf(row) !== 'stopped'" class="muted small">{{ $t('scan.cancelRequested') }}</div>
         </template>
       </el-table-column>
-      <el-table-column :label="$t('scan.table.started')" width="160">
+      <el-table-column :label="$t('scan.table.started')" width="142">
         <template #default="{ row }">
           <div>{{ formatDate(row.started_at) }}</div>
           <div class="muted small">

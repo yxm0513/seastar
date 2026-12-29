@@ -74,28 +74,28 @@
           </div>
         </template>
       </el-table-column>
-      <el-table-column :label="$t('audit.table.time')" width="190">
+      <el-table-column :label="$t('audit.table.time')" width="172">
         <template #default="{ row }">
           <div>{{ formatDate(row.created_at) }}</div>
           <div class="muted small">{{ ago(row.created_at) }}</div>
         </template>
       </el-table-column>
-      <el-table-column :label="$t('audit.table.actor')" width="130">
+      <el-table-column :label="$t('audit.table.actor')" width="112">
         <template #default="{ row }">
           <span>{{ row.actor || '—' }}</span>
         </template>
       </el-table-column>
-      <el-table-column :label="$t('audit.table.action')" min-width="170">
+      <el-table-column :label="$t('audit.table.action')" min-width="150">
         <template #default="{ row }">
           <code class="action-code">{{ row.action || '—' }}</code>
         </template>
       </el-table-column>
-      <el-table-column :label="$t('audit.table.target')" min-width="140">
+      <el-table-column :label="$t('audit.table.target')" min-width="120">
         <template #default="{ row }">
           <span class="target">{{ row.target || '—' }}</span>
         </template>
       </el-table-column>
-      <el-table-column :label="$t('audit.table.result')" width="110">
+      <el-table-column :label="$t('audit.table.result')" width="94">
         <template #default="{ row }">
           <el-tag v-if="row.result" :type="resultType(row.result)" size="small" effect="plain">
             {{ row.result }}

@@ -312,6 +312,23 @@ html,
   color: var(--sf-text);
   line-height: 1.75;
   font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.markdown-body img {
+  max-width: 100%;
+}
+.markdown-body table {
+  display: block;
+  width: max-content;
+  max-width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+.markdown-body th,
+.markdown-body td {
+  border: 1px solid var(--sf-border);
+  padding: 6px 10px;
+  text-align: left;
 }
 .markdown-body h1,
 .markdown-body h2,
@@ -341,4 +358,38 @@ html,
   background: transparent;
   color: inherit;
   padding: 0;
+}
+
+@media (max-width: 640px) {
+  .el-button--small {
+    min-height: 32px;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .el-table__expand-icon {
+    width: 32px;
+    height: 32px;
+    margin-right: 2px;
+  }
+  .el-table__expand-column .cell {
+    padding: 0 0 0 4px;
+  }
+}
+
+@media (max-width: 520px) {
+  .el-dialog {
+    width: calc(100vw - 24px) !important;
+    max-width: calc(100vw - 24px);
+    margin-top: 8vh !important;
+  }
+  .el-dialog__header {
+    padding: 14px 16px;
+  }
+  .el-dialog__body {
+    padding: 16px;
+  }
+  .el-message-box {
+    width: calc(100vw - 24px);
+    max-width: calc(100vw - 24px);
+  }
 }

@@ -1,5 +1,5 @@
 <template>
-  <aside class="sf-sidebar">
+  <aside class="sf-sidebar" :class="{ 'is-open': open }" @click="$emit('close')">
     <router-link to="/vms" class="sf-brand">
       <span class="sf-brand-mark"><i class="fas fa-satellite-dish"></i></span>
       <span class="sf-brand-text">
@@ -65,6 +65,10 @@
 <script>
 export default {
   name: 'NavMenu',
+  props: {
+    open: { type: Boolean, default: false },
+  },
+  emits: ['close'],
   computed: {
     isAdmin() {
       return this.$store.getters.isAdmin;
@@ -209,6 +213,38 @@ export default {
   }
   .sf-sidebar-footer {
     padding: 12px 14px;
+  }
+}
+
+@media (max-width: 640px) {
+  .sf-sidebar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 40;
+    width: 232px;
+    min-width: 232px;
+    transform: translateX(-102%);
+    transition: transform 0.2s ease;
+    box-shadow: 0 20px 50px rgba(2, 6, 23, 0.45);
+  }
+  .sf-sidebar.is-open {
+    transform: translateX(0);
+  }
+  .sf-brand {
+    padding: 22px 20px 20px;
+  }
+  .sf-brand-sub {
+    display: block;
+  }
+  .sf-nav {
+    padding: 16px 12px;
+  }
+  .sf-nav-label {
+    padding: 12px 12px 6px;
+  }
+  .sf-sidebar-footer {
+    padding: 16px 20px;
   }
 }
 </style>

@@ -12,16 +12,16 @@
     <el-alert v-if="actionError && !addVisible && !pwdVisible" type="error" :title="actionError" :closable="false" show-icon class="mb" />
 
     <el-table :data="users" v-loading="loading" stripe class="users-table">
-      <el-table-column prop="id" label="ID" width="64" sortable></el-table-column>
-      <el-table-column prop="name" :label="$t('users.username')" min-width="130" sortable></el-table-column>
-      <el-table-column :label="$t('users.role')" width="110">
+      <el-table-column prop="id" label="ID" width="52" sortable></el-table-column>
+      <el-table-column prop="name" :label="$t('users.username')" min-width="108" sortable></el-table-column>
+      <el-table-column :label="$t('users.role')" width="92">
         <template #default="{ row }">
           <el-tag :type="row.admin ? 'success' : 'info'" size="small" effect="plain">
             {{ row.admin ? $t('account.admin') : $t('account.user') }}
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column :label="$t('users.role') + ' / ' + $t('users.passwordBtn')" min-width="250">
+      <el-table-column :label="$t('users.role') + ' / ' + $t('users.passwordBtn')" min-width="210">
         <template #default="{ row }">
           <div class="row-actions">
             <el-button text size="small" @click="openPassword(row)">
