@@ -189,4 +189,26 @@ export default {
   background: var(--sf-success);
   box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16);
 }
+
+@media (max-width: 760px) {
+  .sf-sidebar {
+    width: 188px;
+    min-width: 188px;
+  }
+  .sf-brand {
+    padding: 16px 14px;
+  }
+  .sf-brand-sub {
+    display: none;
+  }
+  .sf-nav {
+    padding: 12px 8px;
+  }
+  .sf-nav-label {
+    padding: 10px 8px 4px;
+  }
+  .sf-sidebar-footer {
+    padding: 12px 14px;
+  }
+}
 </style>

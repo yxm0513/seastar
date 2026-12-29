@@ -14,7 +14,7 @@
           <Search />
           <span class="sf-divider"></span>
           <LanguageSelector />
-          <User />
+          <UserMenu />
         </div>
       </header>
 
@@ -31,7 +31,7 @@
 import NavMenu from './components/NavMenu.vue';
 import LanguageSelector from './components/LangSelect.vue';
 import Search from './components/app/Search.vue';
-import User from './components/auth/User.vue';
+import UserMenu from './components/auth/UserMenu.vue';
 import zhCn from 'element-plus/es/locale/lang/zh-cn';
 import en from 'element-plus/es/locale/lang/en';
 import SystemBanner from './components/app/SystemBanner.vue';
@@ -41,7 +41,7 @@ export default {
     NavMenu,
     LanguageSelector,
     Search,
-    User,
+    UserMenu,
     SystemBanner,
   },
   computed: {
@@ -139,14 +139,31 @@ html,
   padding: 24px 28px 36px;
   min-height: calc(100vh - 64px);
   box-sizing: border-box;
+  min-width: 0;
+  overflow-x: auto;
 }
 
 @media (max-width: 900px) {
-  .sf-shell {
-    flex-direction: column;
-  }
   .sf-topbar {
-    padding: 0 16px;
+    padding: 0 12px;
+    gap: 8px;
+  }
+  .sf-topbar-left {
+    display: none;
+  }
+  .sf-topbar-right {
+    flex: 1;
+    min-width: 0;
+    gap: 10px;
+    justify-content: flex-end;
+  }
+  .sf-topbar-right > form {
+    flex: 1;
+    min-width: 0;
+  }
+  .sf-topbar-right .search {
+    width: 100%;
+    max-width: 220px;
   }
   .sf-content {
     padding: 16px;
