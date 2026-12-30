@@ -233,7 +233,16 @@ async function main() {
     await wait(150);
     await cdp.run(`document.querySelector('.login-button').click()`);
     check('UI login succeeded & dashboard loaded', await cdp.waitFor('.stat-card', 15000));
-    check('UI sidebar navigation rendered', await cdp.waitFor('.sf-nav-item.is-active'));
+    check('UI top navigation rendered', await cdp.waitFor('.sf-topnav-item.is-active'));
+    check('UI top nav groups rendered', (await cdp.run(`document.querySelectorAll('.sf-topnav-trigger').length`)) === 3);
+    await cdp.run(`document.querySelectorAll('.sf-topnav-trigger')[0].click()`);
+    const dropdownOpen = await cdp.waitFor('.sf-nav-pop .el-dropdown-menu__item', 4000);
+    check('Desktop nav dropdown opens', dropdownOpen);
+    if (dropdownOpen) {
+      shots.push(await cdp.screenshot('02b-nav-dropdown.png'));
+    }
+    await cdp.run(`document.querySelectorAll('.sf-topnav-trigger')[0].click()`);
+    await wait(250);
     check('UI KPI cards rendered', (await cdp.run(`document.querySelectorAll('.stat-card').length`)) === 6);
     check('UI alert bell rendered', await cdp.waitFor('.sf-alert-bell'));
     // /stats samples CPU with interval=1s, wait until real metrics arrive
@@ -350,18 +359,23 @@ async function main() {
       await cdp.run(`document.querySelector('.sf-menu-btn').click()`);
       await wait(350);
       const drawerOpen = await cdp.run(`(() => {
-        const s = document.querySelector('.sf-sidebar');
+        const s = document.querySelector('.sf-mobile-nav');
         return Boolean(s && s.classList.contains('is-open'));
       })()`);
       check('Mobile nav drawer opens', drawerOpen);
       shots.push(await cdp.screenshot('09-mobile-nav.png'));
       await cdp.run(`(() => {
-        const item = [...document.querySelectorAll('.sf-nav-item')].find((a) => a.getAttribute('href') === '/vms/scan');
+        const head = document.querySelector('.sf-mobile-group-head');
+        if (head) head.click();
+      })()`);
+      await wait(250);
+      await cdp.run(`(() => {
+        const item = [...document.querySelectorAll('.sf-mobile-nav .sf-nav-item')].find((a) => a.getAttribute('href') === '/vms/scan');
         if (item) item.click();
       })()`);
       await wait(600);
       const navClosed = await cdp.run(`(() => {
-        const s = document.querySelector('.sf-sidebar');
+        const s = document.querySelector('.sf-mobile-nav');
         return Boolean(s && !s.classList.contains('is-open')) && location.pathname === '/vms/scan';
       })()`);
       check('Mobile nav drawer closes after navigation', navClosed);

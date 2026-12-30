@@ -1,37 +1,37 @@
 <template>
   <el-config-provider :locale="elLocale">
   <div class="sf-shell">
-    <NavMenu v-if="!$route.meta.plain" :open="navOpen" @close="navOpen = false" />
+    <header v-if="!$route.meta.plain" class="sf-header">
+      <button
+        type="button"
+        class="sf-menu-btn"
+        :aria-label="$t('nav.toggle')"
+        :aria-expanded="navOpen ? 'true' : 'false'"
+        @click="navOpen = !navOpen"
+      >
+        <i class="fas fa-bars"></i>
+      </button>
+      <router-link to="/vms" class="sf-brand">
+        <span class="sf-brand-mark"><i class="fas fa-satellite-dish"></i></span>
+        <span class="sf-brand-text">
+          <span class="sf-brand-name">SeaStar</span>
+          <span class="sf-brand-sub">{{ $t('nav.tagline') }}</span>
+        </span>
+      </router-link>
+      <NavMenu :open="navOpen" @close="navOpen = false" />
+      <div class="sf-header-right">
+        <Search />
+        <AlertBell />
+        <span class="sf-divider"></span>
+        <LanguageSelector />
+        <UserMenu />
+      </div>
+    </header>
 
-    <div class="sf-workspace">
-      <header v-if="!$route.meta.plain" class="sf-topbar">
-        <button
-          type="button"
-          class="sf-menu-btn"
-          :aria-label="$t('nav.toggle')"
-          :aria-expanded="navOpen ? 'true' : 'false'"
-          @click="navOpen = !navOpen"
-        >
-          <i class="fas fa-bars"></i>
-        </button>
-        <div class="sf-topbar-left">
-          <span class="sf-breadcrumb">Console</span>
-          <i class="fas fa-chevron-right sf-sep"></i>
-          <span class="sf-page-label">{{ pageTitle }}</span>
-        </div>
-        <div class="sf-topbar-right">
-          <Search />
-          <AlertBell />
-          <span class="sf-divider"></span>
-          <LanguageSelector />
-          <UserMenu />
-        </div>
-      </header>
+    <main class="sf-content">
+      <router-view :key="$route.path"></router-view>
+    </main>
 
-      <main class="sf-content">
-        <router-view :key="$route.path"></router-view>
-      </main>
-    </div>
     <div
       v-if="navOpen && !$route.meta.plain"
       class="sf-nav-overlay"
@@ -70,23 +70,6 @@ export default {
     elLocale() {
       return this.$i18n.locale === 'zh' ? zhCn : en;
     },
-    pageTitle() {
-      const titles = {
-        '/vms': '首 页',
-        '/vms/scan': '扫 描',
-        '/vms/ffservers': '引 擎',
-        '/vms/tags': '标签',
-        '/vms/upload': '上 传',
-        '/vms/audit': '审 计',
-        '/vms/alerts': '告 警',
-        '/vms/setting': '设 置',
-        '/vms/about': '关 于',
-        '/vms/api': 'API',
-        '/admin/user': '用 户',
-        '/docs': '文 档',
-      };
-      return this.$t(titles[this.$route.path] || '首 页');
-    },
   },
 };
 </script>
@@ -103,55 +86,73 @@ html,
 
 .sf-shell {
   display: flex;
+  flex-direction: column;
   min-height: 100vh;
   background: var(--sf-bg);
 }
 
-.sf-workspace {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-}
-
-.sf-topbar {
+.sf-header {
   height: 64px;
   min-height: 64px;
   background: var(--sf-surface);
   border-bottom: 1px solid var(--sf-border);
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: 0 28px;
+  gap: 14px;
+  padding: 0 24px;
   position: sticky;
   top: 0;
-  z-index: 20;
+  z-index: 30;
 }
 
-.sf-topbar-left {
+.sf-brand {
   display: flex;
   align-items: center;
-  gap: 9px;
-  font-size: 13px;
+  gap: 10px;
+  text-decoration: none;
+  flex: 0 0 auto;
 }
-.sf-breadcrumb {
-  color: var(--sf-text-muted);
-  font-weight: 500;
+.sf-brand-mark {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #2563eb, #0d9488);
+  color: #fff;
+  font-size: 16px;
+  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.28);
+  flex: 0 0 auto;
 }
-.sf-sep {
-  color: #cbd5e1;
-  font-size: 10px;
+.sf-brand-text {
+  display: flex;
+  flex-direction: column;
+  line-height: 1.15;
 }
-.sf-page-label {
+.sf-brand-name {
   color: var(--sf-text);
+  font-size: 16px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+.sf-brand-sub {
+  color: var(--sf-text-muted);
+  font-size: 9px;
   font-weight: 600;
+  letter-spacing: 0.1em;
 }
 
-.sf-topbar-right {
+.sf-header-right {
   display: flex;
   align-items: center;
-  gap: 16px;
+  gap: 12px;
   margin-left: auto;
+  min-width: 0;
+}
+.sf-header-right > form {
+  flex: 0 1 240px;
+  min-width: 0;
 }
 .sf-divider {
   width: 1px;
@@ -182,34 +183,40 @@ html,
 }
 
 .sf-content {
+  flex: 1;
   padding: 24px 28px 36px;
-  min-height: calc(100vh - 64px);
   box-sizing: border-box;
   min-width: 0;
   overflow-x: auto;
 }
 
-@media (max-width: 900px) {
-  .sf-topbar {
-    padding: 0 12px;
-    gap: 8px;
-  }
-  .sf-topbar-left {
-    display: none;
-  }
-  .sf-topbar-right {
-    flex: 1;
-    min-width: 0;
+@media (max-width: 1023px) {
+  .sf-header {
+    padding: 0 16px;
     gap: 10px;
-    justify-content: flex-end;
   }
-  .sf-topbar-right > form {
+  .sf-menu-btn {
+    display: inline-flex;
+  }
+  .sf-header-right {
     flex: 1;
-    min-width: 0;
+    justify-content: flex-end;
+    gap: 10px;
   }
-  .sf-topbar-right .search {
-    width: 100%;
+  .sf-header-right > form {
+    flex: 1 1 auto;
     max-width: 220px;
+    margin-left: auto;
+  }
+  .sf-header-right .search {
+    width: 100%;
+  }
+  .sf-nav-overlay {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 40;
+    background: rgba(15, 23, 42, 0.45);
   }
   .sf-content {
     padding: 16px;
@@ -217,21 +224,29 @@ html,
 }
 
 @media (max-width: 640px) {
-  .sf-menu-btn {
-    display: inline-flex;
+  .sf-header {
+    padding: 0 12px;
+    gap: 8px;
+    height: 58px;
+    min-height: 58px;
   }
-  .sf-nav-overlay {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 35;
-    background: rgba(15, 23, 42, 0.45);
+  .sf-brand > .sf-brand-text {
+    display: none;
   }
-  .sf-topbar-right {
+  .sf-brand-mark {
+    width: 30px;
+    height: 30px;
+    font-size: 14px;
+    box-shadow: none;
+  }
+  .sf-header-right {
     gap: 8px;
   }
-  .sf-topbar .sf-divider {
+  .sf-header .sf-divider {
     display: none;
+  }
+  .sf-content {
+    padding: 14px 12px 24px;
   }
 }
 </style>

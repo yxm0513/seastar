@@ -101,7 +101,25 @@
     "about": "About",
     "documents": "Documents",
     "tagline": "RTSP STREAMING CONSOLE",
-    "alerts": "Alerts"
+    "alerts": "Alerts",
+    "groups": {
+      "operations": "Operations",
+      "manage": "Management",
+      "help": "Help"
+    },
+    "items": {
+      "home": "Home",
+      "engines": "Engines",
+      "scan": "Scan",
+      "upload": "Upload",
+      "alerts": "Alerts",
+      "audit": "Audit",
+      "users": "Users",
+      "settings": "Settings",
+      "docs": "Documents",
+      "about": "About",
+      "api": "API"
+    }
   },
   "common": {
     "cancel": "Cancel",

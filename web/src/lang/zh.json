@@ -100,7 +100,25 @@
     "about": "关于",
     "documents": "文档",
     "tagline": "RTSP 流媒体控制台",
-    "alerts": "告警"
+    "alerts": "告警",
+    "groups": {
+      "operations": "运行",
+      "manage": "管理",
+      "help": "帮助"
+    },
+    "items": {
+      "home": "首页",
+      "engines": "引擎",
+      "scan": "扫描",
+      "upload": "上传",
+      "alerts": "告警",
+      "audit": "审计",
+      "users": "用户",
+      "settings": "设置",
+      "docs": "文档",
+      "about": "关于",
+      "api": "API"
+    }
   },
   "common": {
     "cancel": "取消",

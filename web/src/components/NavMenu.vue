@@ -1,69 +1,113 @@
 <template>
-  <aside class="sf-sidebar" :class="{ 'is-open': open }" @click="$emit('close')">
-    <router-link to="/vms" class="sf-brand">
-      <span class="sf-brand-mark"><i class="fas fa-satellite-dish"></i></span>
-      <span class="sf-brand-text">
-        <span class="sf-brand-name">SeaStar</span>
-        <span class="sf-brand-sub">{{ $t('nav.tagline') }}</span>
-      </span>
+  <nav class="sf-topnav" :aria-label="$t('nav.primary')">
+    <router-link
+      to="/vms"
+      class="sf-topnav-item"
+      :class="{ 'is-active': $route.path === '/vms' }"
+    >
+      <i class="fas fa-video"></i>
+      <span>{{ $t('nav.items.home') }}</span>
     </router-link>
-
-    <nav class="sf-nav">
-      <div class="sf-nav-label">{{ $t('工作区') }}</div>
-      <router-link to="/vms" class="sf-nav-item" exact-active-class="is-active">
-        <i class="fas fa-video"></i>
-        <span>{{ $t('首 页') }}</span>
-      </router-link>
-      <router-link to="/vms/ffservers" class="sf-nav-item" active-class="is-active">
-        <i class="fas fa-server"></i>
-        <span>{{ $t('引 擎') }}</span>
-      </router-link>
-      <router-link to="/vms/scan" class="sf-nav-item" active-class="is-active">
-        <i class="fas fa-crosshairs"></i>
-        <span>{{ $t('扫 描') }}</span>
-      </router-link>
-      <router-link to="/docs" class="sf-nav-item" active-class="is-active">
-        <i class="fas fa-file-alt"></i>
-        <span>{{ $t('文 档') }}</span>
-      </router-link>
-      <template v-if="isAdmin">
-        <router-link to="/vms/upload" class="sf-nav-item" active-class="is-active">
-          <i class="fas fa-upload"></i>
-          <span>{{ $t('上 传') }}</span>
-        </router-link>
-        <router-link to="/vms/audit" class="sf-nav-item" active-class="is-active">
-          <i class="fas fa-clipboard-list"></i>
-          <span>{{ $t('审 计') }}</span>
-        </router-link>
-        <router-link to="/admin/user" class="sf-nav-item" active-class="is-active">
-          <i class="fas fa-users"></i>
-          <span>{{ $t('用 户') }}</span>
-        </router-link>
+    <el-dropdown
+      v-for="group in groups"
+      :key="group.key"
+      trigger="click"
+      popper-class="sf-nav-pop"
+      @command="go"
+      @visible-change="(visible) => onVisible(group.key, visible)"
+    >
+      <button
+        type="button"
+        class="sf-topnav-item sf-topnav-trigger"
+        :class="{ 'is-active': groupActive(group), 'is-open': openKey === group.key }"
+        :aria-expanded="openKey === group.key ? 'true' : 'false'"
+      >
+        <i :class="group.icon"></i>
+        <span>{{ group.label }}</span>
+        <span v-if="group.key === 'manage' && unhandled" class="nav-badge">{{ badgeText }}</span>
+        <i class="fas fa-chevron-down caret"></i>
+      </button>
+      <template #dropdown>
+        <el-dropdown-menu>
+          <el-dropdown-item
+            v-for="item in group.items"
+            :key="item.to"
+            :command="item.to"
+            :class="{ 'is-active': isActive(item) }"
+          >
+            <i :class="item.icon"></i>
+            <span>{{ item.label }}</span>
+            <span v-if="item.badge" class="pop-badge">{{ item.badge > 99 ? '99+' : item.badge }}</span>
+          </el-dropdown-item>
+        </el-dropdown-menu>
       </template>
-      <div class="sf-nav-label">{{ $t('系统') }}</div>
-      <router-link to="/vms/alerts" class="sf-nav-item" active-class="is-active">
-        <i class="fas fa-bell"></i>
-        <span>{{ $t('告 警') }}</span>
-      </router-link>
-      <router-link to="/vms/setting" class="sf-nav-item" active-class="is-active">
-        <i class="fas fa-sliders-h"></i>
-        <span>{{ $t('设 置') }}</span>
-      </router-link>
-      <router-link to="/vms/about" class="sf-nav-item" active-class="is-active">
-        <i class="fas fa-info-circle"></i>
-        <span>{{ $t('关 于') }}</span>
-      </router-link>
-      <router-link to="/vms/api" class="sf-nav-item" active-class="is-active">
-        <i class="fas fa-code"></i>
-        <span>API</span>
-      </router-link>
-    </nav>
+    </el-dropdown>
+  </nav>
 
-    <div class="sf-sidebar-footer">
-      <span class="sf-status-dot"></span>
-      <span>SeaStar v3.1.0</span>
+  <div class="sf-mobile-nav" :class="{ 'is-open': open }" @click.self="$emit('close')">
+    <div class="sf-mobile-panel">
+      <div class="sf-mobile-head">
+        <span class="sf-brand-mark"><i class="fas fa-satellite-dish"></i></span>
+        <span class="sf-brand-text">
+          <span class="sf-brand-name">SeaStar</span>
+          <span class="sf-brand-sub">{{ $t('nav.tagline') }}</span>
+        </span>
+        <button
+          type="button"
+          class="sf-mobile-close"
+          :aria-label="$t('common.close')"
+          @click="$emit('close')"
+        >
+          <i class="fas fa-times"></i>
+        </button>
+      </div>
+
+      <div class="sf-mobile-scroll">
+        <router-link
+          to="/vms"
+          class="sf-nav-item sf-mobile-home"
+          :class="{ 'is-active': $route.path === '/vms' }"
+          @click="$emit('close')"
+        >
+          <i class="fas fa-video"></i>
+          <span>{{ $t('nav.items.home') }}</span>
+        </router-link>
+
+        <div v-for="group in groups" :key="group.key" class="sf-mobile-group">
+          <button
+            type="button"
+            class="sf-mobile-group-head"
+            :aria-expanded="expanded[group.key] ? 'true' : 'false'"
+            @click="toggle(group.key)"
+          >
+            <i :class="group.icon"></i>
+            <span class="sf-mobile-group-label">{{ group.label }}</span>
+            <span v-if="group.key === 'manage' && unhandled" class="sf-mobile-count">{{ badgeText }}</span>
+            <i class="fas" :class="expanded[group.key] ? 'fa-chevron-up' : 'fa-chevron-down'"></i>
+          </button>
+          <div v-show="expanded[group.key]" class="sf-mobile-items">
+            <router-link
+              v-for="item in group.items"
+              :key="item.to"
+              :to="item.to"
+              class="sf-nav-item"
+              :class="{ 'is-active': isActive(item) }"
+              @click="$emit('close')"
+            >
+              <i :class="item.icon"></i>
+              <span>{{ item.label }}</span>
+              <span v-if="item.badge" class="sf-mobile-item-badge">{{ badgeText }}</span>
+            </router-link>
+          </div>
+        </div>
+      </div>
+
+      <div class="sf-mobile-footer">
+        <span class="sf-status-dot"></span>
+        <span>SeaStar v3.1.0</span>
+      </div>
     </div>
-  </aside>
+  </div>
 </template>
 
 <script>
@@ -73,88 +117,311 @@ export default {
     open: { type: Boolean, default: false },
   },
   emits: ['close'],
+  data() {
+    return {
+      openKey: '',
+      expanded: {},
+    };
+  },
   computed: {
     isAdmin() {
       return this.$store.getters.isAdmin;
+    },
+    summary() {
+      const stats = (this.$store.state.system && this.$store.state.system.stats) || {};
+      return stats.alert_summary || {};
+    },
+    unhandled() {
+      return Number(this.summary.unhandled) || 0;
+    },
+    badgeText() {
+      return this.unhandled > 99 ? '99+' : String(this.unhandled);
+    },
+    groups() {
+      const t = (key) => this.$t(key);
+      const operations = [
+        { to: '/vms/ffservers', icon: 'fas fa-server', label: t('nav.items.engines') },
+        { to: '/vms/scan', icon: 'fas fa-crosshairs', label: t('nav.items.scan') },
+      ];
+      if (this.isAdmin) {
+        operations.push({ to: '/vms/upload', icon: 'fas fa-upload', label: t('nav.items.upload') });
+      }
+      const manage = [
+        { to: '/vms/alerts', icon: 'fas fa-bell', label: t('nav.items.alerts'), badge: this.unhandled },
+        { to: '/vms/setting', icon: 'fas fa-sliders-h', label: t('nav.items.settings') },
+      ];
+      if (this.isAdmin) {
+        manage.splice(1, 0,
+          { to: '/vms/audit', icon: 'fas fa-clipboard-list', label: t('nav.items.audit') },
+          { to: '/admin/user', icon: 'fas fa-users', label: t('nav.items.users') },
+        );
+      }
+      const help = [
+        { to: '/docs', icon: 'fas fa-file-alt', label: t('nav.items.docs') },
+        { to: '/vms/about', icon: 'fas fa-info-circle', label: t('nav.items.about') },
+        { to: '/vms/api', icon: 'fas fa-code', label: t('nav.items.api') },
+      ];
+      return [
+        { key: 'operations', icon: 'fas fa-play-circle', label: t('nav.groups.operations'), items: operations },
+        { key: 'manage', icon: 'fas fa-shield-alt', label: t('nav.groups.manage'), items: manage },
+        { key: 'help', icon: 'fas fa-question-circle', label: t('nav.groups.help'), items: help },
+      ];
+    },
+  },
+  watch: {
+    '$route.fullPath'() {
+      this.openKey = '';
+      this.expandActiveGroup();
+    },
+    open(value) {
+      if (value) this.expandActiveGroup();
+    },
+  },
+  created() {
+    this.expandActiveGroup();
+  },
+  methods: {
+    isActive(item) {
+      const path = this.$route.path;
+      if (item.to === '/vms') return path === '/vms';
+      return path === item.to || path.startsWith(item.to + '/');
+    },
+    groupActive(group) {
+      return group.items.some((item) => this.isActive(item));
+    },
+    activeGroupKey() {
+      const group = this.groups.find((g) => g.items.some((item) => this.isActive(item)));
+      return group ? group.key : '';
+    },
+    expandActiveGroup() {
+      const active = this.activeGroupKey();
+      const next = {};
+      this.groups.forEach((group) => {
+        next[group.key] = group.key === active;
+      });
+      this.expanded = next;
+    },
+    toggle(key) {
+      this.expanded = { ...this.expanded, [key]: !this.expanded[key] };
+    },
+    onVisible(key, visible) {
+      if (visible) this.openKey = key;
+      else if (this.openKey === key) this.openKey = '';
+    },
+    go(path) {
+      this.openKey = '';
+      if (this.$route.fullPath !== path) {
+        this.$router.push(path).catch(() => {});
+      }
     },
   },
 };
 </script>
 
 <style scoped>
-.sf-sidebar {
-  width: 232px;
-  min-width: 232px;
-  height: 100vh;
-  background: var(--sf-sidebar);
-  color: var(--sf-sidebar-text);
+.sf-topnav {
   display: flex;
-  flex-direction: column;
-  position: sticky;
-  top: 0;
-  overflow-y: auto;
+  align-items: stretch;
+  align-self: stretch;
+  margin-left: 4px;
+  border-left: 1px solid var(--sf-border);
+  border-right: 1px solid var(--sf-border);
 }
-
-.sf-brand {
+.sf-topnav :deep(.el-dropdown) {
   display: flex;
+  align-items: stretch;
+  height: auto;
+}
+.sf-topnav :deep(.el-tooltip__trigger:focus-visible) {
+  outline: 2px solid var(--sf-brand);
+  outline-offset: -2px;
+}
+.sf-topnav-item {
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  padding: 22px 20px 20px;
-  text-decoration: none;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
-}
-.sf-brand-mark {
-  width: 38px;
-  height: 38px;
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: linear-gradient(135deg, #2563eb, #0d9488);
-  color: #fff;
-  font-size: 18px;
-  box-shadow: 0 4px 12px rgba(37, 99, 235, 0.35);
-}
-.sf-brand-text {
-  display: flex;
-  flex-direction: column;
-  line-height: 1.2;
-}
-.sf-brand-name {
-  color: #f8fafc;
-  font-size: 17px;
-  font-weight: 700;
-  letter-spacing: -0.02em;
-}
-.sf-brand-sub {
-  color: #64748b;
-  font-size: 9px;
+  gap: 7px;
+  padding: 0 15px;
+  color: var(--sf-text-secondary);
+  font-family: inherit;
+  font-size: 13px;
   font-weight: 600;
-  letter-spacing: 0.12em;
-  margin-top: 4px;
+  text-decoration: none;
+  background: transparent;
+  border: none;
+  border-top: 2px solid transparent;
+  border-bottom: 2px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
 }
-
-.sf-nav {
-  padding: 16px 12px;
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 3px;
+.sf-topnav-item > i:first-child {
+  font-size: 12px;
 }
-.sf-nav-label {
-  color: #64748b;
+.sf-topnav-item:hover {
+  color: var(--sf-brand);
+  background: #f8fafc;
+}
+.sf-topnav-item.is-active {
+  color: var(--sf-brand);
+  border-bottom-color: var(--sf-brand);
+  background: var(--sf-brand-soft);
+}
+.sf-topnav-trigger .caret {
+  font-size: 9px;
+  opacity: 0.7;
+  transition: transform 0.16s ease;
+}
+.sf-topnav-trigger.is-open .caret {
+  transform: rotate(180deg);
+}
+.nav-badge {
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: var(--sf-danger);
+  color: #fff;
   font-size: 10px;
   font-weight: 700;
-  letter-spacing: 0.1em;
-  text-transform: uppercase;
-  padding: 12px 12px 6px;
+  line-height: 16px;
+  text-align: center;
+  box-sizing: border-box;
+}
+
+.sf-mobile-nav {
+  display: none;
+}
+
+@media (max-width: 1023px) {
+  .sf-topnav {
+    display: none;
+  }
+  .sf-mobile-nav {
+    display: block;
+    position: fixed;
+    inset: 0 auto 0 0;
+    width: 300px;
+    max-width: 84vw;
+    z-index: 50;
+    pointer-events: none;
+  }
+  .sf-mobile-panel {
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    background: var(--sf-sidebar);
+    color: var(--sf-sidebar-text);
+    transform: translateX(-102%);
+    transition: transform 0.2s ease;
+    box-shadow: 20px 0 50px rgba(2, 6, 23, 0.45);
+    pointer-events: auto;
+  }
+  .sf-mobile-nav.is-open .sf-mobile-panel {
+    transform: translateX(0);
+  }
+}
+
+.sf-mobile-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 16px 14px;
+  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+}
+.sf-mobile-head .sf-brand-text {
+  flex: 1;
+}
+.sf-mobile-head .sf-brand-name {
+  color: #f8fafc;
+  font-size: 16px;
+}
+.sf-mobile-close {
+  width: 32px;
+  height: 32px;
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  border-radius: 8px;
+  background: transparent;
+  color: #cbd5e1;
+  font-size: 13px;
+  cursor: pointer;
+}
+.sf-mobile-close:hover {
+  border-color: #60a5fa;
+  color: #fff;
+}
+.sf-mobile-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.sf-mobile-home {
+  margin-bottom: 4px;
+}
+.sf-mobile-group-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 12px;
+  border: none;
+  border-radius: 8px;
+  background: transparent;
+  color: #e2e8f0;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+  transition: background-color 0.16s ease;
+}
+.sf-mobile-group-head:hover {
+  background: var(--sf-sidebar-hover);
+}
+.sf-mobile-group-head > i:first-child {
+  width: 18px;
+  text-align: center;
+  font-size: 13px;
+  color: #94a3b8;
+}
+.sf-mobile-group-head > i:last-child {
+  font-size: 10px;
+  color: #94a3b8;
+}
+.sf-mobile-group-label {
+  flex: 1;
+}
+.sf-mobile-count {
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--sf-danger);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  box-sizing: border-box;
+}
+.sf-mobile-items {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  padding: 2px 0 6px 6px;
 }
 .sf-nav-item {
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: var(--sf-radius);
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 8px;
   color: var(--sf-sidebar-text);
   text-decoration: none;
   font-size: 13px;
@@ -164,7 +431,7 @@ export default {
 .sf-nav-item i {
   width: 18px;
   text-align: center;
-  font-size: 14px;
+  font-size: 13px;
   color: #94a3b8;
 }
 .sf-nav-item:hover {
@@ -179,12 +446,25 @@ export default {
 .sf-nav-item.is-active i {
   color: #60a5fa;
 }
-
-.sf-sidebar-footer {
+.sf-mobile-item-badge {
+  margin-left: auto;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--sf-danger);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 18px;
+  text-align: center;
+  box-sizing: border-box;
+}
+.sf-mobile-footer {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 16px 20px;
+  padding: 14px 16px;
   border-top: 1px solid rgba(148, 163, 184, 0.14);
   color: #64748b;
   font-size: 11px;
@@ -196,59 +476,5 @@ export default {
   border-radius: 50%;
   background: var(--sf-success);
   box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16);
-}
-
-@media (max-width: 760px) {
-  .sf-sidebar {
-    width: 188px;
-    min-width: 188px;
-  }
-  .sf-brand {
-    padding: 16px 14px;
-  }
-  .sf-brand-sub {
-    display: none;
-  }
-  .sf-nav {
-    padding: 12px 8px;
-  }
-  .sf-nav-label {
-    padding: 10px 8px 4px;
-  }
-  .sf-sidebar-footer {
-    padding: 12px 14px;
-  }
-}
-
-@media (max-width: 640px) {
-  .sf-sidebar {
-    position: fixed;
-    top: 0;
-    left: 0;
-    z-index: 40;
-    width: 232px;
-    min-width: 232px;
-    transform: translateX(-102%);
-    transition: transform 0.2s ease;
-    box-shadow: 0 20px 50px rgba(2, 6, 23, 0.45);
-  }
-  .sf-sidebar.is-open {
-    transform: translateX(0);
-  }
-  .sf-brand {
-    padding: 22px 20px 20px;
-  }
-  .sf-brand-sub {
-    display: block;
-  }
-  .sf-nav {
-    padding: 16px 12px;
-  }
-  .sf-nav-label {
-    padding: 12px 12px 6px;
-  }
-  .sf-sidebar-footer {
-    padding: 16px 20px;
-  }
 }
 </style>
