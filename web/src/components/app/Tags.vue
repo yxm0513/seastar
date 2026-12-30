@@ -184,7 +184,7 @@ export default {
   margin-bottom: 10px;
 }
 .muted {
-  color: #909399;
+  color: var(--sf-text-secondary);
   font-size: 12px;
 }
 .icon-gap {
@@ -218,7 +218,7 @@ export default {
   word-break: break-word;
   max-height: 260px;
   overflow: auto;
-  background: #f5f7fa;
+  background: var(--sf-surface-2);
   padding: 8px;
   border-radius: 4px;
   font-size: 12px;
@@ -230,7 +230,7 @@ export default {
 }
 .empty-state {
   text-align: center;
-  color: #909399;
+  color: var(--sf-text-secondary);
   padding: 24px;
 }
 </style>

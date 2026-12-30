@@ -217,7 +217,7 @@ export default {
   margin: 0 0 4px 0;
 }
 .muted {
-  color: #909399;
+  color: var(--sf-text-secondary);
   font-size: 12px;
 }
 .small {
@@ -227,8 +227,8 @@ export default {
   margin-bottom: 10px;
 }
 .filter-card {
-  margin-bottom: 10px;
-  border-radius: 8px;
+  margin-bottom: 12px;
+  border-radius: 10px;
 }
 .filter-card >>> .el-card__body {
   padding: 12px;
@@ -249,8 +249,8 @@ export default {
 }
 .filter-label {
   font-size: 12px;
-  color: #606266;
-  font-weight: 600;
+  color: var(--sf-fog);
+  font-weight: 500;
 }
 .filter-actions {
   display: flex;
@@ -262,11 +262,12 @@ export default {
   margin: 0 0 8px 2px;
 }
 .action-code {
-  background: #f5f7fa;
+  background: #131416;
+  border: 1px solid var(--sf-border);
   padding: 1px 5px;
-  border-radius: 3px;
+  border-radius: 4px;
   font-size: 12px;
-  color: #303133;
+  color: var(--sf-mist);
   word-break: break-all;
 }
 .target {
@@ -277,16 +278,17 @@ export default {
 }
 .detail-title {
   font-size: 12px;
-  font-weight: 600;
-  color: #606266;
+  font-weight: 500;
+  color: var(--sf-fog);
   margin-bottom: 6px;
 }
 .detail-json {
   margin: 0;
   padding: 10px;
-  background: #1e1e1e;
-  color: #e6e6e6;
-  border-radius: 6px;
+  background: #0b0c0d;
+  border: 1px solid var(--sf-border);
+  color: var(--sf-mist);
+  border-radius: 8px;
   font-size: 12px;
   line-height: 1.45;
   white-space: pre-wrap;
@@ -296,15 +298,16 @@ export default {
 }
 .empty-state {
   text-align: center;
-  color: #606266;
+  color: var(--sf-fog);
   padding: 40px 20px;
 }
 .empty-state i {
-  font-size: 36px;
-  color: #c0c4cc;
+  font-size: 32px;
+  color: var(--sf-border-strong);
 }
 .empty-title {
-  font-size: 15px;
+  font-size: 14px;
+  font-weight: 500;
   margin: 8px 0 4px;
 }
 @media (max-width: 600px) {

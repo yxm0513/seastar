@@ -116,26 +116,27 @@ export default {
   flex: 0 0 auto;
   border: 1px solid var(--sf-border);
   border-radius: var(--sf-radius);
-  background: var(--sf-surface);
-  color: var(--sf-text-secondary);
-  font-size: 14px;
+  background: #131416;
+  color: var(--sf-mist);
+  font-size: 13px;
   text-decoration: none;
   transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
 }
 .sf-alert-bell:hover {
-  border-color: var(--sf-brand);
-  color: var(--sf-brand);
+  border-color: var(--sf-border-strong);
+  background: #1b1d20;
+  color: #ffffff;
 }
 .sf-alert-bell.is-warning {
-  color: #b45309;
-  border-color: #fcd34d;
-  background: #fffbeb;
+  color: #e3b662;
+  border-color: rgba(217, 164, 65, 0.35);
+  background: rgba(217, 164, 65, 0.1);
 }
 .sf-alert-bell.is-critical,
 .sf-alert-bell.has-error {
-  color: #b91c1c;
-  border-color: #fca5a5;
-  background: #fef2f2;
+  color: #f08a8a;
+  border-color: rgba(235, 87, 87, 0.4);
+  background: rgba(235, 87, 87, 0.1);
 }
 .bell-badge {
   position: absolute;
@@ -145,18 +146,19 @@ export default {
   height: 17px;
   padding: 0 4px;
   border-radius: 999px;
-  background: var(--sf-warning);
-  color: #fff;
+  background: var(--sf-amber);
+  color: #08090a;
   font-size: 10px;
   font-weight: 700;
   line-height: 17px;
   text-align: center;
-  box-shadow: 0 0 0 2px var(--sf-surface);
+  box-shadow: 0 0 0 2px var(--sf-carbon);
   box-sizing: border-box;
 }
 .is-critical .bell-badge,
 .has-error .bell-badge {
   background: var(--sf-danger);
+  color: #ffffff;
 }
 .bell-dot {
   position: absolute;
@@ -166,6 +168,6 @@ export default {
   height: 8px;
   border-radius: 50%;
   background: var(--sf-danger);
-  box-shadow: 0 0 0 2px var(--sf-surface);
+  box-shadow: 0 0 0 2px var(--sf-carbon);
 }
 </style>

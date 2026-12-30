@@ -87,13 +87,13 @@ export default {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 6px 12px;
+  padding: 5px 11px;
   border-radius: 999px;
-  background: var(--sf-success-soft);
-  border: 1px solid #a7f3d0;
-  color: #047857;
+  background: rgba(39, 166, 68, 0.1);
+  border: 1px solid rgba(39, 166, 68, 0.28);
+  color: #7fd89b;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
 }
 .sf-live-badge i {
   font-size: 7px;
@@ -110,26 +110,28 @@ export default {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 10px 16px;
+  padding: 10px 14px;
   border: none;
   border-bottom: 2px solid transparent;
   background: transparent;
   color: var(--sf-text-secondary);
   font-family: inherit;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
+  letter-spacing: -0.011em;
   cursor: pointer;
   transition: color 0.16s ease, border-color 0.16s ease;
 }
 .sf-tab i {
-  font-size: 12px;
+  font-size: 11px;
+  opacity: 0.85;
 }
 .sf-tab:hover {
-  color: var(--sf-brand);
+  color: #ffffff;
 }
 .sf-tab.is-active {
-  color: var(--sf-brand);
-  border-bottom-color: var(--sf-brand);
+  color: #ffffff;
+  border-bottom-color: var(--sf-lime);
 }
 
 @media (max-width: 600px) {

@@ -180,7 +180,7 @@ export default {
   display: flex;
   justify-content: center;
   align-items: center;
-  margin-top: 100px;
+  margin-top: 72px;
 }
 .login-button {
   width: 100%;
@@ -195,18 +195,24 @@ export default {
   text-align: left;
 }
 .login h2 {
-  font-family: "Open Sans", Roboto, sans-serif;
-  letter-spacing: 1px;
+  font-family: inherit;
+  font-weight: 500;
+  font-size: 22px;
+  letter-spacing: -0.022em;
+  color: #ffffff;
   padding-bottom: 20px;
 }
 .login .el-card {
   padding-top: 0;
   padding-bottom: 30px;
-  width: 340px;
+  width: 360px;
   max-width: calc(100vw - 24px);
   display: flex;
   justify-content: center;
   position: relative;
+  background: var(--sf-surface);
+  border: 1px solid var(--sf-border);
+  border-radius: var(--sf-radius-lg);
 }
 @media (max-width: 480px) {
   .login {
@@ -225,7 +231,7 @@ export default {
   top: 1px;
 }
 .login .language-select select {
-  color: black;
+  color: var(--sf-mist);
 }
 .login-links {
   margin-top: 12px;
@@ -243,8 +249,10 @@ export default {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-weight: 700;
-  color: var(--sf-brand);
+  font-weight: 500;
+  font-size: 15px;
+  letter-spacing: -0.011em;
+  color: #ffffff;
   margin-bottom: 10px;
 }
 .auth-brand-mark {
@@ -254,27 +262,28 @@ export default {
   align-items: center;
   justify-content: center;
   border-radius: 8px;
-  background: var(--sf-brand-soft);
+  background: var(--sf-surface-2);
+  border: 1px solid var(--sf-border-strong);
+  color: var(--sf-paper);
 }
 .login .el-button--primary {
-  background: #67b168;
-  border-color: #67b168;
+  background: var(--sf-lime);
+  border-color: var(--sf-lime);
+  color: #08090a;
 }
 .login .el-button--primary:hover,
 .login .el-button--primary:focus {
-  background: #7ec699;
-  border-color: #7ec699;
-}
-.login .el-input__inner:hover,
-.login .el-input__inner:focus {
-  border-color: #67b168;
+  background: var(--sf-brand-hover);
+  border-color: var(--sf-brand-hover);
+  color: #08090a;
 }
 .login .el-input__prefix {
-  background: rgb(238, 237, 234);
+  background: transparent;
+  color: var(--sf-fog);
   left: 1px;
   top: 1px;
   height: calc(100% - 2px);
-  border-radius: 3px;
+  border-radius: 6px;
 }
 .login .el-input__prefix .el-input__icon {
   width: 30px;

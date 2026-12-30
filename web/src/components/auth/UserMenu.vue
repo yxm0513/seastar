@@ -233,15 +233,16 @@ export default {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: #3c763d;
-  color: #fff;
-  font-weight: 700;
-  font-size: 13px;
-  line-height: 32px;
+  background: #1e2024;
+  color: var(--sf-bone);
+  font-weight: 500;
+  font-size: 12px;
+  line-height: 30px;
   text-align: center;
   user-select: none;
-  letter-spacing: 0.5px;
-  border: 2px solid rgba(255, 255, 255, 0.65);
+  letter-spacing: 0.3px;
+  border: 1px solid var(--sf-border-strong);
+  box-sizing: border-box;
 }
 .dropdown-menu {
   min-width: 190px;
@@ -251,7 +252,8 @@ export default {
 }
 .username {
   padding: 4px 16px 8px;
-  font-weight: bold;
+  font-weight: 500;
+  color: #ffffff;
   white-space: nowrap;
 }
 .role-tag {
@@ -265,7 +267,7 @@ export default {
   margin-bottom: 10px;
 }
 .muted {
-  color: #909399;
+  color: var(--sf-text-secondary);
 }
 .small {
   font-size: 11px;

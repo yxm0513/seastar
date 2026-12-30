@@ -134,7 +134,7 @@ export default {
   margin: 0 0 4px 0;
 }
 .muted {
-  color: #909399;
+  color: var(--sf-text-secondary);
   font-size: 12px;
 }
 .mb {
@@ -142,7 +142,7 @@ export default {
 }
 .doc-card {
   margin-bottom: 10px;
-  border-radius: 8px;
+  border-radius: 10px;
 }
 .doc-head {
   display: flex;
@@ -152,9 +152,12 @@ export default {
   flex-wrap: wrap;
 }
 .doc-link {
-  font-weight: 600;
-  color: #409eff;
+  font-weight: 500;
+  color: #ffffff;
   text-decoration: none;
+}
+.doc-link:hover {
+  color: var(--sf-lime);
 }
 .doc-link:hover {
   text-decoration: underline;
@@ -163,7 +166,7 @@ export default {
   font-size: 12px;
 }
 .doc-snippet {
-  color: #606266;
+  color: var(--sf-mist);
   margin: 8px 0 0;
   white-space: pre-wrap;
 }
@@ -174,7 +177,7 @@ export default {
 }
 .empty-state {
   text-align: center;
-  color: #909399;
+  color: var(--sf-text-secondary);
   padding: 24px;
 }
 </style>

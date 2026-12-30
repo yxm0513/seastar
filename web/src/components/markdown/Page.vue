@@ -164,15 +164,15 @@ export default {
   margin: 0 0 4px 0;
 }
 .muted {
-  color: #909399;
+  color: var(--sf-text-secondary);
   font-size: 12px;
 }
 .back-link {
-  color: #909399;
+  color: var(--sf-text-secondary);
   text-decoration: none;
 }
 .back-link:hover {
-  color: #409eff;
+  color: var(--sf-lime);
 }
 .mb {
   margin-bottom: 10px;

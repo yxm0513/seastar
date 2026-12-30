@@ -40,18 +40,18 @@ export default {
   height: 32px;
   border: 1px solid var(--sf-border);
   border-radius: var(--sf-radius);
-  background-color: #f8fafc;
-  color: var(--sf-text-secondary);
+  background-color: #111214;
+  color: var(--sf-mist);
   font-family: inherit;
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   padding: 0 6px;
   outline: none;
   cursor: pointer;
 }
 .language-selector select:hover,
 .language-selector select:focus {
-  border-color: var(--sf-brand);
-  color: var(--sf-brand);
+  border-color: var(--sf-border-strong);
+  color: #ffffff;
 }
 </style>

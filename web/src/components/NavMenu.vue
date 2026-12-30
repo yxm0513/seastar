@@ -233,18 +233,19 @@ export default {
   height: auto;
 }
 .sf-topnav :deep(.el-tooltip__trigger:focus-visible) {
-  outline: 2px solid var(--sf-brand);
+  outline: 2px solid var(--sf-lime);
   outline-offset: -2px;
 }
 .sf-topnav-item {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 0 15px;
-  color: var(--sf-text-secondary);
+  padding: 0 14px;
+  color: var(--sf-mist);
   font-family: inherit;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 400;
+  letter-spacing: -0.01em;
   text-decoration: none;
   background: transparent;
   border: none;
@@ -255,21 +256,28 @@ export default {
   transition: color 0.16s ease, background-color 0.16s ease, border-color 0.16s ease;
 }
 .sf-topnav-item > i:first-child {
-  font-size: 12px;
+  font-size: 11px;
+  opacity: 0.8;
 }
 .sf-topnav-item:hover {
-  color: var(--sf-brand);
-  background: #f8fafc;
+  color: #ffffff;
+  background: #141517;
 }
 .sf-topnav-item.is-active {
-  color: var(--sf-brand);
-  border-bottom-color: var(--sf-brand);
-  background: var(--sf-brand-soft);
+  color: #ffffff;
+  border-bottom-color: var(--sf-lime);
+  background: rgba(255, 255, 255, 0.03);
+}
+.sf-topnav-item.is-active > i:first-child {
+  opacity: 1;
 }
 .sf-topnav-trigger .caret {
   font-size: 9px;
-  opacity: 0.7;
+  opacity: 0.6;
   transition: transform 0.16s ease;
+}
+.sf-topnav-trigger.is-open {
+  color: #ffffff;
 }
 .sf-topnav-trigger.is-open .caret {
   transform: rotate(180deg);
@@ -279,10 +287,10 @@ export default {
   height: 16px;
   padding: 0 4px;
   border-radius: 999px;
-  background: var(--sf-danger);
-  color: #fff;
+  background: var(--sf-red);
+  color: #ffffff;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 16px;
   text-align: center;
   box-sizing: border-box;
@@ -310,10 +318,11 @@ export default {
     display: flex;
     flex-direction: column;
     background: var(--sf-sidebar);
-    color: var(--sf-sidebar-text);
+    border-right: 1px solid var(--sf-border);
+    color: var(--sf-mist);
     transform: translateX(-102%);
     transition: transform 0.2s ease;
-    box-shadow: 20px 0 50px rgba(2, 6, 23, 0.45);
+    box-shadow: 24px 0 60px rgba(0, 0, 0, 0.55);
     pointer-events: auto;
   }
   .sf-mobile-nav.is-open .sf-mobile-panel {
@@ -325,33 +334,35 @@ export default {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 16px 16px 14px;
-  border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--sf-border);
 }
 .sf-mobile-head .sf-brand-text {
   flex: 1;
 }
 .sf-mobile-head .sf-brand-name {
-  color: #f8fafc;
-  font-size: 16px;
+  color: var(--sf-paper);
+  font-size: 15px;
+  font-weight: 500;
 }
 .sf-mobile-close {
-  width: 32px;
-  height: 32px;
+  width: 30px;
+  height: 30px;
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  border-radius: 8px;
-  background: transparent;
-  color: #cbd5e1;
-  font-size: 13px;
+  border: 1px solid var(--sf-border);
+  border-radius: var(--sf-radius);
+  background: #131416;
+  color: var(--sf-fog);
+  font-size: 12px;
   cursor: pointer;
+  transition: border-color 0.16s ease, color 0.16s ease;
 }
 .sf-mobile-close:hover {
-  border-color: #60a5fa;
-  color: #fff;
+  border-color: var(--sf-border-strong);
+  color: #ffffff;
 }
 .sf-mobile-scroll {
   flex: 1;
@@ -369,30 +380,31 @@ export default {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 11px 12px;
+  padding: 10px 12px;
   border: none;
-  border-radius: 8px;
+  border-radius: var(--sf-radius);
   background: transparent;
-  color: #e2e8f0;
+  color: var(--sf-mist);
   font-family: inherit;
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   text-align: left;
   cursor: pointer;
-  transition: background-color 0.16s ease;
+  transition: background-color 0.16s ease, color 0.16s ease;
 }
 .sf-mobile-group-head:hover {
   background: var(--sf-sidebar-hover);
+  color: #ffffff;
 }
 .sf-mobile-group-head > i:first-child {
   width: 18px;
   text-align: center;
-  font-size: 13px;
-  color: #94a3b8;
+  font-size: 11px;
+  color: var(--sf-fog);
 }
 .sf-mobile-group-head > i:last-child {
-  font-size: 10px;
-  color: #94a3b8;
+  font-size: 9px;
+  color: var(--sf-fog);
 }
 .sf-mobile-group-label {
   flex: 1;
@@ -402,10 +414,10 @@ export default {
   height: 18px;
   padding: 0 5px;
   border-radius: 999px;
-  background: var(--sf-danger);
-  color: #fff;
+  background: var(--sf-red);
+  color: #ffffff;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 18px;
   text-align: center;
   box-sizing: border-box;
@@ -421,30 +433,30 @@ export default {
   align-items: center;
   gap: 10px;
   padding: 9px 12px;
-  border-radius: 8px;
-  color: var(--sf-sidebar-text);
+  border-radius: var(--sf-radius);
+  color: var(--sf-mist);
   text-decoration: none;
   font-size: 13px;
-  font-weight: 500;
+  font-weight: 400;
   transition: background-color 0.16s ease, color 0.16s ease;
 }
 .sf-nav-item i {
   width: 18px;
   text-align: center;
-  font-size: 13px;
-  color: #94a3b8;
+  font-size: 12px;
+  color: var(--sf-fog);
 }
 .sf-nav-item:hover {
   background: var(--sf-sidebar-hover);
-  color: #f8fafc;
+  color: #ffffff;
 }
 .sf-nav-item.is-active {
-  background: rgba(37, 99, 235, 0.18);
-  color: #fff;
-  box-shadow: inset 3px 0 0 #3b82f6;
+  background: rgba(255, 255, 255, 0.04);
+  color: #ffffff;
+  box-shadow: inset 2px 0 0 var(--sf-lime);
 }
 .sf-nav-item.is-active i {
-  color: #60a5fa;
+  color: var(--sf-lime);
 }
 .sf-mobile-item-badge {
   margin-left: auto;
@@ -452,10 +464,10 @@ export default {
   height: 18px;
   padding: 0 5px;
   border-radius: 999px;
-  background: var(--sf-danger);
-  color: #fff;
+  background: var(--sf-red);
+  color: #ffffff;
   font-size: 10px;
-  font-weight: 700;
+  font-weight: 600;
   line-height: 18px;
   text-align: center;
   box-sizing: border-box;
@@ -465,16 +477,17 @@ export default {
   align-items: center;
   gap: 8px;
   padding: 14px 16px;
-  border-top: 1px solid rgba(148, 163, 184, 0.14);
-  color: #64748b;
+  border-top: 1px solid var(--sf-border);
+  color: var(--sf-ash);
   font-size: 11px;
   font-family: var(--sf-font-mono);
+  letter-spacing: -0.013em;
 }
 .sf-status-dot {
-  width: 7px;
-  height: 7px;
+  width: 6px;
+  height: 6px;
   border-radius: 50%;
-  background: var(--sf-success);
-  box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16);
+  background: var(--sf-green);
+  box-shadow: 0 0 0 3px rgba(39, 166, 68, 0.18);
 }
 </style>

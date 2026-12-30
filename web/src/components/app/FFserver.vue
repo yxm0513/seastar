@@ -604,7 +604,7 @@ export default {
   vertical-align: middle;
 }
 .muted {
-  color: #909399;
+  color: var(--sf-text-secondary);
   font-size: 12px;
 }
 .small {
@@ -617,26 +617,27 @@ export default {
   margin-top: 10px;
 }
 .capacity-strip {
-  background: #f5f7fa;
-  border: 1px solid #e4e7ed;
-  border-radius: 6px;
+  background: var(--sf-surface);
+  border: 1px solid var(--sf-border);
+  border-radius: 8px;
   padding: 8px 12px;
   margin-bottom: 10px;
   font-size: 13px;
 }
 .sep {
   margin: 0 8px;
-  color: #c0c4cc;
+  color: var(--sf-ash);
 }
 .text-warn {
-  color: #e6a23c;
-  font-weight: 600;
+  color: var(--sf-warning);
+  font-weight: 500;
 }
 .engine-name {
-  font-weight: 600;
+  font-weight: 500;
+  color: #ffffff;
 }
 .row-error {
-  color: #f56c6c;
+  color: var(--sf-danger);
   font-size: 11px;
   margin-top: 2px;
   max-width: 220px;
@@ -646,7 +647,7 @@ export default {
 }
 .muted-icon {
   margin-left: 4px;
-  color: #909399;
+  color: var(--sf-text-secondary);
   cursor: help;
 }
 .bulk-bar {
@@ -655,9 +656,9 @@ export default {
   gap: 8px;
   margin-bottom: 10px;
   padding: 8px 12px;
-  background: #f0f9eb;
-  border: 1px solid #e1f3d8;
-  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--sf-border);
+  border-radius: 8px;
 }
 .bulk-count {
   font-size: 13px;
@@ -666,14 +667,15 @@ export default {
 .empty-state {
   text-align: center;
   padding: 48px 20px;
-  color: #606266;
+  color: var(--sf-fog);
 }
 .empty-state i {
-  font-size: 40px;
-  color: #c0c4cc;
+  font-size: 34px;
+  color: var(--sf-border-strong);
 }
 .empty-title {
-  font-size: 16px;
+  font-size: 14px;
+  font-weight: 500;
   margin: 10px 0 6px;
 }
 </style>

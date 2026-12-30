@@ -133,13 +133,13 @@
         <el-table-column :label="$t('执行')" width="100px">
           <template #default="props">
             <span
-              style="color: Dodgerblue; margin-right: 10px"
+              style="color: var(--sf-fog); margin-right: 10px"
               class="myhover sf-action"
               @click="editVideo(props.row)"
               ><i class="fas fa-tags"></i
             ></span>
             <span
-              style="color: Tomato"
+              style="color: var(--sf-danger)"
               class="myhover"
               :title="$t('video.deleteAdmin')"
               @click="deleteVideo(props.row.id, props.row.file)"
@@ -524,7 +524,7 @@ export default {
   margin: 20px 0 30px 0;
 }
 .muted {
-  color: #909399;
+  color: var(--sf-text-secondary);
   font-size: 12px;
 }
 .details {

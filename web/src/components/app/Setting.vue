@@ -913,7 +913,7 @@ export default {
   margin: 0 0 4px 0;
 }
 .muted {
-  color: #909399;
+  color: var(--sf-text-secondary);
   font-size: 12px;
 }
 .mb {
@@ -924,14 +924,15 @@ export default {
 }
 .group-card {
   margin-bottom: 14px;
-  border-radius: 8px;
+  border-radius: var(--sf-radius-lg);
 }
 .group-head {
   line-height: 1.5;
 }
 .group-title {
-  font-weight: 600;
+  font-weight: 500;
   font-size: 14px;
+  color: #ffffff;
   margin-bottom: 2px;
 }
 .field-item {
@@ -943,9 +944,9 @@ export default {
 }
 .field-label {
   font-size: 13px;
-  font-weight: 600;
+  font-weight: 500;
   margin-bottom: 6px;
-  color: #303133;
+  color: var(--sf-bone);
 }
 .field-control {
   display: flex;
@@ -964,18 +965,18 @@ export default {
   max-width: 100%;
 }
 .unit {
-  color: #606266;
+  color: var(--sf-mist);
   font-size: 12px;
 }
 .field-help {
-  color: #909399;
+  color: var(--sf-text-secondary);
   font-size: 12px;
   line-height: 1.5;
   margin-top: 5px;
   max-width: 760px;
 }
 .help-strong {
-  color: #606266;
+  color: var(--sf-mist);
 }
 .load-error {
   margin-bottom: 10px;
@@ -1003,18 +1004,18 @@ export default {
   justify-content: space-between;
   align-items: center;
   gap: 12px;
-  padding: 10px 14px;
+  padding: 12px 14px;
   margin-top: 6px;
-  background: #ffffff;
-  border: 1px solid #e4e7ed;
-  border-radius: 8px;
-  box-shadow: 0 -2px 8px rgba(0, 0, 0, 0.05);
+  background: #121315;
+  border: 1px solid var(--sf-border);
+  border-radius: 10px;
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.45);
   z-index: 5;
 }
 .empty-state {
   text-align: center;
   padding: 40px 20px;
-  color: #909399;
+  color: var(--sf-text-secondary);
 }
 @media (max-width: 700px) {
   .page-head {

@@ -114,17 +114,16 @@ export default {
   background: var(--sf-surface);
   border: 1px solid var(--sf-border);
   border-radius: var(--sf-radius-lg);
-  box-shadow: var(--sf-shadow-sm);
+  box-shadow: none;
   padding: 16px 18px;
-  transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+  transition: border-color 0.16s ease, background-color 0.16s ease;
 }
 .stat-card--clickable {
   cursor: pointer;
 }
 .stat-card--clickable:hover {
-  transform: translateY(-2px);
-  border-color: #bfdbfe;
-  box-shadow: var(--sf-shadow-md);
+  background: #121315;
+  border-color: var(--sf-border-strong);
 }
 .stat-card-top {
   display: flex;
@@ -134,41 +133,38 @@ export default {
 }
 .stat-label {
   font-size: 12px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--sf-text-secondary);
   letter-spacing: 0.01em;
 }
 .stat-icon {
-  width: 30px;
-  height: 30px;
-  border-radius: 8px;
+  width: 28px;
+  height: 28px;
+  border-radius: var(--sf-radius);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  font-size: 13px;
+  font-size: 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--sf-border);
+  color: var(--sf-fog);
 }
-.stat-icon--blue { background: #eff6ff; color: #2563eb; }
-.stat-icon--teal { background: #f0fdfa; color: #0d9488; }
-.stat-icon--indigo { background: #eef2ff; color: #4f46e5; }
-.stat-icon--amber { background: #fffbeb; color: #d97706; }
-.stat-icon--purple { background: #faf5ff; color: #9333ea; }
-.stat-icon--rose { background: #fff1f2; color: #e11d48; }
 
 .stat-value {
   font-size: 26px;
-  font-weight: 700;
+  font-weight: 500;
   line-height: 1.2;
-  letter-spacing: -0.02em;
-  color: var(--sf-text);
+  letter-spacing: -0.022em;
+  color: #ffffff;
   font-variant-numeric: tabular-nums;
 }
 .stat-value--small {
   font-size: 20px;
 }
 .stat-value-sub {
-  font-size: 15px;
+  font-size: 14px;
   color: var(--sf-text-muted);
-  font-weight: 500;
+  font-weight: 400;
 }
 .stat-hint {
   margin-top: 4px;

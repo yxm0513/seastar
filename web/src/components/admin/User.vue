@@ -345,7 +345,7 @@ export default {
   margin: 0 0 4px 0;
 }
 .muted {
-  color: #909399;
+  color: var(--sf-text-secondary);
   font-size: 12px;
 }
 .small {
@@ -363,20 +363,20 @@ export default {
   gap: 2px 4px;
 }
 .danger-link {
-  color: #f56c6c;
+  color: #f08a8a;
 }
 .warn-link {
-  color: #e6a23c;
+  color: #e3b662;
 }
 .ok-link {
-  color: #67c23a;
+  color: #7fd89b;
 }
 .self-hint {
   margin-left: 8px;
 }
 .empty-state {
   text-align: center;
-  color: #909399;
+  color: var(--sf-text-secondary);
   padding: 24px;
 }
 @media (max-width: 600px) {

@@ -414,7 +414,7 @@ export default {
   margin-bottom: 12px;
 }
 .muted {
-  color: #909399;
+  color: var(--sf-text-secondary);
   font-size: 12px;
   line-height: 1.6;
 }
@@ -426,7 +426,7 @@ h4 {
   margin: 6px 0 8px;
 }
 code {
-  background: #f5f7fa;
+  background: var(--sf-surface-2);
   padding: 1px 4px;
   border-radius: 3px;
 }

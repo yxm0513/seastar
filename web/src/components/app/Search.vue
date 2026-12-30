@@ -63,37 +63,37 @@ export default {
   display: flex;
   align-items: center;
   position: relative;
-  background: #f8fafc;
+  background: #111214;
   border: 1px solid var(--sf-border);
   border-radius: var(--sf-radius);
   transition: border-color 0.16s ease, box-shadow 0.16s ease, background 0.16s ease;
 }
 .search:focus-within {
-  background: #fff;
-  border-color: var(--sf-brand);
-  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+  background: #131416;
+  border-color: #555961;
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.05);
 }
 .search input {
   width: 100%;
-  height: 34px;
+  height: 32px;
   border: none;
   background: transparent;
   padding: 0 34px 0 12px;
   font-family: inherit;
   font-size: 13px;
-  color: var(--sf-text);
+  color: var(--sf-mist);
   outline: none;
   box-sizing: border-box;
 }
 .search input::placeholder {
-  color: var(--sf-text-muted);
+  color: var(--sf-ash);
 }
 .search span {
   position: absolute;
   right: 10px;
   display: flex;
   align-items: center;
-  color: var(--sf-text-muted);
+  color: var(--sf-fog);
   cursor: pointer;
   font-size: 12px;
 }
