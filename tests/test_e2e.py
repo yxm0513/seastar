@@ -95,12 +95,12 @@ def _resolve_bin(env_name, default, fallback=None):
 
 @pytest.fixture(scope="module")
 def binaries():
-    mediamtx = _resolve_bin("SEASTART_MEDIAMTX_BIN", "mediamtx", str(Path(__file__).resolve().parents[1] / ".tools" / "mediamtx"))
-    ffmpeg = _resolve_bin("SEASTART_FFMPEG_BIN", "ffmpeg")
-    ffprobe = _resolve_bin("SEASTART_FFPROBE_BIN", "ffprobe")
+    mediamtx = _resolve_bin("SEASTAR_MEDIAMTX_BIN", "mediamtx", str(Path(__file__).resolve().parents[1] / ".tools" / "mediamtx"))
+    ffmpeg = _resolve_bin("SEASTAR_FFMPEG_BIN", "ffmpeg")
+    ffprobe = _resolve_bin("SEASTAR_FFPROBE_BIN", "ffprobe")
     missing = [name for name, value in (("MediaMTX", mediamtx), ("ffmpeg", ffmpeg), ("ffprobe", ffprobe)) if not value]
     if missing:
-        pytest.skip("e2e binaries missing: " + ", ".join(missing) + " (set SEASTART_MEDIAMTX_BIN / SEASTART_FFMPEG_BIN / SEASTART_FFPROBE_BIN)")
+        pytest.skip("e2e binaries missing: " + ", ".join(missing) + " (set SEASTAR_MEDIAMTX_BIN / SEASTAR_FFMPEG_BIN / SEASTAR_FFPROBE_BIN)")
     return {"mediamtx": mediamtx, "ffmpeg": ffmpeg, "ffprobe": ffprobe}
 
 
@@ -219,12 +219,12 @@ class AgentProcess:
         env = os.environ.copy()
         env.update({
             "PYTHONUNBUFFERED": "1",
-            "SEASTART_MEDIAMTX_BIN": self.binaries["mediamtx"],
-            "SEASTART_FFMPEG_BIN": self.binaries["ffmpeg"],
-            "SEASTART_FFPROBE_BIN": self.binaries["ffprobe"],
-            "SEASTART_LOG_DIR": str(self.data_dir / "logs"),
-            "SEASTART_ENGINE_CONF_DIR": str(self.data_dir / "engines"),
-            "SEASTART_THUMBNAIL_DIR": str(self.data_dir / "thumbnail"),
+            "SEASTAR_MEDIAMTX_BIN": self.binaries["mediamtx"],
+            "SEASTAR_FFMPEG_BIN": self.binaries["ffmpeg"],
+            "SEASTAR_FFPROBE_BIN": self.binaries["ffprobe"],
+            "SEASTAR_LOG_DIR": str(self.data_dir / "logs"),
+            "SEASTAR_ENGINE_CONF_DIR": str(self.data_dir / "engines"),
+            "SEASTAR_THUMBNAIL_DIR": str(self.data_dir / "thumbnail"),
         })
         self.proc = subprocess.Popen(
             [sys.executable, "-m", "vms.agent"],
@@ -852,7 +852,7 @@ def test_phase2_e2e_upload_auto_scan_missing_grace_sentinel_auth(
             raise AssertionError("auto scan did not run after marker removal:\n" + ctrl.log_tail())
         assert failed_auto["state"] == "failed" and failed_auto["status"] == -1, failed_auto
         assert failed_auto["trigger"] == "auto"
-        assert ".seastart-root" in failed_auto["error"], failed_auto
+        assert ".seastar-root" in failed_auto["error"], failed_auto
         assert failed_auto["removed_count"] == 0 and failed_auto["missing_count"] == 0
         assert failed_auto["added_count"] == 0
         assert not marker.exists(), "an automatic scan must not create the marker"
@@ -869,7 +869,7 @@ def test_phase2_e2e_upload_auto_scan_missing_grace_sentinel_auth(
         failed_manual = _wait_api_scan(client, admin, manual_fail_id,
                                        what="manual scan without marker while records exist")
         assert failed_manual["state"] == "failed" and failed_manual["status"] == -1, failed_manual
-        assert "records exist" in failed_manual["error"] and ".seastart-root" in failed_manual["error"]
+        assert "records exist" in failed_manual["error"] and ".seastar-root" in failed_manual["error"]
         assert "Manual auto-bootstrap only applies to an empty library" in failed_manual["error"]
         assert failed_manual["removed_count"] == 0 and failed_manual["missing_count"] == 0
         assert failed_manual["added_count"] == 0
@@ -885,7 +885,7 @@ def test_phase2_e2e_upload_auto_scan_missing_grace_sentinel_auth(
         assert r.status_code == 409, (r.status_code, r.get_data(as_text=True)[:300])
         body = r.get_json()
         assert body["code"] == "root_unavailable"
-        assert ".seastart-root" in body["msg"] and "records exist" in body["msg"]
+        assert ".seastar-root" in body["msg"] and "records exist" in body["msg"]
         assert not marker.exists(), "upload init must not auto-create the marker when records exist"
         uploads_after = {u["id"] for u in _get(client, admin, "/uploads")["data"]}
         assert uploads_after == uploads_before

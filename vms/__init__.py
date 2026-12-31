@@ -309,7 +309,7 @@ def create_app(register_blueprints=True, testing=False):
 app = None
 # Creating the app at import time is required for gunicorn (run:app) and for
 # compatibility with modules that import "from vms import app".  Tests can set
-# SEASTART_* env vars before importing this package, or use create_app().
+# SEASTAR_* env vars before importing this package, or use create_app().
 try:
     app = create_app()
 except Exception as exc:  # pragma: no cover - allows tools to introspect modules before views exist

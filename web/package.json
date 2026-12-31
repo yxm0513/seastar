@@ -1,5 +1,5 @@
 {
-  "name": "seastart-web",
+  "name": "seastar-web",
   "description": "SeaStar web console for managing video libraries and on-demand RTSP streaming.",
   "version": "3.1.0",
   "private": true,

@@ -173,7 +173,7 @@ async function main() {
   console.log(`SeaStar UI smoke →  ${BASE}\n`);
   await apiTests();
 
-  const profile = `/tmp/seastart-ui-${process.pid}`;
+  const profile = `/tmp/seastar-ui-${process.pid}`;
   const chrome = spawn(
     CHROME,
     [

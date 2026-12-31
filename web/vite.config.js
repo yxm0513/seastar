@@ -31,7 +31,7 @@ export default {
 
 function gzipAssets() {
   return {
-    name: 'seastart-gzip-assets',
+    name: 'seastar-gzip-assets',
     apply: 'build',
     closeBundle() {
       const dist = path.resolve(root, 'dist')
@@ -66,7 +66,7 @@ export default defineConfig({
     fs: { allow: [root] },
     proxy: {
       '/__api': {
-        target: process.env.SEASTART_BACKEND || 'http://127.0.0.1:3700',
+        target: process.env.SEASTAR_BACKEND || 'http://127.0.0.1:3700',
         changeOrigin: true,
         rewrite: (p) => p.replace(/^\/__api/, ''),
       },

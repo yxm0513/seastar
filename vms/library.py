@@ -151,8 +151,8 @@ def serialize_search_query(q):
 # ---------------------------------------------------------------------------
 # Managed video root marker / upload staging / filename helpers
 # ---------------------------------------------------------------------------
-ROOT_MARKER_NAME = ".seastart-root"
-UPLOAD_STAGING_DIR = ".seastart-uploads"
+ROOT_MARKER_NAME = ".seastar-root"
+UPLOAD_STAGING_DIR = ".seastar-uploads"
 CHUNK_SIZE_BYTES = 4 * 1024 * 1024
 
 
@@ -178,7 +178,7 @@ def ensure_root_marker(root=None):
         os.makedirs(root, exist_ok=True)
         tmp = marker + ".tmp.%s" % os.getpid()
         with open(tmp, "w", encoding="utf-8") as fh:
-            fh.write("seastart-managed-root\n")
+            fh.write("seastar-managed-root\n")
             fh.flush()
             os.fsync(fh.fileno())
         os.replace(tmp, marker)

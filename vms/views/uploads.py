@@ -1,6 +1,6 @@
 """Resumable uploads API (admin only).
 
-Sessions stage chunks at <video_root>/.seastart-uploads/<id>.part and atomically
+Sessions stage chunks at <video_root>/.seastar-uploads/<id>.part and atomically
 move the completed part to a unique final path under the managed video root.
 The agent's ScannerWorker ingests queued sessions into the library.
 """
@@ -172,8 +172,8 @@ def create_upload():
         if not library.marker_bootstrap_allowed():
             return _fail(
                 "root_unavailable",
-                "video root marker (.seastart-root) is missing while library records exist; "
-                "create it on the healthy mount (touch <video_root>/.seastart-root) and retry",
+                "video root marker (.seastar-root) is missing while library records exist; "
+                "create it on the healthy mount (touch <video_root>/.seastar-root) and retry",
                 409,
             )
         if not library.ensure_root_marker(root):

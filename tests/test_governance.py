@@ -65,7 +65,7 @@ def configure(mode=None, **overrides):
         "governance.sample_interval_s": 2,
         "governance.hysteresis_pct": 5,
         "network.egress_budget_mbps": 100.0,
-        "storage.video_root": "/tmp/seastart-test-videos",
+        "storage.video_root": "/tmp/seastar-test-videos",
     }
     if mode is not None:
         values["governance.mode"] = mode
@@ -137,7 +137,7 @@ def test_observe_mode_reports_but_does_not_block(app, fake_metrics):
     assert snap["mem"]["level"] == "critical"
     assert snap["disk"]["usage_pct"] == 60.0  # 1 - 400000/1000000
     assert snap["disk"]["free_bytes"] == 400_000
-    assert snap["disk"]["mount"] == "/tmp/seastart-test-videos"
+    assert snap["disk"]["mount"] == "/tmp/seastar-test-videos"
 
     codes = [alert["code"] for alert in snap["alerts"]]
     assert codes == ["cpu", "mem"]
@@ -263,12 +263,12 @@ def test_capacity_full_and_pending_rows_are_reported(app, fake_metrics):
     instance_id = make_instance(app, 9100, observed="running", active_readers=0)
     make_rtsp(
         app, md5="a" * 32, rtsp="rtsp://127.0.0.1:9100/1", file="a.mp4",
-        path="/tmp/seastart-test-videos", ff_conf="9100.yml",
+        path="/tmp/seastar-test-videos", ff_conf="9100.yml",
         instance_id=instance_id, assignment_state="active",
     )
     make_rtsp(
         app, md5="b" * 32, rtsp="", file="b.mp4",
-        path="/tmp/seastart-test-videos", ff_conf="",
+        path="/tmp/seastar-test-videos", ff_conf="",
         instance_id=None, assignment_state="pending",
     )
 
@@ -303,12 +303,12 @@ def test_legacy_soft_deleted_rows_do_not_count_toward_capacity(app, fake_metrics
     # these rows from capacity, so governance must too.
     make_rtsp(
         app, md5="c" * 32, rtsp="rtsp://127.0.0.1:9100/1", file="old.mp4",
-        path="/tmp/seastart-test-videos", ff_conf="9100.yml", status=-1,
+        path="/tmp/seastar-test-videos", ff_conf="9100.yml", status=-1,
         instance_id=instance_id, assignment_state="active",
     )
     make_rtsp(
         app, md5="d" * 32, rtsp="", file="old-pending.mp4",
-        path="/tmp/seastart-test-videos", ff_conf="", status=-1,
+        path="/tmp/seastar-test-videos", ff_conf="", status=-1,
         instance_id=None, assignment_state="pending",
     )
     _, snap = sample(app)
@@ -332,7 +332,7 @@ def test_clients_metric_uses_readers_over_active_paths(app, fake_metrics):
     for idx in (1, 2):
         make_rtsp(
             app, md5=("%d" % idx) * 32, rtsp="rtsp://127.0.0.1:9100/%d" % idx,
-            file="%d.mp4" % idx, path="/tmp/seastart-test-videos",
+            file="%d.mp4" % idx, path="/tmp/seastar-test-videos",
             ff_conf="9100.yml", instance_id=inst_one, assignment_state="active",
         )
 

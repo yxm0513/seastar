@@ -4,7 +4,7 @@
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-TOOLS_DIR="${SEASTART_TOOLS_DIR:-${ROOT}/.tools}"
+TOOLS_DIR="${SEASTAR_TOOLS_DIR:-${ROOT}/.tools}"
 VERSION="v1.22.1"
 FORCE=0
 [ "${1:-}" = "--force" ] && FORCE=1
@@ -35,7 +35,7 @@ else
   esac
   asset="mediamtx_${VERSION}_${platform}_${asset_arch}.tar.gz"
   url="https://github.com/bluenviron/mediamtx/releases/download/${VERSION}/${asset}"
-  tmp="$(mktemp -d "${TMPDIR:-/tmp}/seastart-tools.XXXXXX")"
+  tmp="$(mktemp -d "${TMPDIR:-/tmp}/seastar-tools.XXXXXX")"
   trap 'rm -rf "${tmp}"' EXIT
 
   command -v curl >/dev/null 2>&1 || fail "curl is required to download MediaMTX"

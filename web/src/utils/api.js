@@ -11,7 +11,7 @@ export const NODE_ENV = DEV ? "development" : "production";
 export const IS_DEV = !!DEV;
 export const API_BASE = DEV
   ? "/__api"
-  : (typeof window !== "undefined" && window.__SEASTART_API_BASE__) ||
+  : (typeof window !== "undefined" && window.__SEASTAR_API_BASE__) ||
     (typeof window !== "undefined" ? window.location.origin : "");
 
 export function apiBase() {

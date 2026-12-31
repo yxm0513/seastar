@@ -23,7 +23,7 @@ def main(argv=None):
     # --data-dir is informational (the env var is authoritative); the agent passes
     # it so the child's command line identifies its instance for ops/orphan checks.
     parser = argparse.ArgumentParser(description="SeaStar scan / upload-ingestion worker")
-    parser.add_argument("--data-dir", default=os.environ.get("SEASTART_DATA_DIR", ""))
+    parser.add_argument("--data-dir", default=os.environ.get("SEASTAR_DATA_DIR", ""))
     parser.parse_args(argv)
     utils.setup_logging("scan_worker", stream=sys.stderr)
     log = logging.getLogger("seastar.scan_worker")

@@ -70,7 +70,7 @@ def _ff_calls(call_log):
 
 
 # ===========================================================================
-# Root sentinel (.seastart-root)
+# Root sentinel (.seastar-root)
 # ===========================================================================
 def test_library_marker_helpers(tmp_path):
     root = tmp_path / "root"
@@ -295,7 +295,7 @@ def test_auto_scan_with_marker_succeeds(app, video_root, tmp_path, monkeypatch):
     rows = rtsp_dicts(app)
     assert [r["file"] for r in rows] == ["auto.mp4"]
     # the auto scan did not rewrite/replace the existing marker's content
-    assert (video_root / MARKER).read_text(encoding="utf-8").strip() == "seastart-managed-root"
+    assert (video_root / MARKER).read_text(encoding="utf-8").strip() == "seastar-managed-root"
 
 
 def test_require_root_marker_false_allows_auto_scan_without_marker(app, video_root, tmp_path, monkeypatch):

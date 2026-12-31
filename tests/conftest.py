@@ -2,19 +2,19 @@
 
 Environment isolation
 ---------------------
-`vms.config` resolves SEASTART_* variables at import time and `vms` builds a
+`vms.config` resolves SEASTAR_* variables at import time and `vms` builds a
 default app at import time, so the environment for the whole test session is
 configured *here*, before any test module imports `vms`.  Everything the tests
 write lives under a private temp directory which is removed at session end
-(set SEASTART_TEST_KEEP=1 to keep it for debugging).
+(set SEASTAR_TEST_KEEP=1 to keep it for debugging).
 
 Fixtures
 --------
 app        full FastAPI app (create_app(testing=True)); routers registered
 client     ASGI test client for `app` (Flask-compatible get_json shim)
 core_app   alias of `app`; tests use `models.db.session_context()` for direct DB work
-video_root pathlib.Path of the temp video library root (SEASTART_VIDEO_ROOT)
-data_dir   pathlib.Path of the temp data dir (SEASTART_DATA_DIR)
+video_root pathlib.Path of the temp video library root (SEASTAR_VIDEO_ROOT)
+data_dir   pathlib.Path of the temp data dir (SEASTAR_DATA_DIR)
 admin      installs the first admin through the HTTP API; dict with token,
            username, password, id and `headers`
 regular    creates + logs in a non-admin user through the admin API
@@ -35,7 +35,7 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(REPO_ROOT))
 
-_TMP_ROOT = Path(tempfile.mkdtemp(prefix="seastart-pytest-"))
+_TMP_ROOT = Path(tempfile.mkdtemp(prefix="seastar-pytest-"))
 DATA_DIR = _TMP_ROOT / "data"
 VIDEO_ROOT = _TMP_ROOT / "videos"
 VIDEO_ROOT.mkdir(parents=True, exist_ok=True)
@@ -46,24 +46,24 @@ JWT_SECRET = "test-jwt-secret-0123456789abcdefghijklmnopqrstuvwxyz"
 # Values used by the test session.  Keep in sync with tests that build their
 # own subprocess environment (e2e): they start from os.environ.copy().
 TEST_ENV = {
-    "SEASTART_ENV": "test",
-    "SEASTART_DATA_DIR": str(DATA_DIR),
-    "SEASTART_DB_PATH": str(DATA_DIR / "db" / "seastart.db"),
-    "SEASTART_VIDEO_ROOT": str(VIDEO_ROOT),
-    "SEASTART_JWT_SECRET": JWT_SECRET,
-    "SEASTART_SETUP_TOKEN": SETUP_TOKEN,
-    "SEASTART_BE_PORT": "13700",
-    "SEASTART_TOKEN_HOURS": "8",
+    "SEASTAR_ENV": "test",
+    "SEASTAR_DATA_DIR": str(DATA_DIR),
+    "SEASTAR_DB_PATH": str(DATA_DIR / "db" / "seastar.db"),
+    "SEASTAR_VIDEO_ROOT": str(VIDEO_ROOT),
+    "SEASTAR_JWT_SECRET": JWT_SECRET,
+    "SEASTAR_SETUP_TOKEN": SETUP_TOKEN,
+    "SEASTAR_BE_PORT": "13700",
+    "SEASTAR_TOKEN_HOURS": "8",
 }
 for _key, _value in TEST_ENV.items():
     os.environ[_key] = _value
 
 # Do not inherit CORS settings from the developer's shell.
-os.environ.pop("SEASTART_CORS_ORIGINS", None)
+os.environ.pop("SEASTAR_CORS_ORIGINS", None)
 
 _MEDIAMTX = Path(__file__).resolve().parents[1] / ".tools" / "mediamtx"
-if _MEDIAMTX.is_file() and "SEASTART_MEDIAMTX_BIN" not in os.environ:
-    os.environ["SEASTART_MEDIAMTX_BIN"] = str(_MEDIAMTX)
+if _MEDIAMTX.is_file() and "SEASTAR_MEDIAMTX_BIN" not in os.environ:
+    os.environ["SEASTAR_MEDIAMTX_BIN"] = str(_MEDIAMTX)
 
 
 def pytest_configure(config):
@@ -79,7 +79,7 @@ def pytest_configure(config):
 @pytest.fixture(scope="session", autouse=True)
 def _session_temp_cleanup():
     yield
-    if os.environ.get("SEASTART_TEST_KEEP") != "1":
+    if os.environ.get("SEASTAR_TEST_KEEP") != "1":
         shutil.rmtree(_TMP_ROOT, ignore_errors=True)
 
 

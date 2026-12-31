@@ -19,8 +19,8 @@ SeaStar is a self-hosted video library and on-demand RTSP console. It indexes vi
 
 ## Deployment notes
 
-- State, secrets, the SQLite database, thumbnails and engine configuration live under `SEASTART_DATA_DIR` (default `./data` locally, `/data` in Docker).
+- State, secrets, the SQLite database, thumbnails and engine configuration live under `SEASTAR_DATA_DIR` (default `./data` locally, `/data` in Docker).
 - Video files live under `storage.video_root` (default `/smb` in Docker, mounted from `./videos`).
 - RTSP clients connect to `rtsp://<public_ip>:<port>/<video_id>`.
 - Easiest deployment: run `./scripts/quickstart.sh` (or `make quickstart`). It creates `.env`, detects the host IP, starts the container and prints the console URL plus the setup token.
-- Put the service behind HTTPS/TLS when exposing it outside a trusted network. RTSP ports are not individually authenticated; restrict them with firewall rules if needed. Configure `SEASTART_CORS_ORIGINS` only when a separate browser origin must call the API.
+- Put the service behind HTTPS/TLS when exposing it outside a trusted network. RTSP ports are not individually authenticated; restrict them with firewall rules if needed. Configure `SEASTAR_CORS_ORIGINS` only when a separate browser origin must call the API.

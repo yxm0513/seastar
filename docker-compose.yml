@@ -3,13 +3,13 @@
 #   ./scripts/quickstart.sh     # easiest: generates .env, detects IP, pulls & starts
 #   # or manually:
 #   cp .env.example .env        # optional: set secrets / port
-#   docker compose up -d        # pulls ghcr.io/yxm0513/seastart:latest
+#   docker compose up -d        # pulls ghcr.io/yxm0513/seastar:latest
 #   docker compose up -d --build # or build locally from source
 #   open http://<host>:3700/    # first-run install asks for the setup token
-#   docker compose logs seastart | grep 'Setup token'
+#   docker compose logs seastar | grep 'Setup token'
 #
 # Volumes:
-#   seastart-data -> /data   (SQLite DB, MediaMTX configs/logs, thumbnails, secrets)
+#   seastar-data -> /data   (SQLite DB, MediaMTX configs/logs, thumbnails, secrets)
 #   ./videos      -> /smb    (drop video files here; storage.video_root defaults to /smb)
 #
 # RTSP: one MediaMTX instance per port; URLs stay rtsp://<public_ip>:9100..9109/<id>.
@@ -17,39 +17,39 @@
 # ffserver.max_instances (defaults 9100 + 10). The agent's MediaMTX admin API
 # (127.0.0.1:10100-10109) is loopback-only inside the container and not published.
 services:
-  seastart:
+  seastar:
     build:
       context: .
       dockerfile: Dockerfile
       args:
         MEDIAMTX_VERSION: v1.22.1
-    image: ghcr.io/yxm0513/seastart:latest
-    container_name: seastart
+    image: ghcr.io/yxm0513/seastar:latest
+    container_name: seastar
     restart: unless-stopped
     # Compose reads .env (if present) for ${...} interpolation. Empty secrets
     # are auto-generated into the data volume on first start (0600).
     environment:
-      SEASTART_ENV: production
-      SEASTART_DATA_DIR: /data
-      SEASTART_VIDEO_ROOT: /smb
-      SEASTART_BE_PORT: ${SEASTART_BE_PORT:-3700}
-      SEASTART_JWT_SECRET: ${SEASTART_JWT_SECRET:-}
-      SEASTART_SETUP_TOKEN: ${SEASTART_SETUP_TOKEN:-}
-      SEASTART_TOKEN_HOURS: ${SEASTART_TOKEN_HOURS:-8}
-      SEASTART_CORS_ORIGINS: ${SEASTART_CORS_ORIGINS:-}
-      SEASTART_PUBLIC_IP: ${SEASTART_PUBLIC_IP:-127.0.0.1}
+      SEASTAR_ENV: production
+      SEASTAR_DATA_DIR: /data
+      SEASTAR_VIDEO_ROOT: /smb
+      SEASTAR_BE_PORT: ${SEASTAR_BE_PORT:-3700}
+      SEASTAR_JWT_SECRET: ${SEASTAR_JWT_SECRET:-}
+      SEASTAR_SETUP_TOKEN: ${SEASTAR_SETUP_TOKEN:-}
+      SEASTAR_TOKEN_HOURS: ${SEASTAR_TOKEN_HOURS:-8}
+      SEASTAR_CORS_ORIGINS: ${SEASTAR_CORS_ORIGINS:-}
+      SEASTAR_PUBLIC_IP: ${SEASTAR_PUBLIC_IP:-127.0.0.1}
       GUNICORN_WORKERS: ${GUNICORN_WORKERS:-2}
       GUNICORN_THREADS: ${GUNICORN_THREADS:-4}
       GUNICORN_TIMEOUT: ${GUNICORN_TIMEOUT:-120}
-      SEASTART_MEDIAMTX_BIN: /usr/local/bin/mediamtx
-      SEASTART_FFMPEG_BIN: /usr/bin/ffmpeg
-      SEASTART_FFPROBE_BIN: /usr/bin/ffprobe
+      SEASTAR_MEDIAMTX_BIN: /usr/local/bin/mediamtx
+      SEASTAR_FFMPEG_BIN: /usr/bin/ffmpeg
+      SEASTAR_FFPROBE_BIN: /usr/bin/ffprobe
     ports:
-      - "${SEASTART_BE_PORT:-3700}:${SEASTART_BE_PORT:-3700}"
+      - "${SEASTAR_BE_PORT:-3700}:${SEASTAR_BE_PORT:-3700}"
       - "9100-9109:9100-9109/tcp"   # RTSP (TCP) for the default 10-port range
       - "9100-9109:9100-9109/udp"   # RTSP (UDP) for the default 10-port range
     volumes:
-      - seastart-data:/data
+      - seastar-data:/data
       - ./videos:/smb
     stop_grace_period: 30s
     healthcheck:
@@ -58,7 +58,7 @@ services:
           "CMD",
           "python",
           "-c",
-          "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('SEASTART_BE_PORT','3700')+'/healthz', timeout=3)",
+          "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('SEASTAR_BE_PORT','3700')+'/healthz', timeout=3)",
         ]
       interval: 30s
       timeout: 5s
@@ -66,4 +66,4 @@ services:
       retries: 3
 
 volumes:
-  seastart-data:
+  seastar-data:

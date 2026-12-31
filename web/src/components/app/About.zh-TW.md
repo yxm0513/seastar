@@ -19,8 +19,8 @@ SeaStar 是一個自託管的影片庫與隨選 RTSP 控制台。它從受管目
 
 ## 部署說明
 
-- 狀態、密鑰、SQLite 資料庫、縮圖與引擎設定位於 `SEASTART_DATA_DIR`（本地預設 `./data`，Docker 內為 `/data`）。
+- 狀態、密鑰、SQLite 資料庫、縮圖與引擎設定位於 `SEASTAR_DATA_DIR`（本地預設 `./data`，Docker 內為 `/data`）。
 - 影片檔案位於 `storage.video_root`（Docker 預設 `/smb`，對應主機 `./videos`）。
 - 播放位址為 `rtsp://<對外位址>:<埠>/<影片 ID>`。
 - 最簡部署：執行 `./scripts/quickstart.sh`（或 `make quickstart`），腳本會產生 `.env`、偵測本機 IP、啟動容器並輸出存取網址與首次安裝令牌。
-- 對外開放時建議置於 HTTPS/TLS 反向代理之後；RTSP 埠本身不做驗證，需要時用防火牆限制來源；僅當需要跨域呼叫 API 時再設定 `SEASTART_CORS_ORIGINS`。
+- 對外開放時建議置於 HTTPS/TLS 反向代理之後；RTSP 埠本身不做驗證，需要時用防火牆限制來源；僅當需要跨域呼叫 API 時再設定 `SEASTAR_CORS_ORIGINS`。

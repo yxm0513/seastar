@@ -6,17 +6,17 @@ limits, thresholds, storage root, ...) lives in the typed settings service
 
 Environment variables
 ---------------------
-SEASTART_DATA_DIR          base data directory (default: <repo>/data)
-SEASTART_DB_PATH           SQLite path (default: <data>/db/seastart.db)
-SEASTART_VIDEO_ROOT        default video root used by the settings schema
-SEASTART_JWT_SECRET        JWT signing secret (else file in data dir)
-SEASTART_SETUP_TOKEN       one-time setup token (else generated file)
-SEASTART_TOKEN_HOURS       access token lifetime, default 8
-SEASTART_BE_PORT / be_port backend web port, default 3700
-SEASTART_MEDIAMTX_BIN      MediaMTX binary, default "mediamtx"
-SEASTART_FFMPEG_BIN        ffmpeg binary, default "ffmpeg"
-SEASTART_FFPROBE_BIN       ffprobe binary, default "ffprobe"
-SEASTART_SCAN_STALL_TIMEOUT  seconds without scan/ingest progress before the agent
+SEASTAR_DATA_DIR          base data directory (default: <repo>/data)
+SEASTAR_DB_PATH           SQLite path (default: <data>/db/seastar.db)
+SEASTAR_VIDEO_ROOT        default video root used by the settings schema
+SEASTAR_JWT_SECRET        JWT signing secret (else file in data dir)
+SEASTAR_SETUP_TOKEN       one-time setup token (else generated file)
+SEASTAR_TOKEN_HOURS       access token lifetime, default 8
+SEASTAR_BE_PORT / be_port backend web port, default 3700
+SEASTAR_MEDIAMTX_BIN      MediaMTX binary, default "mediamtx"
+SEASTAR_FFMPEG_BIN        ffmpeg binary, default "ffmpeg"
+SEASTAR_FFPROBE_BIN       ffprobe binary, default "ffprobe"
+SEASTAR_SCAN_STALL_TIMEOUT  seconds without scan/ingest progress before the agent
                             kills and restarts the scan worker (default 600; 0 disables)
 """
 from __future__ import annotations
@@ -29,15 +29,15 @@ from pathlib import Path
 log = logging.getLogger(__name__)
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-DATA_DIR = Path(os.environ.get("SEASTART_DATA_DIR", str(BASE_DIR / "data"))).expanduser().resolve()
-DB_PATH = Path(os.environ.get("SEASTART_DB_PATH", str(DATA_DIR / "db" / "seastart.db"))).expanduser().resolve()
-ENGINE_CONF_DIR = Path(os.environ.get("SEASTART_ENGINE_CONF_DIR", str(DATA_DIR / "engines"))).expanduser().resolve()
-LOG_DIR = Path(os.environ.get("SEASTART_LOG_DIR", str(DATA_DIR / "logs"))).expanduser().resolve()
-THUMBNAIL_DIR = Path(os.environ.get("SEASTART_THUMBNAIL_DIR", str(DATA_DIR / "thumbnail"))).expanduser().resolve()
+DATA_DIR = Path(os.environ.get("SEASTAR_DATA_DIR", str(BASE_DIR / "data"))).expanduser().resolve()
+DB_PATH = Path(os.environ.get("SEASTAR_DB_PATH", str(DATA_DIR / "db" / "seastar.db"))).expanduser().resolve()
+ENGINE_CONF_DIR = Path(os.environ.get("SEASTAR_ENGINE_CONF_DIR", str(DATA_DIR / "engines"))).expanduser().resolve()
+LOG_DIR = Path(os.environ.get("SEASTAR_LOG_DIR", str(DATA_DIR / "logs"))).expanduser().resolve()
+THUMBNAIL_DIR = Path(os.environ.get("SEASTAR_THUMBNAIL_DIR", str(DATA_DIR / "thumbnail"))).expanduser().resolve()
 TRASH_DIR_NAME = "deleted"
-DEFAULT_VIDEO_ROOT = os.environ.get("SEASTART_VIDEO_ROOT", "/smb")
-DEFAULT_PUBLIC_IP = os.environ.get("SEASTART_PUBLIC_IP", "127.0.0.1")
-BE_PORT = int(os.environ.get("SEASTART_BE_PORT", os.environ.get("be_port", "3700")))
+DEFAULT_VIDEO_ROOT = os.environ.get("SEASTAR_VIDEO_ROOT", "/smb")
+DEFAULT_PUBLIC_IP = os.environ.get("SEASTAR_PUBLIC_IP", "127.0.0.1")
+BE_PORT = int(os.environ.get("SEASTAR_BE_PORT", os.environ.get("be_port", "3700")))
 
 # Deployment mode: development | test | production. This only records the
 # runtime intent for logs/diagnostics; behaviour differences come from the
@@ -50,12 +50,12 @@ _ENV_ALIASES = {
 
 
 def env_mode():
-    raw = os.environ.get("SEASTART_ENV", "development").strip().lower()
+    raw = os.environ.get("SEASTAR_ENV", "development").strip().lower()
     if not raw:
         return "development"
     mode = _ENV_ALIASES.get(raw)
     if mode is None:
-        log.warning("unknown SEASTART_ENV=%r; falling back to development", raw)
+        log.warning("unknown SEASTAR_ENV=%r; falling back to development", raw)
         return "development"
     return mode
 
@@ -66,7 +66,7 @@ APP_ENV = env_mode()
 def scan_stall_timeout():
     """Seconds a scan/ingest worker may go without progress before it is killed."""
     try:
-        value = float(os.environ.get("SEASTART_SCAN_STALL_TIMEOUT", "600"))
+        value = float(os.environ.get("SEASTAR_SCAN_STALL_TIMEOUT", "600"))
     except (TypeError, ValueError):
         value = 600.0
     return max(0.0, value)
@@ -126,7 +126,7 @@ def _read_or_create_secret(path: Path, env_name: str, nbytes: int = 32, prefix: 
 
 
 def get_jwt_secret() -> str:
-    return _read_or_create_secret(JWT_SECRET_FILE, "SEASTART_JWT_SECRET", nbytes=32)
+    return _read_or_create_secret(JWT_SECRET_FILE, "SEASTAR_JWT_SECRET", nbytes=32)
 
 
 def get_setup_token() -> str:
@@ -135,7 +135,7 @@ def get_setup_token() -> str:
     Prefer env var; otherwise read or create data/setup_token.txt (mode 0600).
     The token is only required while no user exists.
     """
-    env_value = os.environ.get("SEASTART_SETUP_TOKEN")
+    env_value = os.environ.get("SEASTAR_SETUP_TOKEN")
     if env_value:
         return env_value.strip()
     try:
@@ -156,25 +156,25 @@ def get_setup_token() -> str:
 
 def jwt_token_hours() -> float:
     try:
-        return float(os.environ.get("SEASTART_TOKEN_HOURS", "8"))
+        return float(os.environ.get("SEASTAR_TOKEN_HOURS", "8"))
     except ValueError:
         return 8.0
 
 
 def mediamtx_bin() -> str:
-    return os.environ.get("SEASTART_MEDIAMTX_BIN", "mediamtx")
+    return os.environ.get("SEASTAR_MEDIAMTX_BIN", "mediamtx")
 
 
 def ffmpeg_bin() -> str:
-    return os.environ.get("SEASTART_FFMPEG_BIN", "ffmpeg")
+    return os.environ.get("SEASTAR_FFMPEG_BIN", "ffmpeg")
 
 
 def ffprobe_bin() -> str:
-    return os.environ.get("SEASTART_FFPROBE_BIN", "ffprobe")
+    return os.environ.get("SEASTAR_FFPROBE_BIN", "ffprobe")
 
 
 def cors_origins() -> list:
-    raw = os.environ.get("SEASTART_CORS_ORIGINS", "").strip()
+    raw = os.environ.get("SEASTAR_CORS_ORIGINS", "").strip()
     if not raw:
         return []
     return [part.strip() for part in raw.split(",") if part.strip()]

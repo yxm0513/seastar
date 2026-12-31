@@ -29,13 +29,13 @@ def test_verify_setup_token_uses_configured_token(setup_token, monkeypatch):
 
 
 def test_setup_token_env_override(monkeypatch):
-    monkeypatch.setenv("SEASTART_SETUP_TOKEN", "env-token-xyz")
+    monkeypatch.setenv("SEASTAR_SETUP_TOKEN", "env-token-xyz")
     assert config.get_setup_token() == "env-token-xyz"
     assert security.verify_setup_token("env-token-xyz") is True
 
 
 def test_setup_token_file_is_generated_with_0600(monkeypatch, tmp_path):
-    monkeypatch.delenv("SEASTART_SETUP_TOKEN", raising=False)
+    monkeypatch.delenv("SEASTAR_SETUP_TOKEN", raising=False)
     token_file = tmp_path / "setup_token.txt"
     monkeypatch.setattr(config, "SETUP_TOKEN_FILE", token_file)
     token = config.get_setup_token()
@@ -50,7 +50,7 @@ def test_setup_token_file_is_generated_with_0600(monkeypatch, tmp_path):
 
 
 def test_empty_setup_token_file_is_regenerated(monkeypatch, tmp_path):
-    monkeypatch.delenv("SEASTART_SETUP_TOKEN", raising=False)
+    monkeypatch.delenv("SEASTAR_SETUP_TOKEN", raising=False)
     token_file = tmp_path / "setup_token.txt"
     token_file.write_text("   \n", encoding="utf-8")
     monkeypatch.setattr(config, "SETUP_TOKEN_FILE", token_file)
@@ -59,7 +59,7 @@ def test_empty_setup_token_file_is_regenerated(monkeypatch, tmp_path):
 
 
 def test_jwt_secret_is_generated_once_with_0600(monkeypatch, tmp_path):
-    monkeypatch.delenv("SEASTART_JWT_SECRET", raising=False)
+    monkeypatch.delenv("SEASTAR_JWT_SECRET", raising=False)
     secret_file = tmp_path / ".jwt_secret"
     monkeypatch.setattr(config, "JWT_SECRET_FILE", secret_file)
     first = config.get_jwt_secret()
@@ -71,16 +71,16 @@ def test_jwt_secret_is_generated_once_with_0600(monkeypatch, tmp_path):
 
 
 def test_jwt_secret_env_override(monkeypatch):
-    monkeypatch.setenv("SEASTART_JWT_SECRET", "x" * 64)
+    monkeypatch.setenv("SEASTAR_JWT_SECRET", "x" * 64)
     assert config.get_jwt_secret() == "x" * 64
 
 
 def test_token_hours_env_parsing(monkeypatch):
-    monkeypatch.setenv("SEASTART_TOKEN_HOURS", "2.5")
+    monkeypatch.setenv("SEASTAR_TOKEN_HOURS", "2.5")
     assert config.jwt_token_hours() == 2.5
-    monkeypatch.setenv("SEASTART_TOKEN_HOURS", "not-a-number")
+    monkeypatch.setenv("SEASTAR_TOKEN_HOURS", "not-a-number")
     assert config.jwt_token_hours() == 8.0
-    monkeypatch.delenv("SEASTART_TOKEN_HOURS", raising=False)
+    monkeypatch.delenv("SEASTAR_TOKEN_HOURS", raising=False)
     assert config.jwt_token_hours() == 8.0
 
 
@@ -144,8 +144,8 @@ def test_username_validation(name, ok):
         ("letmein1", False),
         ("welcome123", False),
         ("changeme", False),
-        ("seastart", False),
-        ("Seastart1", False),
+        ("seastar", False),
+        ("Seastar1", False),
         ("iloveyou", False),
         ("abc12345", False),
     ],
@@ -157,7 +157,7 @@ def test_password_validation(password, ok):
 def test_common_password_list_is_exposed_and_rejected():
     assert isinstance(security.COMMON_PASSWORDS, (set, frozenset, tuple, list))
     assert {"password", "password123", "12345678", "qwerty123", "admin123",
-            "letmein1", "welcome123", "changeme", "seastart"} <= set(security.COMMON_PASSWORDS)
+            "letmein1", "welcome123", "changeme", "seastar"} <= set(security.COMMON_PASSWORDS)
     for weak in security.COMMON_PASSWORDS:
         assert security.password_ok(weak) is False, weak
         assert security.password_ok(weak.upper()) is False, weak
@@ -334,7 +334,7 @@ def test_security_headers_present(client):
 
 
 def test_cors_is_disabled_by_default(client, monkeypatch):
-    monkeypatch.delenv("SEASTART_CORS_ORIGINS", raising=False)
+    monkeypatch.delenv("SEASTAR_CORS_ORIGINS", raising=False)
     response = client.get("/installed", headers={"Origin": "https://evil.example"})
     assert "Access-Control-Allow-Origin" not in response.headers
     response = client.get("/installed", headers={"Origin": "http://127.0.0.1:8000"})
@@ -342,7 +342,7 @@ def test_cors_is_disabled_by_default(client, monkeypatch):
 
 
 def test_cors_allowlist_is_honoured(client, monkeypatch):
-    monkeypatch.setenv("SEASTART_CORS_ORIGINS", "http://127.0.0.1:8000,https://app.example")
+    monkeypatch.setenv("SEASTAR_CORS_ORIGINS", "http://127.0.0.1:8000,https://app.example")
     response = client.get("/installed", headers={"Origin": "http://127.0.0.1:8000"})
     assert response.headers.get("Access-Control-Allow-Origin") == "http://127.0.0.1:8000"
     assert response.headers.get("Vary") == "Origin"
@@ -351,7 +351,7 @@ def test_cors_allowlist_is_honoured(client, monkeypatch):
 
 
 def test_cors_wildcard(client, monkeypatch):
-    monkeypatch.setenv("SEASTART_CORS_ORIGINS", "*")
+    monkeypatch.setenv("SEASTAR_CORS_ORIGINS", "*")
     response = client.get("/installed", headers={"Origin": "https://anything.example"})
     assert response.headers.get("Access-Control-Allow-Origin") == "https://anything.example"
 
@@ -367,7 +367,7 @@ def test_cors_wildcard(client, monkeypatch):
         "/.env",
         "/.env.example",
         "/.git/config",
-        "/data/db/seastart.db",
+        "/data/db/seastar.db",
         "/tests/conftest.py",
         "/../vms/config.py",
         "/%2e%2e/vms/config.py",

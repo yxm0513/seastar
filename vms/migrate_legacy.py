@@ -1,7 +1,7 @@
 """Migrate a legacy SeaStar/ffserver database + config files into the new schema.
 
 Usage:
-  SEASTART_DATA_DIR=/data python -m vms.migrate_legacy \
+  SEASTAR_DATA_DIR=/data python -m vms.migrate_legacy \
       --legacy-db /path/to/old/test.db --ffconf-dir /path/to/old/ffconf \
       [--video-root /smb] [--desired stopped|running] [--force] [--json]
 
@@ -13,7 +13,7 @@ What it does:
   * imports users with their existing password hashes (rotate them afterwards),
     scans, markdown and RTSP records as pending/active according to their old
     ff_conf mapping
-  * writes the target DB configured by SEASTART_DATA_DIR / SEASTART_DB_PATH
+  * writes the target DB configured by SEASTAR_DATA_DIR / SEASTAR_DB_PATH
   * refuses to touch a non-empty target unless --force is given
 
 It does NOT modify the legacy files and does NOT start processes.  Stop the old
@@ -139,7 +139,7 @@ def migrate(args):
         if (existing_instances or existing_rtsp or existing_users) and not args.force:
             raise SystemExit(
                 "target database %s already has data (instances=%d rtsp=%d users=%d); "
-                "use a fresh SEASTART_DATA_DIR or --force" % (config.DB_PATH, existing_instances, existing_rtsp, existing_users)
+                "use a fresh SEASTAR_DATA_DIR or --force" % (config.DB_PATH, existing_instances, existing_rtsp, existing_users)
             )
         # target may have settings; use them for port ranges/public IP
         flat = settings.get_flat()

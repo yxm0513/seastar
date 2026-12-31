@@ -555,7 +555,7 @@
       "disabledHintAdmin": "Auto-scan is off, so new or changed files are not ingested automatically.",
       "enableLink": "Enable in Settings",
       "settingsLink": "Open Settings",
-      "sentinelHint": "The root sentinel marker is required: auto-scans need <video_root>/.seastart-root and fail safely without pruning when it is missing. Manual scans can create it.",
+      "sentinelHint": "The root sentinel marker is required: auto-scans need <video_root>/.seastar-root and fail safely without pruning when it is missing. Manual scans can create it.",
       "unavailable": "Auto-scan status is unavailable",
       "seconds": "{0}s",
       "minutes": "{0} min",
@@ -568,7 +568,7 @@
     "failure": {
       "title": "Scan #{0} failed",
       "hint": "Check the scan log; fix storage/permission issues and try again.",
-      "sentinelHint": "Root marker or mount problem detected: auto-scans never prune records when the marker is missing or the root is unreadable. Verify the video mount and check whether <video_root>/.seastart-root exists."
+      "sentinelHint": "Root marker or mount problem detected: auto-scans never prune records when the marker is missing or the root is unreadable. Verify the video mount and check whether <video_root>/.seastar-root exists."
     },
     "states": {
       "queued": "Queued",
@@ -757,7 +757,7 @@
       "scan_auto_enabled": "Agent runs incremental scans on the interval below when idle. Off = manual scans only.",
       "scan_interval_seconds": "Delay between automatic scans (30 s – 24 h). Manual scans do not reset the schedule.",
       "scan_on_startup": "Run an automatic scan shortly after the agent starts.",
-      "scan_require_root_marker": "Require <video_root>/.seastart-root before auto scans can prune. Manual scans create it on first use; without it auto scans fail safely without pruning.",
+      "scan_require_root_marker": "Require <video_root>/.seastar-root before auto scans can prune. Manual scans create it on first use; without it auto scans fail safely without pruning.",
       "scan_missing_grace_seconds": "Keep a missing file's record/URL for this long before removing it (0 = remove immediately). Protects against transient NFS/mount hiccups.",
       "upload_enabled": "Allow admins to upload videos in the browser. Uploads are chunked, resumable and ingested by the agent.",
       "upload_max_file_size_gb": "Maximum size per upload session.",
@@ -934,7 +934,7 @@
     "adminExistsBody": "An administrator account exists, but setup is not marked finished. Sign in, then reopen /install to finish the remaining steps.",
     "goSignIn": "Go to sign in",
     "createTitle": "Create the first administrator",
-    "createHelp": "The setup token is printed by the server on first start: environment SEASTART_SETUP_TOKEN or file data/setup_token.txt (mode 0600). It is required only for this initial account.",
+    "createHelp": "The setup token is printed by the server on first start: environment SEASTAR_SETUP_TOKEN or file data/setup_token.txt (mode 0600). It is required only for this initial account.",
     "setupToken": "Setup token",
     "setupTokenPlaceholder": "Paste the setup token",
     "username": "Username",
@@ -953,7 +953,7 @@
     "finishTitle": "Finish setup",
     "finishHelp": "Network settings saved. Mark the installation as finished to lock the setup wizard and open the app. You can sign in any time with the administrator account you created.",
     "finishButton": "Finish setup",
-    "authFailed": "Setup authentication failed. Check the setup token (SEASTART_SETUP_TOKEN or data/setup_token.txt on the server), or sign in if an administrator already exists.",
+    "authFailed": "Setup authentication failed. Check the setup token (SEASTAR_SETUP_TOKEN or data/setup_token.txt on the server), or sign in if an administrator already exists.",
     "serverSaid": "Server said: {0}",
     "requestFailed": "Request failed.",
     "setupTokenRequired": "The setup token is required for the initial administrator account.",

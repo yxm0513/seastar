@@ -63,8 +63,8 @@ def _install_fake_tools(tmp_path, monkeypatch, *, ffprobe_ok=True, ffmpeg_ok=Tru
     ffprobe = _write_exec(tools / "ffprobe", probe_body)
     ffmpeg = _write_exec(tools / "ffmpeg", thumb_body)
 
-    monkeypatch.setenv("SEASTART_FFPROBE_BIN", ffprobe)
-    monkeypatch.setenv("SEASTART_FFMPEG_BIN", ffmpeg)
+    monkeypatch.setenv("SEASTAR_FFPROBE_BIN", ffprobe)
+    monkeypatch.setenv("SEASTAR_FFMPEG_BIN", ffmpeg)
     monkeypatch.setenv("FAKE_LOG", str(call_log))
     monkeypatch.setenv("FAKE_PROBE_OK", "1" if ffprobe_ok else "0")
     monkeypatch.setenv("FAKE_FFMPEG_OK", "1" if ffmpeg_ok else "0")

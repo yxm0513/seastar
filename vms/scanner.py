@@ -6,7 +6,7 @@ ScannerWorker is a single thread that:
   * schedules automatic incremental scans from settings,
   * uses vms.ingest for the expensive md5/ffprobe/thumbnail work.
 
-Safety rails: managed-root marker (.seastart-root), missing-file grace period,
+Safety rails: managed-root marker (.seastar-root), missing-file grace period,
 file fingerprints (size + mtime_ns), incremental updates that keep record ids and
 URLs stable, and no pruning when the root/mount is unavailable.
 """
@@ -353,8 +353,8 @@ class ScannerWorker(threading.Thread):
             return
         if trigger == "manual" and library.marker_bootstrap_allowed():
             if not library.ensure_root_marker(root):
-                raise RuntimeError("video root marker (.seastart-root) is missing and could not be created")
-            logs.append("Created managed-root marker .seastart-root")
+                raise RuntimeError("video root marker (.seastar-root) is missing and could not be created")
+            logs.append("Created managed-root marker .seastar-root")
             return
         if trigger == "manual":
             raise RuntimeError(

@@ -155,7 +155,7 @@ def render_config(port, api_port, streams, flat, slots=None, gate=None, ffmpeg=N
 
 def validate_media_type(text, binary=None, timeout=8):
     """Validate YAML with 'mediamtx --validate-conf'. Returns (ok, message)."""
-    if os.environ.get("SEASTART_MEDIAMTX_VALIDATE", "1") == "0":
+    if os.environ.get("SEASTAR_MEDIAMTX_VALIDATE", "1") == "0":
         return True, "validation disabled"
     binary = binary or config.mediamtx_bin()
     if not binary or (not shutil.which(binary) and not os.path.isfile(binary)):

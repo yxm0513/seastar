@@ -554,7 +554,7 @@
       "disabledHintAdmin": "自动扫描未开启，新文件或变更不会自动入库。",
       "enableLink": "去设置开启",
       "settingsLink": "打开设置",
-      "sentinelHint": "已启用根目录标记保护：自动扫描要求 <video_root>/.seastart-root 存在，缺失时会安全失败且不会清理记录；手动扫描可以创建该标记。",
+      "sentinelHint": "已启用根目录标记保护：自动扫描要求 <video_root>/.seastar-root 存在，缺失时会安全失败且不会清理记录；手动扫描可以创建该标记。",
       "unavailable": "自动扫描状态暂不可用",
       "seconds": "{0} 秒",
       "minutes": "{0} 分钟",
@@ -567,7 +567,7 @@
     "failure": {
       "title": "扫描 #{0} 失败",
       "hint": "请检查扫描日志；如为存储或权限问题，请先修复后再试。",
-      "sentinelHint": "检测到根目录标记或挂载问题：自动扫描在标记缺失或根目录不可读时不会清理任何记录。请确认视频目录已挂载，并检查 <video_root>/.seastart-root 是否存在。"
+      "sentinelHint": "检测到根目录标记或挂载问题：自动扫描在标记缺失或根目录不可读时不会清理任何记录。请确认视频目录已挂载，并检查 <video_root>/.seastar-root 是否存在。"
     },
     "states": {
       "queued": "排队中",
@@ -756,7 +756,7 @@
       "scan_auto_enabled": "Agent 空闲时按下方间隔自动执行增量扫描。关闭后只能手动扫描。",
       "scan_interval_seconds": "自动扫描间隔（30 秒–24 小时）。手动扫描不会重置计划。",
       "scan_on_startup": "Agent 启动后不久自动执行一次扫描。",
-      "scan_require_root_marker": "自动扫描清理缺失记录前要求 <video_root>/.seastart-root 存在。手动扫描首次使用时会创建该标记；缺失时自动扫描会安全失败且不清理。",
+      "scan_require_root_marker": "自动扫描清理缺失记录前要求 <video_root>/.seastar-root 存在。手动扫描首次使用时会创建该标记；缺失时自动扫描会安全失败且不清理。",
       "scan_missing_grace_seconds": "文件缺失后保留其记录/URL 的宽限时间（0 表示立即移除）。用于避免 NFS/挂载短暂抖动导致误删。",
       "upload_enabled": "允许管理员在浏览器上传视频。上传分块续传，完成后由 Agent 入库。",
       "upload_max_file_size_gb": "单个上传会话的最大文件大小。",
@@ -933,7 +933,7 @@
     "adminExistsBody": "管理员账号已存在，但安装尚未标记为完成。请先登录，然后重新打开 /install 完成剩余步骤。",
     "goSignIn": "前往登录",
     "createTitle": "创建首个管理员",
-    "createHelp": "首次启动时服务器会输出安装令牌：环境变量 SEASTART_SETUP_TOKEN 或文件 data/setup_token.txt（权限 0600）。该令牌仅用于创建首个管理员账号。",
+    "createHelp": "首次启动时服务器会输出安装令牌：环境变量 SEASTAR_SETUP_TOKEN 或文件 data/setup_token.txt（权限 0600）。该令牌仅用于创建首个管理员账号。",
     "setupToken": "安装令牌",
     "setupTokenPlaceholder": "粘贴安装令牌",
     "username": "用户名",
@@ -952,7 +952,7 @@
     "finishTitle": "完成安装",
     "finishHelp": "网络设置已保存。完成安装后将锁定安装向导并进入应用。之后可随时使用刚创建的管理员账号登录。",
     "finishButton": "完成安装",
-    "authFailed": "安装认证失败。请检查安装令牌（服务器上的 SEASTART_SETUP_TOKEN 或 data/setup_token.txt），若管理员已存在请直接登录。",
+    "authFailed": "安装认证失败。请检查安装令牌（服务器上的 SEASTAR_SETUP_TOKEN 或 data/setup_token.txt），若管理员已存在请直接登录。",
     "serverSaid": "服务器返回：{0}",
     "requestFailed": "请求失败。",
     "setupTokenRequired": "创建首个管理员账号需要安装令牌。",

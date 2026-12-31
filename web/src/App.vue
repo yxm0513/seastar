@@ -113,7 +113,7 @@ export default {
     readStoredTheme() {
       let saved = '';
       try {
-        saved = window.localStorage.getItem('seastart-theme') || '';
+        saved = window.localStorage.getItem('seastar-theme') || '';
       } catch (e) {
         saved = '';
       }
@@ -123,7 +123,7 @@ export default {
       this.theme = value;
       document.documentElement.setAttribute('data-theme', value);
       try {
-        window.localStorage.setItem('seastart-theme', value);
+        window.localStorage.setItem('seastar-theme', value);
       } catch (e) {
         /* storage may be disabled */
       }

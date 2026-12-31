@@ -58,7 +58,7 @@ ui-smoke: ## Run the Chrome/CDP UI smoke test against a running instance (option
 	node tests/e2e.mjs
 
 docker-build: ## Build the container image
-	docker build -t seastart:latest .
+	docker build -t seastar:latest .
 
 docker-up: ## Start with Docker Compose (pulls prebuilt image, reads .env if present)
 	docker compose up -d

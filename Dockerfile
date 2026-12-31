@@ -3,7 +3,7 @@
 # SeaStar mid-term appliance image: FastAPI (uvicorn workers) + SeaStar agent
 # (MediaMTX supervisor, FFmpeg publishers, scanner, governor) in one container.
 #
-#   build:  docker build -t seastart:midterm .
+#   build:  docker build -t seastar:midterm .
 #   run:    docker compose up -d --build     (see docker-compose.yml / .env.example)
 #
 # Stages:
@@ -72,12 +72,12 @@ ENV HOME=/data \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1 \
-    SEASTART_ENV=production \
-    SEASTART_DATA_DIR=/data \
-    SEASTART_VIDEO_ROOT=/smb \
-    SEASTART_MEDIAMTX_BIN=/usr/local/bin/mediamtx \
-    SEASTART_FFMPEG_BIN=/usr/bin/ffmpeg \
-    SEASTART_FFPROBE_BIN=/usr/bin/ffprobe \
+    SEASTAR_ENV=production \
+    SEASTAR_DATA_DIR=/data \
+    SEASTAR_VIDEO_ROOT=/smb \
+    SEASTAR_MEDIAMTX_BIN=/usr/local/bin/mediamtx \
+    SEASTAR_FFMPEG_BIN=/usr/bin/ffmpeg \
+    SEASTAR_FFPROBE_BIN=/usr/bin/ffprobe \
     GUNICORN_WORKERS=2 \
     GUNICORN_THREADS=4 \
     GUNICORN_TIMEOUT=120
@@ -120,6 +120,6 @@ VOLUME ["/data", "/smb"]
 EXPOSE 3700 9100 9101 9102 9103 9104 9105 9106 9107 9108 9109
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-  CMD python -c "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('SEASTART_BE_PORT','3700')+'/healthz', timeout=3)"
+  CMD python -c "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('SEASTAR_BE_PORT','3700')+'/healthz', timeout=3)"
 
 ENTRYPOINT ["/usr/bin/tini", "--", "/app/scripts/docker-entrypoint.sh"]

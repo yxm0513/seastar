@@ -184,8 +184,8 @@ COMMON_PASSWORDS = {
     "password", "password1", "password123", "12345678", "123456789",
     "1234567890", "qwerty123", "qwertyuiop", "admin123", "admin1234",
     "letmein1", "welcome1", "welcome123", "iloveyou", "abc12345",
-    "11111111", "00000000", "changeme", "changeme1", "seastart",
-    "seastart1",
+    "11111111", "00000000", "changeme", "changeme1", "seastar",
+    "seastar1",
 }
 
 

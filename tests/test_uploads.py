@@ -273,7 +273,7 @@ def test_create_upload_with_existing_records_and_missing_marker_fails(client, ap
     assert r.status_code == 409, r.get_data(as_text=True)[:300]
     body = r.get_json()
     assert body["status"] == "fail" and body["code"] == "root_unavailable"
-    assert ".seastart-root" in body["msg"] and "records exist" in body["msg"]
+    assert ".seastar-root" in body["msg"] and "records exist" in body["msg"]
     # no side effects: marker, session, staging dir/part all absent
     assert not (video_root / library.ROOT_MARKER_NAME).exists()
     assert client.get("/uploads", headers=_h(admin)).get_json()["data"] == []
@@ -298,7 +298,7 @@ def test_create_upload_existing_records_allowed_after_marker_created(client, app
     make_rtsp(app, file="existing.mp4", path=str(video_root), md5="e" * 32, info="info", thumbnail="t.png")
     assert not (video_root / library.ROOT_MARKER_NAME).exists()
     assert _create(client, admin, filename="blocked.mp4", size=8).status_code == 409
-    # the admin creates the marker on the healthy mount (touch <root>/.seastart-root)
+    # the admin creates the marker on the healthy mount (touch <root>/.seastar-root)
     assert library.ensure_root_marker(str(video_root)) is True
     r = _create(client, admin, filename="allowed.mp4", size=8)
     assert r.status_code == 200, r.get_data(as_text=True)[:300]

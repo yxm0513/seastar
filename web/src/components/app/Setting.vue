@@ -279,7 +279,7 @@ const NOTES = {
   "scan.auto_enabled": "Agent runs incremental scans on the interval below when idle. Off = manual scans only.",
   "scan.interval_seconds": "Delay between automatic scans (30 s – 24 h). Manual scans do not reset the schedule.",
   "scan.on_startup": "Run an automatic scan shortly after the agent starts.",
-  "scan.require_root_marker": "Require <video_root>/.seastart-root before auto scans can prune. Manual scans create it on first use; without it auto scans fail safely without pruning.",
+  "scan.require_root_marker": "Require <video_root>/.seastar-root before auto scans can prune. Manual scans create it on first use; without it auto scans fail safely without pruning.",
   "scan.missing_grace_seconds": "Keep a missing file's record/URL for this long before removing it (0 = remove immediately). Protects against transient NFS/mount hiccups.",
   "upload.enabled": "Allow admins to upload videos in the browser. Uploads are chunked, resumable and ingested by the agent.",
   "upload.max_file_size_gb": "Maximum size per upload session.",

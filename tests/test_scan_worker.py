@@ -224,18 +224,18 @@ def _agent_logged_start(data_dir, timeout=15.0):
 # Config / schema / model
 # ===========================================================================
 def test_scan_stall_timeout_env_and_constructor(app, monkeypatch):
-    monkeypatch.delenv("SEASTART_SCAN_STALL_TIMEOUT", raising=False)
+    monkeypatch.delenv("SEASTAR_SCAN_STALL_TIMEOUT", raising=False)
     assert config.scan_stall_timeout() == 600.0
-    monkeypatch.setenv("SEASTART_SCAN_STALL_TIMEOUT", "12.5")
+    monkeypatch.setenv("SEASTAR_SCAN_STALL_TIMEOUT", "12.5")
     assert config.scan_stall_timeout() == 12.5
-    monkeypatch.setenv("SEASTART_SCAN_STALL_TIMEOUT", "0")
+    monkeypatch.setenv("SEASTAR_SCAN_STALL_TIMEOUT", "0")
     assert config.scan_stall_timeout() == 0.0
-    monkeypatch.setenv("SEASTART_SCAN_STALL_TIMEOUT", "-5")
+    monkeypatch.setenv("SEASTAR_SCAN_STALL_TIMEOUT", "-5")
     assert config.scan_stall_timeout() == 0.0
-    monkeypatch.setenv("SEASTART_SCAN_STALL_TIMEOUT", "not-a-number")
+    monkeypatch.setenv("SEASTAR_SCAN_STALL_TIMEOUT", "not-a-number")
     assert config.scan_stall_timeout() == 600.0
     # explicit constructor argument wins over the environment; 0 is preserved
-    monkeypatch.setenv("SEASTART_SCAN_STALL_TIMEOUT", "42")
+    monkeypatch.setenv("SEASTAR_SCAN_STALL_TIMEOUT", "42")
     assert _agent(app, scan_stall_timeout=None).scan_stall_timeout == 42.0
     assert _agent(app, scan_stall_timeout=3.5).scan_stall_timeout == 3.5
     assert _agent(app, scan_stall_timeout=0).scan_stall_timeout == 0.0
@@ -567,7 +567,7 @@ def test_real_agent_no_scan_and_once_start_no_worker(app, data_dir):
 
     # --once: runs one reconcile and exits without starting a worker
     env = os.environ.copy()
-    env.pop("SEASTART_SCAN_STALL_TIMEOUT", None)
+    env.pop("SEASTAR_SCAN_STALL_TIMEOUT", None)
     result = subprocess.run(
         [sys.executable, "-m", "vms.agent", "--once", "--no-governance"],
         cwd=REPO_ROOT, env=env, stdin=subprocess.DEVNULL,
@@ -613,8 +613,8 @@ def _fake_tools(tmp_path, *, probe_sleep=0.0):
 
 def test_real_agent_graceful_shutdown_requeues_running_scan(app, data_dir, video_root, tmp_path):
     probe, ffmpeg = _fake_tools(tmp_path, probe_sleep=1.2)
-    env_extra = {"SEASTART_FFPROBE_BIN": probe, "SEASTART_FFMPEG_BIN": ffmpeg,
-                 "SEASTART_SCAN_STALL_TIMEOUT": "15"}
+    env_extra = {"SEASTAR_FFPROBE_BIN": probe, "SEASTAR_FFMPEG_BIN": ffmpeg,
+                 "SEASTAR_SCAN_STALL_TIMEOUT": "15"}
     configure_scan(video_root)
     (video_root / "a.mp4").write_bytes(b"graceful-a")
     (video_root / "b.mp4").write_bytes(b"graceful-b")
@@ -651,8 +651,8 @@ def test_real_agent_graceful_shutdown_requeues_running_scan(app, data_dir, video
 
 def test_real_agent_watchdog_kills_stalled_scan_and_restarts(app, data_dir, video_root, tmp_path):
     probe, ffmpeg = _fake_tools(tmp_path, probe_sleep=30)
-    env_extra = {"SEASTART_FFPROBE_BIN": probe, "SEASTART_FFMPEG_BIN": ffmpeg,
-                 "SEASTART_SCAN_STALL_TIMEOUT": "2"}
+    env_extra = {"SEASTAR_FFPROBE_BIN": probe, "SEASTAR_FFMPEG_BIN": ffmpeg,
+                 "SEASTAR_SCAN_STALL_TIMEOUT": "2"}
     configure_scan(video_root)
     (video_root / "stall.mp4").write_bytes(b"stall-scan")
     scan_id = make_scan(app, state="queued", trigger="manual")
@@ -687,8 +687,8 @@ def test_real_agent_watchdog_kills_stalled_scan_and_restarts(app, data_dir, vide
 
 def test_real_agent_watchdog_fails_stalled_upload_ingestion(app, data_dir, video_root, tmp_path):
     probe, ffmpeg = _fake_tools(tmp_path, probe_sleep=30)
-    env_extra = {"SEASTART_FFPROBE_BIN": probe, "SEASTART_FFMPEG_BIN": ffmpeg,
-                 "SEASTART_SCAN_STALL_TIMEOUT": "2"}
+    env_extra = {"SEASTAR_FFPROBE_BIN": probe, "SEASTAR_FFMPEG_BIN": ffmpeg,
+                 "SEASTAR_SCAN_STALL_TIMEOUT": "2"}
     configure_scan(video_root)      # sets storage.video_root + no disk reserve
     target = video_root / "stall-upload.mp4"
     target.write_bytes(b"stall-upload-bytes")

@@ -6,11 +6,11 @@ set -euo pipefail
 
 cd /app
 export PYTHON="${PYTHON:-python}"
-export SEASTART_DATA_DIR="${SEASTART_DATA_DIR:-/data}"
-export SEASTART_VIDEO_ROOT="${SEASTART_VIDEO_ROOT:-/smb}"
-export SEASTART_MEDIAMTX_BIN="${SEASTART_MEDIAMTX_BIN:-/usr/local/bin/mediamtx}"
-export SEASTART_FFMPEG_BIN="${SEASTART_FFMPEG_BIN:-/usr/bin/ffmpeg}"
-export SEASTART_FFPROBE_BIN="${SEASTART_FFPROBE_BIN:-/usr/bin/ffprobe}"
-export SEASTART_BE_PORT="${SEASTART_BE_PORT:-3700}"
+export SEASTAR_DATA_DIR="${SEASTAR_DATA_DIR:-/data}"
+export SEASTAR_VIDEO_ROOT="${SEASTAR_VIDEO_ROOT:-/smb}"
+export SEASTAR_MEDIAMTX_BIN="${SEASTAR_MEDIAMTX_BIN:-/usr/local/bin/mediamtx}"
+export SEASTAR_FFMPEG_BIN="${SEASTAR_FFMPEG_BIN:-/usr/bin/ffmpeg}"
+export SEASTAR_FFPROBE_BIN="${SEASTAR_FFPROBE_BIN:-/usr/bin/ffprobe}"
+export SEASTAR_BE_PORT="${SEASTAR_BE_PORT:-3700}"
 
 exec ./scripts/run.sh prod

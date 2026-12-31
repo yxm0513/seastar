@@ -19,7 +19,7 @@ from vms.engine import mediamtx
 
 TRUE_BIN = shutil.which("true") or "true"
 _REPO = Path(__file__).resolve().parents[1]
-MEDIAMTX = os.environ.get("SEASTART_MEDIAMTX_BIN", "")
+MEDIAMTX = os.environ.get("SEASTAR_MEDIAMTX_BIN", "")
 if not MEDIAMTX or not os.path.isfile(MEDIAMTX):
     MEDIAMTX = str(_REPO / ".tools" / "mediamtx")
 HAS_MEDIAMTX = os.path.isfile(MEDIAMTX) and os.access(MEDIAMTX, os.X_OK)
@@ -200,7 +200,7 @@ def test_publisher_gate_invalid_max_falls_back_to_one(tmp_path):
 def test_write_instance_config_and_remove(tmp_path, monkeypatch):
     # redirect engine config dir to a temp dir for this test
     monkeypatch.setattr(config, "ENGINE_CONF_DIR", tmp_path / "engines")
-    monkeypatch.setenv("SEASTART_MEDIAMTX_VALIDATE", "0")
+    monkeypatch.setenv("SEASTAR_MEDIAMTX_VALIDATE", "0")
     text = mediamtx.render_config(19999, 19998, [{"id": 1, "path": "/v", "file": "a.mp4"}], _flat())
     ok, result = mediamtx.write_instance_config(19999, text, validate=True)
     assert ok is True and len(result) == 64

@@ -29,8 +29,8 @@ Requirements: Docker with Compose v2. Run `./scripts/quickstart.sh` (or `make qu
 
 The script:
 
-1. creates `.env` from `.env.example` and detects your LAN IP for `SEASTART_PUBLIC_IP`;
-2. pulls `ghcr.io/yxm0513/seastart:latest` (or builds locally if the image is unavailable);
+1. creates `.env` from `.env.example` and detects your LAN IP for `SEASTAR_PUBLIC_IP`;
+2. pulls `ghcr.io/yxm0513/seastar:latest` (or builds locally if the image is unavailable);
 3. starts the container, waits for `/healthz`, and prints the console URL, RTSP example and one-time setup token.
 
 Then:
@@ -40,7 +40,7 @@ Then:
 3. Pick the advertised IP (detected local addresses are offered, or type a hostname) and the first RTSP port, then finish setup.
 4. Go to **Scan** (under **Run**, `/scanner`) to index the videos, then open **Media** to preview, tag, comment, copy the RTSP URL or download them.
 
-Stop with `docker compose down`; data stays in the `seastart-data` volume and videos stay in `./videos`.
+Stop with `docker compose down`; data stays in the `seastar-data` volume and videos stay in `./videos`.
 
 Prefer the manual steps?
 
@@ -48,7 +48,7 @@ Prefer the manual steps?
 cp .env.example .env
 docker compose up -d                 # pulls the prebuilt image
 docker compose up -d --build         # or build locally from source
-docker compose logs seastart | grep -i "setup token"
+docker compose logs seastar | grep -i "setup token"
 ```
 
 ## Using the console
@@ -73,7 +73,7 @@ The header also has the language selector (**简体 / 繁体 / EN**, Simplified 
 
 ### Media library and scanning
 
-- Set `storage.video_root` and run a scan from the **Scanner** page. The first scan (or upload) on an empty library creates a `.seastart-root` sentinel marker; auto-scan is optional and refuses to prune an unmounted folder.
+- Set `storage.video_root` and run a scan from the **Scanner** page. The first scan (or upload) on an empty library creates a `.seastar-root` sentinel marker; auto-scan is optional and refuses to prune an unmounted folder.
 - Missing files enter a grace period before removal. Deleting a video moves its file to `<video_root>/deleted` (cleaned up after the configured retention days) rather than destroying it.
 - Administrators can upload files in resumable chunks; completed uploads are ingested by the agent.
 
@@ -98,8 +98,8 @@ Requirements: Python 3.10+, Node.js 22 LTS or 24, FFmpeg/FFprobe 5+, and `curl`.
 
 ```bash
 make setup        # create .venv, install Python deps, npm ci + build, download .tools/mediamtx
-export SEASTART_VIDEO_ROOT="$HOME/videos"   # library root (becomes the first-run default)
-export SEASTART_PUBLIC_IP=192.168.1.50      # advertised host in generated RTSP URLs
+export SEASTAR_VIDEO_ROOT="$HOME/videos"   # library root (becomes the first-run default)
+export SEASTAR_PUBLIC_IP=192.168.1.50      # advertised host in generated RTSP URLs
 make dev                                    # development mode: web + agent, Ctrl-C stops both
 ```
 
@@ -115,7 +115,7 @@ npm --prefix web ci --ignore-scripts --no-audit --no-fund && npm --prefix web ru
 
 ### Runtime modes
 
-| Mode | `SEASTART_ENV` | Entry point | What it does |
+| Mode | `SEASTAR_ENV` | Entry point | What it does |
 |---|---|---|---|
 | Development | `development` (default) | `make dev` / `scripts/run.sh dev` | Runs gunicorn (1 uvicorn worker) + agent against `./data` and `./videos`. Builds `web/dist` if missing; missing media binaries warn but the stack still starts. |
 | Test | `test` | `make test`, `make e2e`, `make ui-smoke` | `pytest` uses isolated temporary data/video folders and fake binaries for the fast suite; real E2E needs MediaMTX/FFmpeg; `ui-smoke` drives Chrome over CDP against a running instance. |
@@ -125,8 +125,8 @@ npm --prefix web ci --ignore-scripts --no-audit --no-fund && npm --prefix web ru
 
 - The image builds the SPA, bundles checksum-verified MediaMTX v1.22.1 and FFmpeg/FFprobe, and runs web + agent under tini as a non-root user.
 - Default ports: web `3700`, RTSP `9100-9109` (TCP/UDP). If you change `network.rtsp_port_start` or `ffserver.max_instances`, update the published range in `docker-compose.yml` too. The MediaMTX status API ports (`10100-10109`) stay loopback-only inside the container.
-- Volumes: `seastart-data` (`/data` — SQLite database, secrets, thumbnails, engine configs) and `./videos` (`/smb` — video library). Point `./videos` at an existing host directory to scan it.
-- Build and publish multi-arch (`linux/amd64`, `linux/arm64`) images to GHCR with `docker buildx build --platform linux/amd64,linux/arm64 -t ghcr.io/yxm0513/seastart:<tag> --push .`.
+- Volumes: `seastar-data` (`/data` — SQLite database, secrets, thumbnails, engine configs) and `./videos` (`/smb` — video library). Point `./videos` at an existing host directory to scan it.
+- Build and publish multi-arch (`linux/amd64`, `linux/arm64`) images to GHCR with `docker buildx build --platform linux/amd64,linux/arm64 -t ghcr.io/yxm0513/seastar:<tag> --push .`.
 - `.env.example` documents every supported environment variable. Leave secrets empty to generate them into the data volume on first start.
 
 ## Configuration
@@ -160,7 +160,7 @@ SeaStar agent (python -m vms.agent)
 | Python | 3.10+ (3.12 in Docker image) | runtime dependencies in `requirements.txt` |
 | Node.js | 22 LTS or 24 | only to build the frontend |
 | FFmpeg / FFprobe | 5+ tested | publishing, thumbnails, metadata |
-| MediaMTX | v1.22.1 pinned in Dockerfile | static binary; override with `SEASTART_MEDIAMTX_BIN` |
+| MediaMTX | v1.22.1 pinned in Dockerfile | static binary; override with `SEASTAR_MEDIAMTX_BIN` |
 | OS | Linux or macOS | Docker recommended for production |
 
 ## Testing

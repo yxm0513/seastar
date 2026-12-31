@@ -19,10 +19,10 @@ FFCONF_DIR = FIXTURES
 def _run_migration(tmp_path, *extra_args, data_dir=None, env_extra=None, legacy_db=None):
     data_dir = Path(data_dir or tmp_path / "data")
     env = os.environ.copy()
-    env["SEASTART_DATA_DIR"] = str(data_dir)
-    env["SEASTART_DB_PATH"] = str(data_dir / "db" / "seastart.db")
-    env["SEASTART_VIDEO_ROOT"] = str(tmp_path / "videos")
-    env.pop("SEASTART_SETUP_TOKEN", None)
+    env["SEASTAR_DATA_DIR"] = str(data_dir)
+    env["SEASTAR_DB_PATH"] = str(data_dir / "db" / "seastar.db")
+    env["SEASTAR_VIDEO_ROOT"] = str(tmp_path / "videos")
+    env.pop("SEASTAR_SETUP_TOKEN", None)
     if env_extra:
         env.update(env_extra)
     cmd = [
@@ -35,7 +35,7 @@ def _run_migration(tmp_path, *extra_args, data_dir=None, env_extra=None, legacy_
     proc = subprocess.run(cmd, cwd=str(Path(__file__).resolve().parents[1]), env=env,
                           capture_output=True, text=True, timeout=120)
     result = _parse_json(proc.stdout)
-    return proc, result, data_dir / "db" / "seastart.db"
+    return proc, result, data_dir / "db" / "seastar.db"
 
 
 def _parse_json(stdout):
@@ -297,11 +297,11 @@ def test_migration_handles_rows_without_ffconf_mapping_as_pending(tmp_path):
     env = os.environ.copy()
     data_dir = tmp_path / "data-pending"
     env.update({
-        "SEASTART_DATA_DIR": str(data_dir),
-        "SEASTART_DB_PATH": str(data_dir / "db" / "seastart.db"),
-        "SEASTART_VIDEO_ROOT": str(tmp_path / "videos"),
+        "SEASTAR_DATA_DIR": str(data_dir),
+        "SEASTAR_DB_PATH": str(data_dir / "db" / "seastar.db"),
+        "SEASTAR_VIDEO_ROOT": str(tmp_path / "videos"),
     })
-    env.pop("SEASTART_SETUP_TOKEN", None)
+    env.pop("SEASTAR_SETUP_TOKEN", None)
     proc = subprocess.run(
         [sys.executable, "-m", "vms.migrate_legacy", "--legacy-db", str(legacy_copy),
          "--ffconf-dir", str(empty_dir), "--video-root", str(tmp_path / "videos"), "--json"],
@@ -314,7 +314,7 @@ def test_migration_handles_rows_without_ffconf_mapping_as_pending(tmp_path):
     assert result["ok"] is True
     assert result["rtsps"] == 91
     assert result["pending"] == 1
-    db_path = data_dir / "db" / "seastart.db"
+    db_path = data_dir / "db" / "seastar.db"
     pending_rows = _rows(db_path, 'SELECT * FROM "RTSP" WHERE assignment_state = ?', ("pending",))
     assert len(pending_rows) == 1
     pending = pending_rows[0]

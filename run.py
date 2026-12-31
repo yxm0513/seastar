@@ -12,7 +12,7 @@ def start():
     utils.setup_logging()
     uvicorn.run(
         app,
-        host=os.environ.get("SEASTART_BIND", "0.0.0.0"),
+        host=os.environ.get("SEASTAR_BIND", "0.0.0.0"),
         port=config.BE_PORT,
         log_level="info",
         access_log=True,

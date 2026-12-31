@@ -37,9 +37,9 @@ if [ ! -f .env ]; then
   say "creating .env from .env.example"
   cp .env.example .env
   ip="$(detect_ip)"
-  awk -v ip="${ip}" '/^SEASTART_PUBLIC_IP=/ { print "SEASTART_PUBLIC_IP=" ip; next } { print }' .env > .env.tmp
+  awk -v ip="${ip}" '/^SEASTAR_PUBLIC_IP=/ { print "SEASTAR_PUBLIC_IP=" ip; next } { print }' .env > .env.tmp
   mv .env.tmp .env
-  say "detected SEASTART_PUBLIC_IP=${ip}"
+  say "detected SEASTAR_PUBLIC_IP=${ip}"
 fi
 
 if ! docker compose pull; then
@@ -50,16 +50,16 @@ fi
 say "starting SeaStar"
 docker compose up -d
 
-PORT="$(awk -F= '/^SEASTART_BE_PORT=/ {print $2}' .env | tail -1)"
+PORT="$(awk -F= '/^SEASTAR_BE_PORT=/ {print $2}' .env | tail -1)"
 PORT="${PORT:-3700}"
-PUBLIC_IP="$(awk -F= '/^SEASTART_PUBLIC_IP=/ {print $2}' .env | tail -1)"
+PUBLIC_IP="$(awk -F= '/^SEASTAR_PUBLIC_IP=/ {print $2}' .env | tail -1)"
 PUBLIC_IP="${PUBLIC_IP:-127.0.0.1}"
 
 say "waiting for /healthz"
 ready=0
 for _ in $(seq 1 60); do
-  if docker compose exec -T seastart python -c \
-      "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('SEASTART_BE_PORT','3700')+'/healthz', timeout=2)" \
+  if docker compose exec -T seastar python -c \
+      "import os,urllib.request; urllib.request.urlopen('http://127.0.0.1:'+os.environ.get('SEASTAR_BE_PORT','3700')+'/healthz', timeout=2)" \
       >/dev/null 2>&1; then
     ready=1
     break
@@ -68,10 +68,10 @@ for _ in $(seq 1 60); do
 done
 
 if [ "${ready}" != "1" ]; then
-  fail "healthcheck did not pass; inspect 'docker compose logs seastart'"
+  fail "healthcheck did not pass; inspect 'docker compose logs seastar'"
 fi
 
-TOKEN="$(docker compose exec -T seastart cat /data/setup_token.txt 2>/dev/null | tr -d '\r\n' || true)"
+TOKEN="$(docker compose exec -T seastar cat /data/setup_token.txt 2>/dev/null | tr -d '\r\n' || true)"
 
 cat <<MSG
 
@@ -87,12 +87,12 @@ if [ -n "${TOKEN}" ]; then
 MSG
 else
   cat <<MSG
-  Setup token: docker compose logs seastart | grep -i 'setup token'
+  Setup token: docker compose logs seastar | grep -i 'setup token'
 MSG
 fi
 cat <<MSG
 
-  Logs:        docker compose logs -f seastart
+  Logs:        docker compose logs -f seastar
   Stop:        docker compose down
 
 MSG
