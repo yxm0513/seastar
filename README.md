@@ -126,7 +126,7 @@ npm --prefix web ci --ignore-scripts --no-audit --no-fund && npm --prefix web ru
 - The image builds the SPA, bundles checksum-verified MediaMTX v1.22.1 and FFmpeg/FFprobe, and runs web + agent under tini as a non-root user.
 - Default ports: web `3700`, RTSP `9100-9109` (TCP/UDP). If you change `network.rtsp_port_start` or `ffserver.max_instances`, update the published range in `docker-compose.yml` too. The MediaMTX status API ports (`10100-10109`) stay loopback-only inside the container.
 - Volumes: `seastart-data` (`/data` — SQLite database, secrets, thumbnails, engine configs) and `./videos` (`/smb` — video library). Point `./videos` at an existing host directory to scan it.
-- Pushing a `v*` tag publishes multi-arch (`linux/amd64`, `linux/arm64`) images to GHCR via `.github/workflows/release.yml`.
+- Build and publish multi-arch (`linux/amd64`, `linux/arm64`) images to GHCR with `docker buildx build --platform linux/amd64,linux/arm64 -t ghcr.io/yxm0513/seastart:<tag> --push .`.
 - `.env.example` documents every supported environment variable. Leave secrets empty to generate them into the data volume on first start.
 
 ## Configuration
@@ -183,7 +183,6 @@ web/                 Vue 3 + Vite + Element Plus SPA (built to web/dist)
 scripts/             Local dev, Docker entrypoint and quickstart helpers
 tests/               pytest backend suite (unit/API/integration + real E2E)
                      and optional Chrome/CDP UI smoke script
-.github/workflows/   Release workflow (multi-arch image to GHCR)
 Dockerfile           single-container image (web + agent + MediaMTX + FFmpeg)
 docker-compose.yml   single-service deployment
 ```
