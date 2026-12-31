@@ -126,7 +126,7 @@ export default {
               },
             });
             this.$Message.success(this.$t("auth.register.success"));
-            this.$router.replace({ path: "/vms" }).catch(() => {});
+            this.$router.replace({ path: "/" }).catch(() => {});
           })
           .catch((error) => {
             const e = apiError(error);

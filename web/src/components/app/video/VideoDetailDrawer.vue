@@ -1,9 +1,10 @@
 <template>
-  <el-drawer v-model="visibleProxy" :with-header="false">
-    <span
-      ><H2 style="text-align: center"> {{ $t('video.info') }} </H2>
-      <pre class="details">{{ detail }} </pre>
-    </span>
+  <el-drawer
+    v-model="visibleProxy"
+    :title="$t('video.info')"
+    size="min(480px, 100vw)"
+  >
+    <pre class="details">{{ detail || '—' }}</pre>
   </el-drawer>
 </template>
 
@@ -28,3 +29,18 @@ export default {
   },
 };
 </script>
+
+<style scoped>
+.details {
+  margin: 0;
+  padding: 10px 12px;
+  white-space: pre-wrap;
+  word-break: break-word;
+  background: var(--sf-surface-2);
+  border: 1px solid var(--sf-border);
+  border-radius: 8px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--sf-ink);
+}
+</style>

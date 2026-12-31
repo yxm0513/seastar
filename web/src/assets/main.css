@@ -2,26 +2,26 @@
 
 .myhover {
   cursor: pointer;
-  color: var(--sf-fog);
-  transition: color 0.15s ease;
+  color: var(--sf-steel);
+  transition: color 0.14s ease;
 }
 .myhover:hover {
-  color: var(--sf-paper);
+  color: var(--sf-accent-text);
 }
 .page-title,
 h3.page-title {
   font-size: 18px;
-  font-weight: 500;
-  letter-spacing: -0.012em;
-  color: #ffffff;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--sf-ink);
 }
 
 .md-container {
   width: 100%;
   background: var(--sf-surface);
   border: 1px solid var(--sf-border);
-  border-radius: var(--sf-radius-lg);
-  box-shadow: none;
+  border-radius: 10px;
+  box-shadow: var(--sf-shadow-sm);
   padding: 20px 24px;
   box-sizing: border-box;
 }
@@ -37,21 +37,21 @@ h3.page-title {
 .sf-page-title {
   margin: 0;
   font-size: 18px;
-  font-weight: 500;
-  color: #ffffff;
-  letter-spacing: -0.012em;
+  font-weight: 600;
+  color: var(--sf-ink);
+  letter-spacing: 0.02em;
 }
 .sf-page-subtitle {
   margin: 4px 0 0;
   font-size: 13px;
-  color: var(--sf-text-secondary);
+  color: var(--sf-slate);
 }
 .sf-toolbar-title {
   margin: 0;
   font-size: 15px;
-  font-weight: 500;
-  color: #ffffff;
-  letter-spacing: -0.011em;
+  font-weight: 600;
+  color: var(--sf-ink);
+  letter-spacing: 0.02em;
 }
 .sf-toolbar-sub {
   font-size: 12px;

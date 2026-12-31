@@ -127,7 +127,7 @@
               </el-button>
             </template>
             <template v-else-if="item.state === 'incomplete'">
-              <el-button size="small" type="primary" plain @click="pickFiles">
+              <el-button size="small" type="primary" plain :disabled="uploadsDisabled" @click="pickResumeFile(item)">
                 {{ $t('upload.actions.selectFile') }}
               </el-button>
               <el-button size="small" plain @click="cancelItem(item)">
@@ -226,6 +226,7 @@ export default {
       configLoaded: false,
       uploadEnabled: true,
       maxFileSizeGb: 0,
+      resumeTarget: null,
     };
   },
   computed: {
@@ -477,7 +478,32 @@ export default {
         this.$Message.warning(this.$t('upload.alerts.disabled'));
         return;
       }
+      this.resumeTarget = null;
       if (this.$refs.fileInput) this.$refs.fileInput.click();
+    },
+    pickResumeFile(item) {
+      if (this.uploadsDisabled) {
+        this.$Message.warning(this.$t('upload.alerts.disabled'));
+        return;
+      }
+      this.resumeTarget = item;
+      if (this.$refs.fileInput) this.$refs.fileInput.click();
+    },
+    resumeFile(item, file) {
+      if (!file || !item) return;
+      if (!this.items.some((it) => it.uid === item.uid)) return;
+      if (file.name !== item.name || Number(file.size) !== Number(item.size)) {
+        this.$Message.warning(this.$t('upload.errors.resumeMismatch'));
+        return;
+      }
+      item.file = file;
+      item.pauseRequested = false;
+      item.cancelRequested = false;
+      item.error = "";
+      item.errorCode = "";
+      item.state = "waiting";
+      this.$Message.info(this.$t('upload.resumed', [file.name]));
+      this.pump();
     },
     onZoneClick() {
       if (this.uploadsDisabled) return;
@@ -485,7 +511,13 @@ export default {
     },
     onFileInput(event) {
       const files = event.target && event.target.files ? event.target.files : [];
-      this.addFiles(files);
+      const target = this.resumeTarget;
+      this.resumeTarget = null;
+      if (target) {
+        this.resumeFile(target, files && files[0]);
+      } else {
+        this.addFiles(files);
+      }
       if (event.target) event.target.value = "";
     },
     onDragEnter() {
@@ -888,7 +920,7 @@ export default {
     },
     openVideos(item) {
       this.$router
-        .push({ path: "/vms", query: { search_value: item.name } })
+        .push({ path: "/media", query: { search_value: item.name } })
         .catch(() => {});
     },
   },
@@ -942,7 +974,7 @@ export default {
 }
 .drop-zone.dragging {
   border-color: var(--sf-lime);
-  background: rgba(228, 242, 34, 0.06);
+  background: rgba(20, 184, 166, 0.08);
 }
 .drop-zone.disabled {
   opacity: 0.6;
@@ -955,7 +987,7 @@ export default {
 .drop-title {
   font-size: 14px;
   font-weight: 500;
-  color: #ffffff;
+  color: var(--sf-ink);
   margin: 8px 0 2px;
 }
 .drop-hint {
@@ -974,7 +1006,7 @@ export default {
 .queue-title {
   font-weight: 500;
   font-size: 14px;
-  color: #ffffff;
+  color: var(--sf-ink);
 }
 .upload-list {
   min-height: 60px;
@@ -987,12 +1019,12 @@ export default {
   background: var(--sf-surface);
 }
 .item-ingested {
-  border-color: rgba(39, 166, 68, 0.3);
+  border-color: rgba(20, 184, 166, 0.3);
   background: var(--sf-success-soft);
 }
 .item-failed,
 .item-error {
-  border-color: rgba(235, 87, 87, 0.3);
+  border-color: rgba(220, 38, 38, 0.25);
   background: var(--sf-danger-soft);
 }
 .upload-top {
@@ -1019,7 +1051,7 @@ export default {
 .file-name {
   font-weight: 500;
   font-size: 13px;
-  color: #ffffff;
+  color: var(--sf-ink);
   word-break: break-all;
 }
 .file-meta {
@@ -1058,7 +1090,7 @@ export default {
 }
 .empty-state {
   text-align: center;
-  color: var(--sf-mist);
+  color: var(--sf-ink);
   padding: 30px 16px;
   border: 1px dashed var(--sf-border);
   border-radius: 8px;

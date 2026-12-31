@@ -21,11 +21,11 @@
           </el-tag>
         </template>
       </el-table-column>
-      <el-table-column :label="$t('users.role') + ' / ' + $t('users.passwordBtn')" min-width="210">
+      <el-table-column :label="$t('users.actions')" min-width="210">
         <template #default="{ row }">
           <div class="row-actions">
             <el-button text size="small" @click="openPassword(row)">
-              <i class="fas fa-edit"></i> {{ $t('users.passwordBtn') }}
+              <i class="fas fa-key"></i> {{ $t('users.passwordBtn') }}
             </el-button>
             <el-button
               v-if="row.name !== currentUserName"
@@ -50,11 +50,10 @@
           </div>
         </template>
       </el-table-column>
+      <template #empty>
+        <div v-if="!loadError" class="empty-state">{{ $t('users.empty') }}</div>
+      </template>
     </el-table>
-
-    <div v-if="!loading && !users.length && !loadError" class="empty-state">
-      {{ $t('users.empty') }}
-    </div>
 
     <!-- Add user -->
     <el-dialog
@@ -66,7 +65,7 @@
     >
       <el-alert v-if="actionError" type="error" :title="actionError" :closable="false" show-icon class="mb" />
       <el-alert type="info" :title="$t('users.addInfo')" :closable="false" class="mb" />
-      <el-form :model="addForm" :rules="addRules" ref="addForm" label-width="120px" size="small" @submit.prevent="submitAdd">
+      <el-form :model="addForm" :rules="addRules" ref="addForm" label-position="top" size="small" @submit.prevent="submitAdd" @keyup.enter="submitAdd">
         <el-form-item :label="$t('users.username')" prop="username">
           <el-input v-model="addForm.username" autocomplete="off" />
         </el-form-item>
@@ -97,7 +96,7 @@
       custom-class="users-dialog"
     >
       <el-alert v-if="actionError" type="error" :title="actionError" :closable="false" show-icon class="mb" />
-      <el-form :model="pwdForm" :rules="pwdRules" ref="pwdForm" label-width="120px" size="small" @submit.prevent="submitPassword">
+      <el-form :model="pwdForm" :rules="pwdRules" ref="pwdForm" label-position="top" size="small" @submit.prevent="submitPassword" @keyup.enter="submitPassword">
         <el-form-item :label="$t('users.user')">
           <el-input :value="pwdForm.name" disabled />
         </el-form-item>
@@ -363,13 +362,13 @@ export default {
   gap: 2px 4px;
 }
 .danger-link {
-  color: #f08a8a;
+  color: #b91c1c;
 }
 .warn-link {
-  color: #e3b662;
+  color: #b45309;
 }
 .ok-link {
-  color: #7fd89b;
+  color: var(--sf-accent-hover);
 }
 .self-hint {
   margin-left: 8px;

@@ -11,7 +11,7 @@
       >
         <i class="fas fa-bars"></i>
       </button>
-      <router-link to="/vms" class="sf-brand">
+      <router-link to="/" class="sf-brand">
         <span class="sf-brand-mark"><i class="fas fa-satellite-dish"></i></span>
         <span class="sf-brand-text">
           <span class="sf-brand-name">SeaStar</span>
@@ -24,6 +24,31 @@
         <AlertBell />
         <span class="sf-divider"></span>
         <LanguageSelector />
+        <el-dropdown trigger="click" popper-class="sf-theme-pop" @command="setTheme">
+          <button
+            type="button"
+            class="sf-theme-btn"
+            :aria-label="$t('theme.label')"
+            :title="$t('theme.label')"
+          >
+            <i class="fas fa-palette"></i>
+            <span class="sf-theme-name">{{ theme === 'grafbase' ? 'Grafbase' : 'Prisma' }}</span>
+            <i class="fas fa-chevron-down caret"></i>
+          </button>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item
+                v-for="option in themes"
+                :key="option"
+                :command="option"
+                :class="{ 'is-active': theme === option }"
+              >
+                <span>{{ option === 'grafbase' ? 'Grafbase' : 'Prisma' }}</span>
+                <i v-if="theme === option" class="fas fa-check"></i>
+              </el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
         <UserMenu />
       </div>
     </header>
@@ -47,6 +72,7 @@ import LanguageSelector from './components/LangSelect.vue';
 import Search from './components/app/Search.vue';
 import UserMenu from './components/auth/UserMenu.vue';
 import zhCn from 'element-plus/es/locale/lang/zh-cn';
+import zhTw from 'element-plus/es/locale/lang/zh-tw';
 import en from 'element-plus/es/locale/lang/en';
 import AlertBell from './components/app/AlertBell.vue';
 
@@ -59,16 +85,51 @@ export default {
     AlertBell,
   },
   data() {
-    return { navOpen: false };
+    return { navOpen: false, theme: 'prisma', themes: ['prisma', 'grafbase'] };
+  },
+  created() {
+    this.applyTheme(this.readStoredTheme());
+    this.applyLang(this.$i18n.locale);
   },
   watch: {
     '$route.fullPath'() {
       this.navOpen = false;
     },
+    '$i18n.locale'(value) {
+      this.applyLang(value);
+    },
   },
   computed: {
     elLocale() {
+      if (this.$i18n.locale === 'zh-TW') return zhTw;
       return this.$i18n.locale === 'zh' ? zhCn : en;
+    },
+  },
+  methods: {
+    applyLang(locale) {
+      const map = { zh: 'zh-CN', 'zh-TW': 'zh-TW', en: 'en' };
+      document.documentElement.lang = map[locale] || 'zh-CN';
+    },
+    readStoredTheme() {
+      let saved = '';
+      try {
+        saved = window.localStorage.getItem('seastart-theme') || '';
+      } catch (e) {
+        saved = '';
+      }
+      return this.themes.includes(saved) ? saved : 'prisma';
+    },
+    applyTheme(value) {
+      this.theme = value;
+      document.documentElement.setAttribute('data-theme', value);
+      try {
+        window.localStorage.setItem('seastart-theme', value);
+      } catch (e) {
+        /* storage may be disabled */
+      }
+    },
+    setTheme(value) {
+      if (this.themes.includes(value)) this.applyTheme(value);
     },
   },
 };
@@ -82,7 +143,7 @@ html,
   min-height: 100%;
   padding: 0;
   margin: 0;
-  background: var(--sf-void);
+  background: var(--sf-bg);
 }
 
 .sf-shell {
@@ -94,14 +155,15 @@ html,
 }
 
 .sf-header {
-  height: 56px;
-  min-height: 56px;
+  height: 60px;
+  min-height: 60px;
   background: var(--sf-carbon);
   border-bottom: 1px solid var(--sf-border);
+  box-shadow: var(--sf-shadow-sm);
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 0 20px;
+  padding: 0 24px;
   position: sticky;
   top: 0;
   z-index: 30;
@@ -117,13 +179,13 @@ html,
 .sf-brand-mark {
   width: 30px;
   height: 30px;
-  border-radius: 8px;
+  border-radius: 6px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: var(--sf-surface-2);
-  border: 1px solid var(--sf-border-strong);
-  color: var(--sf-paper);
+  background: var(--sf-brand);
+  border: 1px solid var(--sf-brand);
+  color: var(--sf-ink);
   font-size: 14px;
   flex: 0 0 auto;
 }
@@ -133,16 +195,16 @@ html,
   line-height: 1.15;
 }
 .sf-brand-name {
-  color: var(--sf-paper);
+  color: var(--sf-ink);
   font-size: 15px;
-  font-weight: 500;
-  letter-spacing: -0.011em;
+  font-weight: 600;
+  letter-spacing: 0.02em;
 }
 .sf-brand-sub {
-  color: var(--sf-text-muted);
+  color: var(--sf-steel);
   font-size: 9px;
   font-weight: 500;
-  letter-spacing: 0.12em;
+  letter-spacing: 0.1em;
 }
 
 .sf-header-right {
@@ -169,17 +231,61 @@ html,
   height: 32px;
   flex: 0 0 auto;
   border: 1px solid var(--sf-border);
-  border-radius: var(--sf-radius);
-  background: #131416;
-  color: var(--sf-mist);
+  border-radius: 6px;
+  background: #ffffff;
+  color: var(--sf-ink);
   font-size: 13px;
   cursor: pointer;
-  transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
+  transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
 }
 .sf-menu-btn:hover {
-  border-color: var(--sf-border-strong);
-  background: #1b1d20;
-  color: #ffffff;
+  border-color: var(--sf-accent-border);
+  background: var(--sf-accent-soft);
+  color: var(--sf-accent-text);
+}
+.sf-theme-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--sf-border);
+  border-radius: var(--sf-radius);
+  background: #ffffff;
+  color: var(--sf-ink);
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: border-color 0.14s ease, color 0.14s ease, background-color 0.14s ease;
+}
+.sf-theme-btn > i:first-child,
+.sf-theme-btn .caret {
+  font-size: 10px;
+  color: var(--sf-steel);
+}
+.sf-theme-btn:hover {
+  border-color: var(--sf-accent-border);
+  background: var(--sf-accent-soft);
+  color: var(--sf-accent-text);
+}
+.sf-theme-btn:hover > i {
+  color: var(--sf-accent-text);
+}
+.sf-theme-pop .el-dropdown-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+.sf-theme-pop .el-dropdown-menu__item i {
+  margin-left: auto;
+  font-size: 11px;
+}
+.sf-theme-pop .el-dropdown-menu__item.is-active {
+  color: var(--sf-accent-text);
+  background: var(--sf-accent-soft);
+  font-weight: 600;
 }
 .sf-nav-overlay {
   display: none;
@@ -187,7 +293,10 @@ html,
 
 .sf-content {
   flex: 1;
-  padding: 24px 28px 40px;
+  width: 100%;
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 24px 24px 40px;
   box-sizing: border-box;
   min-width: 0;
   overflow-x: auto;
@@ -219,7 +328,7 @@ html,
     position: fixed;
     inset: 0;
     z-index: 40;
-    background: rgba(4, 5, 6, 0.68);
+    background: rgba(29, 36, 47, 0.28);
   }
   .sf-content {
     padding: 16px;
@@ -245,6 +354,13 @@ html,
     gap: 8px;
   }
   .sf-header .sf-divider {
+    display: none;
+  }
+  .sf-theme-btn {
+    padding: 0 8px;
+  }
+  .sf-theme-name,
+  .sf-theme-btn .caret {
     display: none;
   }
   .sf-content {

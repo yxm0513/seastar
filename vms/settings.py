@@ -12,6 +12,7 @@ import json
 import logging
 import os
 import re
+from urllib.parse import urlsplit, urlunsplit
 
 from vms import config, models
 
@@ -24,7 +25,7 @@ GROUPS = ["network", "ffserver", "storage", "scan", "upload", "alerts", "governa
 
 # key, type, default, min, max, options, group, apply, advanced
 FIELDS = [
-    ("network.public_ip", "str", config.DEFAULT_PUBLIC_IP, None, None, None, "network", "new_streams", False),
+    ("network.public_ip", "str", config.DEFAULT_PUBLIC_IP, None, None, None, "network", "live", False),
     ("network.rtsp_port_start", "int", 9100, 1024, 65000, None, "network", "new_instances", False),
     ("network.status_port_start", "int", 10100, 1024, 65000, None, "network", "new_instances", True),
     ("network.egress_budget_mbps", "float", 100.0, 1.0, 100000.0, None, "network", "live", False),
@@ -73,6 +74,7 @@ FIELDS = [
     ("governance.scan_yield_ms", "int", 500, 0, 60000, None, "governance", "live", True),
     ("governance.evict_at", "enum", "never", None, None, ["never", "crit"], "governance", "live", True),
     ("governance.evict_high_priority", "bool", False, None, None, None, "governance", "live", True),
+    ("governance.auto_shrink_empty", "bool", True, None, None, None, "governance", "live", True),
 
     ("security.registration_enabled", "bool", False, None, None, None, "security", "live", False),
 ]
@@ -279,6 +281,51 @@ def get_bundle():
     }
 
 
+def _request_actor():
+    """Admin username for request-scoped settings updates, else "system"."""
+    try:
+        from vms.http import g
+        user = getattr(g, "current_user", None)
+        name = getattr(user, "name", None) if user is not None else None
+        if name:
+            return name
+    except Exception:
+        pass
+    return "system"
+
+
+def rewrite_rtsp_host(url, new_host):
+    """Return url with its rtsp:// host replaced, keeping userinfo, port and path."""
+    text = url or ""
+    parts = urlsplit(text)
+    if parts.scheme != "rtsp" or not parts.netloc:
+        return text
+    netloc = parts.netloc
+    if "@" in netloc:
+        netloc = netloc.rsplit("@", 1)[1]
+    port = ""
+    if ":" in netloc:
+        netloc, port = netloc.rsplit(":", 1)
+    if netloc == new_host and not port:
+        return text
+    rebuilt = new_host + (":" + port if port else "")
+    if "@" in parts.netloc:
+        rebuilt = parts.netloc.rsplit("@", 1)[0] + "@" + rebuilt
+    return urlunsplit(("rtsp", rebuilt, parts.path, parts.query, parts.fragment))
+
+
+def rewrite_public_ip_urls(new_host):
+    """Rewrite the host part of every stored rtsp:// URL. Returns rows changed."""
+    changed = 0
+    for row in models.RTSP.query.all():
+        current = row.rtsp or ""
+        updated = rewrite_rtsp_host(current, new_host)
+        if updated and updated != current:
+            row.rtsp = updated
+            changed += 1
+    return changed
+
+
 def update(patch, expected_revision=None):
     """Persist a partial or full settings update.
 
@@ -321,6 +368,20 @@ def update(patch, expected_revision=None):
         else:
             rev_row.value = str(new_rev)
             rev_row.updated_at = models.utcnow()
+        old_public_ip = current.get("network.public_ip")
+        new_public_ip = validated.get("network.public_ip")
+        if new_public_ip and new_public_ip != old_public_ip:
+            changed = rewrite_public_ip_urls(new_public_ip)
+            models.db.session.add(models.AuditLog(
+                action="settings.public_ip_changed",
+                target="network.public_ip",
+                actor=_request_actor(),
+                result="ok",
+                detail=json.dumps(
+                    {"old": old_public_ip, "new": new_public_ip, "updated": changed},
+                    ensure_ascii=False,
+                ),
+            ))
         models.db.session.commit()
     except Exception:
         models.db.session.rollback()

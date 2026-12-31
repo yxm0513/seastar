@@ -170,13 +170,13 @@ export function formatAgo(value) {
   const t = toMs(value);
   if (t === null) return "—";
   const s = Math.max(0, Math.floor((Date.now() - t) / 1000));
-  if (s < 5) return "just now";
-  if (s < 60) return s + "s ago";
+  if (s < 5) return i18n.global.t("time.justNow");
+  if (s < 60) return i18n.global.t("time.secondsAgo", [String(s)]);
   const m = Math.floor(s / 60);
-  if (m < 60) return m + "m ago";
+  if (m < 60) return i18n.global.t("time.minutesAgo", [String(m)]);
   const h = Math.floor(m / 60);
-  if (h < 24) return h + "h ago";
-  return Math.floor(h / 24) + "d ago";
+  if (h < 24) return i18n.global.t("time.hoursAgo", [String(h)]);
+  return i18n.global.t("time.daysAgo", [String(Math.floor(h / 24))]);
 }
 
 export function formatBytes(value) {

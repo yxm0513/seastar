@@ -54,21 +54,19 @@
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/ffservers` | 引擎实例、容量与 Agent 在线状态 |
-| POST | `/ffservers/actions` | `start` / `stop` / `restart` / `drain` / `cancel_drain` |
-| DELETE | `/ffservers/<id>` | 删除已停止的引擎实例 |
+| GET | `/engine-instances` | 引擎实例、容量与 Agent 在线状态（旧路径 `/ffservers` 仍兼容） |
+| POST | `/engine-instances/actions` | `start` / `stop` / `restart` / `drain` / `cancel_drain` / `merge` |
+| DELETE | `/engine-instances/<id>` | 删除已停止的引擎实例 |
+| GET | `/settings/interfaces` | 本机可用 IPv4、推荐地址与当前 `network.public_ip`（管理员） |
 | GET/PUT | `/settings` | 读取/更新类型化设置（管理员），更新时携带 `revision` |
 | GET | `/stats` | 缓存的系统指标与容量信息 |
 | GET | `/audit` | 审计日志（管理员） |
 | GET | `/alerts` | 告警中心：活动告警、已处理与历史记录 |
 | POST | `/alerts/<id>/ack`、`/alerts/<id>/unack` | 标记已处理 / 取消处理（管理员） |
 
-## 文档与系统
+## 系统
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/mds`、`/md/<name>` | 文档列表/正文 |
-| POST | `/md/<name>` | 创建/更新文档（管理员） |
-| DELETE | `/md/<name>` | 删除文档（管理员） |
 | GET | `/sysinfo` | 兼容用管理员摘要 |
 | GET | `/healthz` | 存活探针 |

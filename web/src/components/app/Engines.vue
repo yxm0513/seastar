@@ -1,5 +1,5 @@
 <template>
-  <div class="ffserver-page">
+  <div class="engines-page">
     <div class="page-head">
       <div>
         <h3 class="page-title">
@@ -58,6 +58,8 @@
       <el-button size="small" plain :disabled="busy || startBlocked || bulkCount('restart') === 0" @click="onBulk('restart')">{{ $t('engines.actions.restart') }}</el-button>
       <el-button size="small" plain :disabled="busy || bulkCount('drain') === 0" @click="onBulk('drain')">{{ $t('engines.actions.drain') }}</el-button>
       <el-button size="small" plain :disabled="busy || bulkCount('cancel_drain') === 0" @click="onBulk('cancel_drain')">{{ $t('engines.actions.cancelDrain') }}</el-button>
+      <el-button size="small" plain :disabled="busy || bulkCount('merge') === 0" @click="onBulk('merge')">{{ $t('engines.actions.merge') }}</el-button>
+      <el-button size="small" text :disabled="busy" @click="clearSelection">{{ $t('engines.clearSelection') }}</el-button>
     </div>
 
     <el-table
@@ -68,7 +70,7 @@
       stripe
       @selection-change="onSelectionChange"
     >
-      <el-table-column v-if="isAdmin" type="selection" width="44" />
+      <el-table-column v-if="isAdmin" type="selection" width="44" :reserve-selection="true" />
       <el-table-column :label="$t('engines.col.engine')" min-width="150">
         <template #default="{ row }">
           <div class="engine-name">{{ row.filename || row.port + ".yml" }}</div>
@@ -109,9 +111,9 @@
           <div v-if="row.started_at" class="muted small">{{ ago(row.started_at) }}</div>
         </template>
       </el-table-column>
-      <el-table-column :label="$t('engines.col.actions')" :width="isAdmin ? 316 : 80">
+      <el-table-column :label="$t('engines.col.actions')" :width="isAdmin ? 264 : 80">
         <template #default="{ row }">
-          <template v-if="isAdmin">
+          <div v-if="isAdmin" class="row-actions">
             <el-button
               v-if="canPerform(row, 'start')"
               size="small"
@@ -138,41 +140,49 @@
               :disabled="busy || startBlocked"
               @click="onAction(row, 'restart')"
             >{{ $t('engines.actions.restart') }}</el-button>
-            <el-button
-              v-if="canPerform(row, 'drain')"
-              size="small"
-              plain
-              :loading="busy && pendingRowId === row.id && pendingAction === 'drain'"
-              :disabled="busy"
-              @click="onAction(row, 'drain')"
-            >{{ $t('engines.actions.drain') }}</el-button>
-            <el-button
-              v-if="canPerform(row, 'cancel_drain')"
-              size="small"
-              plain
-              :loading="busy && pendingRowId === row.id && pendingAction === 'cancel_drain'"
-              :disabled="busy"
-              @click="onAction(row, 'cancel_drain')"
-            >{{ $t('engines.actions.cancelDrain') }}</el-button>
-            <el-button
-              v-if="canPerform(row, 'remove')"
-              size="small"
-              text
-              :disabled="busy"
-              @click="onRemove(row)"
-            >{{ $t('engines.actions.remove') }}</el-button>
-          </template>
+            <el-dropdown
+              v-if="hasMoreActions(row)"
+              trigger="click"
+              @command="(command) => onRowCommand(row, command)"
+            >
+              <el-button
+                size="small"
+                plain
+                :loading="busy && pendingRowId === row.id && isSecondaryAction(pendingAction)"
+                :disabled="busy"
+              >
+                {{ $t('engines.more') }} <i class="fas fa-caret-down"></i>
+              </el-button>
+              <template #dropdown>
+                <el-dropdown-menu>
+                  <el-dropdown-item v-if="canPerform(row, 'drain')" command="drain" :disabled="busy">
+                    {{ $t('engines.actions.drain') }}
+                  </el-dropdown-item>
+                  <el-dropdown-item v-if="canPerform(row, 'cancel_drain')" command="cancel_drain" :disabled="busy">
+                    {{ $t('engines.actions.cancelDrain') }}
+                  </el-dropdown-item>
+                  <el-dropdown-item v-if="canPerform(row, 'merge')" command="merge" :disabled="busy">
+                    {{ $t('engines.actions.merge') }}
+                  </el-dropdown-item>
+                  <el-dropdown-item v-if="canPerform(row, 'remove')" command="remove" :disabled="busy" divided>
+                    {{ $t('engines.actions.remove') }}
+                  </el-dropdown-item>
+                </el-dropdown-menu>
+              </template>
+            </el-dropdown>
+          </div>
           <span v-else class="muted">{{ $t('engines.readOnly') }}</span>
         </template>
       </el-table-column>
+      <template #empty>
+        <div v-if="!loadError" class="empty-state">
+          <i class="fas fa-microchip"></i>
+          <div class="empty-title">{{ $t('engines.emptyTitle') }}</div>
+          <div class="muted">{{ $t('engines.emptyBody') }}</div>
+          <el-button v-if="isAdmin" size="small" type="primary" class="mt" @click="$router.push('/scanner')">{{ $t('engines.goScan') }}</el-button>
+        </div>
+      </template>
     </el-table>
-
-    <div v-if="!loading && !items.length && !loadError" class="empty-state">
-      <i class="fas fa-microchip"></i>
-      <div class="empty-title">{{ $t('engines.emptyTitle') }}</div>
-      <div class="muted">{{ $t('engines.emptyBody') }}</div>
-      <el-button v-if="isAdmin" size="small" type="primary" class="mt" @click="$router.push('/vms/scan')">{{ $t('engines.goScan') }}</el-button>
-    </div>
   </div>
 </template>
 
@@ -197,7 +207,7 @@ const STATE_TYPES = {
 };
 
 export default {
-  name: "FFserver",
+  name: "Engines",
   data() {
     return {
       items: [],
@@ -316,6 +326,10 @@ export default {
           return (state === "running" || state === "starting") && desired !== "draining";
         case "cancel_drain":
           return desired === "draining" && state !== "stopping";
+        case "merge":
+          return Number(row.readers || 0) === 0
+            && Number(row.streams || 0) > 0
+            && (state === "running" || state === "stopped");
         case "remove":
           return state === "stopped" && (row.streams == null || Number(row.streams) === 0);
         default:
@@ -325,8 +339,29 @@ export default {
     onSelectionChange(rows) {
       this.selection = rows || [];
     },
+    clearSelection() {
+      this.selection = [];
+      this.$nextTick(() => {
+        if (this.$refs.table && this.$refs.table.clearSelection) {
+          this.$refs.table.clearSelection();
+        }
+      });
+    },
+    hasMoreActions(row) {
+      return ["drain", "cancel_drain", "merge", "remove"].some((action) =>
+        this.canPerform(row, action)
+      );
+    },
+    isSecondaryAction(action) {
+      return ["drain", "cancel_drain", "merge", "remove"].indexOf(action) !== -1;
+    },
+    onRowCommand(row, command) {
+      this.onAction(row, command);
+    },
     bulkCount(action) {
-      return this.selection.filter((row) => this.canPerform(row, action)).length;
+      return this.selection
+        .filter((row) => this.items.some((it) => it.id === row.id))
+        .filter((row) => this.canPerform(row, action)).length;
     },
     // --- data loading / polling -------------------------------------------
     schedule() {
@@ -352,10 +387,14 @@ export default {
       this.inFlight = true;
       if (manual || !this.loadedOnce) this.loading = true;
       try {
-        const res = await this.$axios.get("ffservers");
+        const res = await this.$axios.get("engine-instances");
         const body = res.data || {};
         const d =
           body.data && typeof body.data === "object" ? body.data : body;
+        const selectedIds = {};
+        (this.selection || []).forEach((row) => {
+          if (row && row.id != null) selectedIds[row.id] = true;
+        });
         this.items = Array.isArray(d.items) ? d.items : [];
         this.capacity = d.capacity || {};
         this.agentOnline = d.agent_online === undefined ? null : !!d.agent_online;
@@ -363,6 +402,15 @@ export default {
         this.loadError = "";
         this.lastUpdated = Date.now();
         this.loadedOnce = true;
+        if (Object.keys(selectedIds).length) {
+          // Drop reserved rows that no longer exist after polling.
+          const stale = Object.keys(selectedIds).some(
+            (id) => !this.items.some((row) => String(row.id) === String(id))
+          );
+          if (stale) {
+            this.$nextTick(() => this.clearSelection());
+          }
+        }
       } catch (error) {
         this.loadError =
           errorMessage(error, this.$t('engines.loadError')) +
@@ -404,6 +452,17 @@ export default {
         await this.sendAction(action, [row.id], { fromState: row.state, row });
         return;
       }
+      if (action === "merge") {
+        const ok = await this.confirmBox(
+          this.$t('engines.mergeTitle', [String(row.filename || row.port)]),
+          this.$t('engines.mergeBody'),
+          this.$t('engines.actions.merge'),
+          "warning"
+        );
+        if (!ok) return;
+        await this.sendAction(action, [row.id], { fromState: row.state, row });
+        return;
+      }
       const spec = this.confirmSpec(action, [row]);
       const ok = await this.confirmBox(spec.title, spec.body, spec.confirmText, spec.type);
       if (!ok) return;
@@ -421,7 +480,7 @@ export default {
       this.pendingRowId = row.id;
       this.pendingAction = "remove";
       try {
-        await this.$axios.delete("ffservers/" + encodeURIComponent(row.id));
+        await this.$axios.delete("engine-instances/" + encodeURIComponent(row.id));
         this.$Message.success(this.$t('engines.removed'));
       } catch (error) {
         this.$Message.error(errorMessage(error, this.$t('engines.removeError')));
@@ -434,13 +493,29 @@ export default {
       }
     },
     async onBulk(action) {
-      const rows = this.selection.filter((row) => this.canPerform(row, action));
+      const rows = this.selection
+        .filter((row) => this.items.some((it) => it.id === row.id))
+        .filter((row) => this.canPerform(row, action));
       if (!rows.length) {
         this.$Message.info(this.$t('engines.noEligible'));
         return;
       }
       if (action === "start" && this.startBlocked) {
         this.$Message.error(this.$t('engines.startBlockedToast'));
+        return;
+      }
+      if (action === "merge") {
+        const name = rows.length === 1
+          ? rows[0].filename || this.$t('engines.engineName', [String(rows[0].port)])
+          : this.$t('engines.engineCount', [String(rows.length)]);
+        const ok = await this.confirmBox(
+          this.$t('engines.mergeTitle', [name]),
+          this.$t('engines.mergeBody'),
+          this.$t('engines.actions.merge'),
+          "warning"
+        );
+        if (!ok) return;
+        await this.sendAction(action, rows.map((row) => row.id), { rows });
         return;
       }
       const spec = this.confirmSpec(action, rows);
@@ -535,7 +610,7 @@ export default {
           request_id: requestId(),
         };
         if (opts.fromState) payload.from_state = opts.fromState;
-        const res = await this.$axios.post("ffservers/actions", payload);
+        const res = await this.$axios.post("engine-instances/actions", payload);
         const body = res.data || {};
         const d =
           body.data && typeof body.data === "object" ? body.data : body;
@@ -549,10 +624,15 @@ export default {
             failed
               .map((r) => {
                 const err = r.error || {};
-                const text =
-                  typeof err === "string"
-                    ? err
-                    : err.code || err.msg || this.$t('engines.result.notApplied');
+                let text;
+                if (typeof err === "string") {
+                  text = err;
+                } else {
+                  const code = err.code || "";
+                  const key = "apiErrors." + code;
+                  if (code && this.$te(key)) text = this.$t(key);
+                  else text = code || err.msg || this.$t('engines.result.notApplied');
+                }
                 return (r.id != null ? "#" + r.id + " " : "") + text;
               })
               .join("; ");
@@ -564,6 +644,7 @@ export default {
             restart: this.$t('engines.toast.restartRequested'),
             drain: this.$t('engines.toast.drainRequested'),
             cancel_drain: this.$t('engines.toast.drainCancelled'),
+            merge: this.$t('engines.toast.mergeRequested'),
           };
           this.$Message.success(
             (titles[action] || this.$t('engines.toast.actionRequested')) +
@@ -577,6 +658,7 @@ export default {
         this.busy = false;
         this.pendingRowId = null;
         this.pendingAction = "";
+        if (opts.rows) this.clearSelection();
         await this.load(false);
         this.refreshStats();
       }
@@ -586,7 +668,7 @@ export default {
 </script>
 
 <style scoped>
-.ffserver-page {
+.engines-page {
   width: 100%;
 }
 .page-head {
@@ -598,6 +680,21 @@ export default {
 }
 .page-title {
   margin: 0 0 4px 0;
+}
+.head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.row-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.row-actions :deep(.el-button + .el-button) {
+  margin-left: 0;
 }
 .ml {
   margin-left: 6px;
@@ -634,7 +731,7 @@ export default {
 }
 .engine-name {
   font-weight: 500;
-  color: #ffffff;
+  color: var(--sf-ink);
 }
 .row-error {
   color: var(--sf-danger);
@@ -653,12 +750,16 @@ export default {
 .bulk-bar {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 8px;
   margin-bottom: 10px;
   padding: 8px 12px;
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--sf-surface-2);
   border: 1px solid var(--sf-border);
   border-radius: 8px;
+}
+.bulk-bar :deep(.el-button + .el-button) {
+  margin-left: 0;
 }
 .bulk-count {
   font-size: 13px;
@@ -666,8 +767,9 @@ export default {
 }
 .empty-state {
   text-align: center;
-  padding: 48px 20px;
+  padding: 40px 20px;
   color: var(--sf-fog);
+  line-height: 1.6;
 }
 .empty-state i {
   font-size: 34px;

@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from vms.http import Router, jsonify
 
-from vms import security, settings
+from vms import network, security, settings
 from vms.views._helpers import audit, control_lock, json_body, validation_error
 
 settings_mod = Router()
@@ -13,6 +13,16 @@ def _bundle_response(bundle):
     body = {"status": "ok"}
     body.update(bundle)
     return jsonify(body)
+
+
+@settings_mod.route("/settings/interfaces", methods=["GET"])
+@security.admin_required
+def settings_interfaces():
+    flat = settings.get_flat()
+    return jsonify({
+        "status": "ok",
+        "data": network.payload(flat.get("network.public_ip", "")),
+    })
 
 
 @settings_mod.route("/settings", methods=["GET"])

@@ -9,18 +9,26 @@
 </template>
 
 <script>
-import i18n from '../lang/index'
-
 export default {
   name: 'LanguageSelector',
   data() {
     return {
-      selectedLanguage: this.$i18n.locale || "en",
-      languages: {
-        en: 'EN',
-        zh: i18n.t('中文'),
-      }
+      selectedLanguage: this.$i18n.locale || "zh",
     };
+  },
+  computed: {
+    languages() {
+      return {
+        zh: this.$t('language.zh'),
+        'zh-TW': this.$t('language.zhTW'),
+        en: this.$t('language.en'),
+      };
+    },
+  },
+  watch: {
+    "$i18n.locale"(value) {
+      this.selectedLanguage = value || "zh";
+    },
   },
   methods: {
     changeLanguage() {
@@ -33,15 +41,15 @@ export default {
 
 <style scoped>
 .language-selector {
-  width: 62px;
+  width: 72px;
 }
 .language-selector select {
   width: 100%;
   height: 32px;
   border: 1px solid var(--sf-border);
   border-radius: var(--sf-radius);
-  background-color: #111214;
-  color: var(--sf-mist);
+  background-color: #f3f4f6;
+  color: var(--sf-ink);
   font-family: inherit;
   font-size: 12px;
   font-weight: 500;
@@ -52,6 +60,6 @@ export default {
 .language-selector select:hover,
 .language-selector select:focus {
   border-color: var(--sf-border-strong);
-  color: #ffffff;
+  color: var(--sf-ink);
 }
 </style>

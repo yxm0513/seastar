@@ -1,82 +1,101 @@
 <template>
-  <div>
+  <div class="dashboard">
     <div class="sf-page-header">
       <div>
         <h1 class="sf-page-title">{{ $t('home.title') }}</h1>
         <p class="sf-page-subtitle">{{ $t('home.subtitle') }}</p>
       </div>
-      <span class="sf-live-badge"><i class="fas fa-circle"></i> {{ $t('home.live') }}</span>
+      <span class="sf-live-badge" :class="{ 'is-off': !stats.agent_online }">
+        <i class="fas fa-circle"></i> {{ stats.agent_online ? $t('home.live') : $t('home.offline') }}
+      </span>
     </div>
 
-    <Stat></Stat>
+    <Stat />
 
-    <div class="sf-tabs">
-      <button
-        v-for="(tab, index) in tabs"
-        :key="tab.name"
-        class="sf-tab"
-        :class="{ 'is-active': active === index }"
-        @click="active = index"
-      >
-        <i :class="tab.icon"></i>
-        <span>{{ tab.label }}</span>
-      </button>
+    <div class="dashboard-grid">
+      <section class="dash-card">
+        <h2 class="dash-card-title">{{ $t('home.quick.title') }}</h2>
+        <div class="quick-list">
+          <router-link
+            v-for="item in quickLinks"
+            :key="item.to"
+            :to="item.to"
+            class="quick-item"
+          >
+            <span class="quick-icon"><i :class="item.icon"></i></span>
+            <span class="quick-text">
+              <span class="quick-name">{{ item.label }}</span>
+              <span class="quick-desc">{{ item.desc }}</span>
+            </span>
+            <i class="fas fa-arrow-right quick-arrow"></i>
+          </router-link>
+        </div>
+      </section>
+
+      <section class="dash-card">
+        <h2 class="dash-card-title">{{ $t('home.status.title') }}</h2>
+        <div class="status-list">
+          <div class="status-row">
+            <span>{{ $t('home.status.agent') }}</span>
+            <span class="status-value" :class="stats.agent_online ? 'is-ok' : 'is-bad'">
+              {{ stats.agent_online ? $t('home.status.on') : $t('home.status.off') }}
+            </span>
+          </div>
+          <div class="status-row">
+            <span>{{ $t('home.status.mode') }}</span>
+            <span class="status-value">{{ modeLabel }}</span>
+          </div>
+          <div class="status-row">
+            <span>{{ $t('home.status.unhandled') }}</span>
+            <span class="status-value" :class="unhandled ? 'is-bad' : 'is-ok'">{{ unhandled }}</span>
+          </div>
+          <div class="status-row">
+            <span>{{ $t('home.status.handled') }}</span>
+            <span class="status-value">{{ summary.handled || 0 }}</span>
+          </div>
+        </div>
+        <router-link to="/alert-center" class="dash-link">
+          {{ $t('home.status.open') }} <i class="fas fa-arrow-right"></i>
+        </router-link>
+      </section>
     </div>
-
-    <component :is="currentComponent"></component>
   </div>
 </template>
 
 <script>
-import { defineAsyncComponent } from 'vue';
-import { EventBus } from 'components/app/event-bus';
 import Stat from 'components/app/Stat.vue';
 
-const Video = defineAsyncComponent(() => import('components/app/Video.vue'));
-const Tags = defineAsyncComponent(() => import('components/app/Tags.vue'));
-const FFserver = defineAsyncComponent(() => import('components/app/FFserver.vue'));
-
 export default {
-  components: {
-    Stat,
-    Video,
-    Tags,
-    FFserver,
-  },
-  data() {
-    return {
-      active: this.tabFromQuery(),
-    };
-  },
+  components: { Stat },
   computed: {
-    tabs() {
-      return [
-        { name: 'Video', label: this.$t('home.tabs.media'), icon: 'fas fa-film' },
-        { name: 'FFserver', label: this.$t('home.tabs.engines'), icon: 'fas fa-server' },
-        { name: 'Tags', label: this.$t('home.tabs.tags'), icon: 'fas fa-tags' },
+    stats() {
+      return (this.$store.state.system && this.$store.state.system.stats) || {};
+    },
+    summary() {
+      return this.stats.alert_summary || {};
+    },
+    unhandled() {
+      return Number(this.summary.unhandled) || 0;
+    },
+    modeLabel() {
+      const mode = this.stats.mode;
+      if (!mode) return "—";
+      const key = "home.modes." + String(mode).toLowerCase();
+      return this.$te(key) ? this.$t(key) : String(mode);
+    },
+    quickLinks() {
+      const t = (key) => this.$t(key);
+      const items = [
+        { to: '/media', icon: 'fas fa-film', label: t('nav.items.media'), desc: t('home.quick.media') },
+        { to: '/engines', icon: 'fas fa-server', label: t('nav.items.engines'), desc: t('home.quick.engines') },
+        { to: '/scanner', icon: 'fas fa-crosshairs', label: t('nav.items.scan'), desc: t('home.quick.scan') },
+        { to: '/labels', icon: 'fas fa-tags', label: t('nav.items.tags'), desc: t('home.quick.tags') },
+        { to: '/alert-center', icon: 'fas fa-bell', label: t('nav.items.alerts'), desc: t('home.quick.alerts') },
       ];
-    },
-    currentComponent() {
-      return (this.tabs[this.active] || this.tabs[0]).name;
-    },
-  },
-  watch: {
-    '$route.query.tab'(value) {
-      this.active = this.tabFromQuery(value);
-    },
-  },
-  created() {
-    EventBus.$on('change-component', (index) => {
-      this.active = index;
-    });
-  },
-  beforeUnmount() {
-    EventBus.$off('change-component');
-  },
-  methods: {
-    tabFromQuery(value = this.$route.query.tab) {
-      const index = Number(value);
-      return Number.isInteger(index) && index >= 0 && index < 3 ? index : 0;
+      if (this.$store.getters.isAdmin) {
+        items.push({ to: '/upload', icon: 'fas fa-upload', label: t('nav.items.upload'), desc: t('home.quick.upload') });
+      }
+      return items;
     },
   },
 };
@@ -87,61 +106,154 @@ export default {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 5px 11px;
-  border-radius: 999px;
-  background: rgba(39, 166, 68, 0.1);
-  border: 1px solid rgba(39, 166, 68, 0.28);
-  color: #7fd89b;
+  padding: 5px 10px;
+  border-radius: 6px;
+  background: var(--sf-accent-soft);
+  border: 1px solid var(--sf-accent-border);
+  color: var(--sf-accent-text);
   font-size: 12px;
   font-weight: 500;
 }
 .sf-live-badge i {
   font-size: 7px;
-  color: var(--sf-success);
+  color: var(--sf-accent);
+}
+.sf-live-badge.is-off {
+  background: #f9fafb;
+  border-color: var(--sf-border);
+  color: var(--sf-slate);
+}
+.sf-live-badge.is-off i {
+  color: var(--sf-fog);
 }
 
-.sf-tabs {
-  display: flex;
-  gap: 4px;
-  border-bottom: 1px solid var(--sf-border);
-  margin-bottom: 18px;
+.dashboard-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr);
+  gap: 16px;
 }
-.sf-tab {
+.dash-card {
+  background: var(--sf-paper);
+  border: 1px solid var(--sf-border);
+  border-radius: 10px;
+  padding: 20px;
+  box-shadow: var(--sf-shadow-sm);
+}
+.dash-card-title {
+  margin: 0 0 14px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--sf-ink);
+  letter-spacing: 0.02em;
+}
+.quick-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.quick-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 1px solid var(--sf-border);
+  border-radius: 6px;
+  text-decoration: none;
+  color: inherit;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+.quick-item:hover {
+  border-color: var(--sf-accent-border);
+  background: var(--sf-accent-soft);
+}
+.quick-icon {
+  width: 28px;
+  height: 28px;
+  flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 14px;
-  border: none;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--sf-text-secondary);
-  font-family: inherit;
+  justify-content: center;
+  border-radius: 6px;
+  border: 1px solid var(--sf-border);
+  background: var(--sf-bone);
+  color: var(--sf-accent-text);
+  font-size: 12px;
+}
+.quick-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.quick-name {
   font-size: 13px;
-  font-weight: 500;
-  letter-spacing: -0.011em;
-  cursor: pointer;
-  transition: color 0.16s ease, border-color 0.16s ease;
+  font-weight: 600;
+  color: var(--sf-ink);
 }
-.sf-tab i {
+.quick-desc {
   font-size: 11px;
-  opacity: 0.85;
+  color: var(--sf-slate);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.sf-tab:hover {
-  color: #ffffff;
-}
-.sf-tab.is-active {
-  color: #ffffff;
-  border-bottom-color: var(--sf-lime);
+.quick-arrow {
+  margin-left: auto;
+  font-size: 10px;
+  color: var(--sf-fog);
 }
 
-@media (max-width: 600px) {
-  .sf-tabs {
-    flex-wrap: wrap;
-    gap: 0 2px;
+.status-list {
+  display: flex;
+  flex-direction: column;
+}
+.status-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--sf-border);
+  font-size: 13px;
+  color: var(--sf-slate);
+}
+.status-row:first-child {
+  padding-top: 0;
+}
+.status-value {
+  font-weight: 600;
+  color: var(--sf-ink);
+  font-variant-numeric: tabular-nums;
+}
+.status-value.is-ok {
+  color: var(--sf-accent-text);
+}
+.status-value.is-bad {
+  color: #dc2626;
+}
+.dash-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 14px;
+  color: var(--sf-accent-text);
+  font-size: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+.dash-link:hover {
+  color: var(--sf-accent-hover);
+}
+
+@media (max-width: 960px) {
+  .dashboard-grid {
+    grid-template-columns: 1fr;
   }
-  .sf-tab {
-    padding: 9px 10px;
-    font-size: 12px;
+}
+@media (max-width: 640px) {
+  .quick-list {
+    grid-template-columns: 1fr;
+  }
+  .dash-card {
+    padding: 16px;
   }
 }
 </style>

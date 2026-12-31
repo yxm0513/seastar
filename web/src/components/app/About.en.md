@@ -1,24 +1,26 @@
 # SeaStar
 
-SeaStar is a self-hosted video library and on-demand RTSP streaming console. It indexes video files from a managed folder, organizes them with tags and comments, and publishes any selected video as an RTSP stream through MediaMTX and FFmpeg.
+SeaStar is a self-hosted video library and on-demand RTSP console. It indexes videos from a managed folder (or receives browser uploads), organizes them with tags and comments, and publishes them as `rtsp://<host>:<port>/<video_id>` streams through MediaMTX and FFmpeg.
 
-## Core features
+## What you can do
 
-- **Media library**: scan or upload videos, browse thumbnails and metadata, search, tag, comment, download and delete.
-- **On-demand RTSP**: MediaMTX engine instances are started on demand, one per configured port, with FFmpeg publishers launched only while a stream has readers.
-- **Resumable uploads**: large files are uploaded in chunks with pause/resume support and optional SHA-256 verification.
-- **Scheduling and safety**: manual and automatic incremental scans, missing-file grace period, and a root sentinel marker that prevents an unmounted storage path from being pruned.
-- **Accounts and access control**: first-run setup token, administrator and regular user roles, optional self-service registration, login throttling, token revocation on logout and password change, and an audit log.
-- **Operations**: typed runtime settings with revision checks, an alert center (active alerts, acknowledgement and history), resource governance levels, backups through the data directory, and single-container Docker deployment.
+- **Manage the library**: scan a folder or upload in resumable chunks, browse thumbnails and video metadata, search, tag, comment, download and delete. Deleting moves files to a trash folder instead of destroying them.
+- **On-demand RTSP**: FFmpeg publishers start only while a client is watching and stop when nobody is connected, saving CPU and bandwidth.
+- **Manage engines**: MediaMTX instances are created and filled automatically per RTSP port. From **Engines** you can start, stop, restart, drain or merge them. Merging moves streams to another running engine and warns that RTSP URLs will change; empty instances are reclaimed after a grace period.
+- **Pick the advertised address**: first-run setup and **Settings → Network & RTSP** list available local IPv4 addresses for selection or allow typing a hostname. Changing the address rewrites every stored RTSP URL immediately.
+- **Accounts and security**: first-run setup token, administrator and regular roles, optional self-service registration, login throttling, token invalidation on password change or logout, and an audit log.
+- **Alerts and governance**: the alert center shows active alerts, lets admins mark them handled and keeps history; resource governance runs in observe, manual or auto mode.
+- **Languages and themes**: Simplified Chinese, Traditional Chinese and English (Simplified Chinese by default), plus Prisma and Grafbase themes switchable from the header.
 
 ## Roles
 
-- **Administrator**: manages users, registration policy, system settings, alert handling, engines, scans, uploads, deletion, and audit logs.
-- **Regular user**: browses and searches the library, edits tags and comments for existing videos, and views documents.
+- **Administrator**: manages users and registration policy, system settings, scans and uploads, media deletion, engine controls and merging, alert handling, and audit logs.
+- **Regular user**: browses and searches the library, views and copies RTSP URLs, edits tags and comments on existing videos, and views alerts.
 
 ## Deployment notes
 
-- State, secrets, SQLite database, thumbnails and engine configuration live under `SEASTART_DATA_DIR` (default `./data` locally, `/data` in Docker).
-- Video files live under the configured library root (`storage.video_root`, default `/smb` in Docker).
+- State, secrets, the SQLite database, thumbnails and engine configuration live under `SEASTART_DATA_DIR` (default `./data` locally, `/data` in Docker).
+- Video files live under `storage.video_root` (default `/smb` in Docker, mounted from `./videos`).
 - RTSP clients connect to `rtsp://<public_ip>:<port>/<video_id>`.
-- Put the service behind TLS when exposing it outside a trusted network; configure `SEASTART_CORS_ORIGINS` only if a separate browser origin must call the API.
+- Easiest deployment: run `./scripts/quickstart.sh` (or `make quickstart`). It creates `.env`, detects the host IP, starts the container and prints the console URL plus the setup token.
+- Put the service behind HTTPS/TLS when exposing it outside a trusted network. RTSP ports are not individually authenticated; restrict them with firewall rules if needed. Configure `SEASTART_CORS_ORIGINS` only when a separate browser origin must call the API.

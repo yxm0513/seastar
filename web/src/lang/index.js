@@ -1,17 +1,23 @@
 import { createI18n } from 'vue-i18n';
 import zh from './zh.json';
+import zhTW from './zh-TW.json';
 import en from './en.json';
 import enLocale from 'element-plus/es/locale/lang/en';
 import zhLocale from 'element-plus/es/locale/lang/zh-cn';
+import zhTWLocale from 'element-plus/es/locale/lang/zh-tw';
 
 const messages = {
   zh: { ...zh, ...zhLocale },
+  'zh-TW': { ...zhTW, ...zhTWLocale },
   en: { ...en, ...enLocale },
 };
 
+const SUPPORTED = ['zh', 'zh-TW', 'en'];
+const stored = localStorage.getItem('lang');
+
 const i18n = createI18n({
   legacy: true,
-  locale: localStorage.getItem('lang') || 'en',
+  locale: SUPPORTED.includes(stored) ? stored : 'zh',
   messages,
   silentTranslationWarn: true,
   fallbackLocale: 'en',

@@ -49,7 +49,7 @@
         ref="pwdForm"
         :model="pwd"
         :rules="pwdRules"
-        label-width="140px"
+        label-position="top"
         size="small"
         @submit.prevent="submitPassword"
       >
@@ -233,8 +233,8 @@ export default {
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: #1e2024;
-  color: var(--sf-bone);
+  background: var(--sf-surface-2);
+  color: var(--sf-ink);
   font-weight: 500;
   font-size: 12px;
   line-height: 30px;
@@ -253,7 +253,7 @@ export default {
 .username {
   padding: 4px 16px 8px;
   font-weight: 500;
-  color: #ffffff;
+  color: var(--sf-ink);
   white-space: nowrap;
 }
 .role-tag {

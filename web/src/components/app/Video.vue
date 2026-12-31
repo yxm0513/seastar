@@ -1,18 +1,98 @@
 <template>
   <div class="table-container">
-      <el-dropdown class="dropdown">
-        <el-button class="dropbtn" type="success" plain size="small">{{$t('批量')}} <i class="fas fa-caret-right "></i></el-button>
-        <template #dropdown>
-        <el-dropdown-menu class="dropdown-menu">
-          <el-dropdown-item>
-            <span @click="batchUpdate" :disabled="selected.length == 0">{{$t('更新')}}</span>
-          </el-dropdown-item>
-          <el-dropdown-item v-if="isAdmin">
-            <span @click="batchDelete" :disabled="selected.length == 0">{{$t('删除')}}</span>
-          </el-dropdown-item>
-        </el-dropdown-menu>
-        </template>
-      </el-dropdown>
+      <div class="table-toolbar desktop-toolbar">
+        <span v-if="selected.length" class="selected-note">
+          {{ $t('video.selectedCount', [String(selected.length)]) }}
+        </span>
+        <el-dropdown
+          class="dropdown"
+          trigger="click"
+          @command="onBatchCommand"
+        >
+          <el-button class="dropbtn" size="small" :disabled="selected.length === 0">
+            {{ $t('video.batchAction') }} <i class="fas fa-caret-down"></i>
+          </el-button>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item command="update">{{ $t('video.batchEdit') }}</el-dropdown-item>
+              <el-dropdown-item v-if="isAdmin" command="delete" divided>{{ $t('video.batchDelete') }}</el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
+      </div>
+
+      <div v-loading="loading" class="mobile-view">
+        <div class="mobile-bar">
+          <label class="mobile-select-all">
+            <input
+              type="checkbox"
+              :checked="videos.length > 0 && selected.length === videos.length"
+              :disabled="!videos.length"
+              @change="toggleSelectAll($event.target.checked)"
+            />
+            {{ $t('video.selectAll') }} ({{ selected.length }}/{{ videos.length }})
+          </label>
+          <div class="mobile-batch">
+            <el-button size="small" :disabled="selected.length === 0" @click="batchUpdate">{{ $t('video.batchEdit') }}</el-button>
+            <el-button v-if="isAdmin" size="small" type="danger" plain :disabled="selected.length === 0" @click="batchDelete">{{ $t('video.batchDelete') }}</el-button>
+          </div>
+        </div>
+        <p v-if="!videos.length" class="mobile-empty">{{ $t('video.noData') }}</p>
+        <article v-for="row in videos" :key="row.id" class="media-card">
+          <div class="media-card-head">
+            <label class="media-card-title">
+              <input type="checkbox" :value="row" v-model="selected" />
+              <span :title="row.file">{{ row.file }}</span>
+            </label>
+            <el-tag v-if="isPending(row)" size="small" type="info" effect="plain">{{ $t('video.pending') }}</el-tag>
+            <el-tag v-if="isMissing(row)" size="small" type="warning" effect="plain">{{ $t('video.missing') }}</el-tag>
+          </div>
+          <div class="media-card-rtsp">
+            <span class="media-card-label">{{ $t('video.rtsp') }}</span>
+            <template v-if="row.rtsp">
+              <span class="media-card-url" :title="row.rtsp">{{ row.rtsp }}</span>
+              <button type="button" class="media-card-copy" :title="$t('video.copyRtsp')" @click="copyText(row.rtsp)">
+                <i class="fas fa-copy"></i>
+              </button>
+            </template>
+            <span v-else class="muted">{{ isPending(row) ? $t('video.pendingAssignment') : '—' }}</span>
+          </div>
+          <div v-if="row.tags && row.tags.trim()" class="media-card-tags">
+            <el-tag v-for="tag in row.tags.split(',')" :key="tag" size="small" effect="plain">{{ tag.trim() }}</el-tag>
+          </div>
+          <div class="media-card-actions">
+            <button type="button" class="media-card-btn" @click="toggleMobilePreview(row)">
+              <i class="fas fa-play"></i> {{ expandedMobileId === row.id ? $t('video.hidePreview') : $t('video.preview') }}
+            </button>
+            <button type="button" class="media-card-btn" @click="editVideo(row)">
+              <i class="fas fa-tags"></i> {{ $t('video.edit') }}
+            </button>
+            <button
+              v-if="isAdmin && last_action != 'getDeletedVideos'"
+              type="button"
+              class="media-card-btn danger"
+              @click="deleteVideo(row.id, row.file)"
+            >
+              <i class="fas fa-trash"></i> {{ $t('video.delete') }}
+            </button>
+          </div>
+          <div v-if="expandedMobileId === row.id" class="media-card-preview">
+            <video :src="get_video_url(row)" controls class="media-card-video"></video>
+            <dl class="media-card-meta">
+              <div><dt>{{ $t('video.scanId') }}</dt><dd>{{ row.scan_id }}</dd></div>
+              <div><dt>{{ $t('video.engineConfig') }}</dt><dd>{{ row.ff_conf || '—' }}</dd></div>
+              <div><dt>{{ $t('video.path') }}</dt><dd>{{ row.path }}</dd></div>
+              <div><dt>{{ $t('video.comments') }}</dt><dd>{{ row.comments || '—' }}</dd></div>
+              <div><dt>{{ $t('video.sameFileRtsp') }}</dt><dd>{{ md5_rtsp.join(', ') || '—' }}</dd></div>
+              <div>
+                <dt>{{ $t('video.expandDetails') }}</dt>
+                <dd><el-link type="primary" @click="get_detail(row.id)">{{ $t('查看') }}</el-link></dd>
+              </div>
+            </dl>
+          </div>
+        </article>
+      </div>
+
       <el-table
         :data="videos"
         ref="table"
@@ -26,17 +106,17 @@
         <el-table-column type="selection" width="55"> </el-table-column>
         <el-table-column type="expand">
           <template #default="props">
-            <el-row>
-              <el-col :span="12">
+            <el-row :gutter="12">
+              <el-col :xs="24" :sm="12">
                 <video
                   :src="get_video_url(props.row)"
                   class="video"
                   id="video"
                   controls
-                  style="width: 95%; height: 95%"
+                  style="width: 100%; max-height: 320px; background: #000"
                 ></video>
               </el-col>
-              <el-col :span="12">
+              <el-col :xs="24" :sm="12">
             <el-descriptions
               class="margin-top"
               :column="1"
@@ -69,16 +149,16 @@
                 {{ props.row.comments }}
               </el-descriptions-item>
               <el-descriptions-item>
-                <template #label>{{$t('同一文件的RTSP')}}</template>
-                {{ md5_rtsp }}
+                <template #label>{{ $t('video.sameFileRtsp') }}</template>
+                {{ md5_rtsp.join(', ') || '—' }}
               </el-descriptions-item>
               <el-descriptions-item>
-                <template #label>{{$t('详情：')}}</template>
+                <template #label>{{ $t('video.expandDetails') }}</template>
                 <el-link
-                  type="info"
+                  type="primary"
                   @click="get_detail(props.row.id)"
-                  style="font-size: 0.7rem"
-                  >{{$t('查看')}}</el-link
+                  style="font-size: 12px"
+                  >{{ $t('查看') }}</el-link
                 >
               </el-descriptions-item>
             </el-descriptions>
@@ -92,7 +172,7 @@
               <el-image v-if="props.row.thumbnail" :src="get_image(props.row)"></el-image>
               <span v-else class="muted">{{ $t('video.noThumbnail') }}</span>
               <template #reference>
-                <span>
+                <span class="file-name-cell">
                 {{ props.row.file }}
                 <el-tag v-if="isPending(props.row)" size="small" type="info" effect="plain">{{ $t('video.pending') }}</el-tag>
                 <el-tag v-if="isMissing(props.row)" size="small" type="warning" effect="plain">{{ $t('video.missing') }}</el-tag>
@@ -104,43 +184,46 @@
         <el-table-column prop="rtsp" :label="$t('video.rtsp')" sortable>
           <template #default="{ row }">
             <template v-if="row.rtsp">
-              <el-link :underline="false">{{ row.rtsp }}</el-link>
-              <i
-                style="margin-left: 4px; cursor: pointer"
-                class="fas fa-copy"
+              <span class="rtsp-text" :title="row.rtsp">{{ row.rtsp }}</span>
+              <button
+                type="button"
+                class="copy-btn"
                 :title="$t('video.copyRtsp')"
                 @click="copyText(row.rtsp)"
-              ></i>
+              >
+                <i class="fas fa-copy"></i>
+              </button>
             </template>
             <span v-else class="muted">
               {{ isPending(row) ? $t('video.pendingAssignment') : '—' }}
             </span>
           </template>
         </el-table-column>
-        <el-table-column :label="$t('标签')" sortable>
+        <el-table-column prop="tags" :label="$t('video.tags')" sortable>
           <template v-slot="scope">
-            <div v-if="scope.row.tags && scope.row.tags.trim() !== ''">
+            <div v-if="scope.row.tags && scope.row.tags.trim() !== ''" class="tag-list">
             <el-tag
               v-for="tag in scope.row.tags.split(',')"
               :key="tag"
-              style="margin: 0px 2px;"
+              size="small"
+              effect="plain"
+              style="margin: 1px 2px;"
             >
               {{ tag.trim() }}
             </el-tag>
             </div>
       </template>
         </el-table-column>
-        <el-table-column :label="$t('执行')" width="100px">
+        <el-table-column :label="$t('video.actions')" width="96">
           <template #default="props">
             <span
-              style="color: var(--sf-fog); margin-right: 10px"
-              class="myhover sf-action"
+              class="myhover sf-action action-icon"
+              :title="$t('video.edit')"
               @click="editVideo(props.row)"
               ><i class="fas fa-tags"></i
             ></span>
             <span
-              style="color: var(--sf-danger)"
-              class="myhover"
+              class="myhover action-icon danger"
               :title="$t('video.deleteAdmin')"
               @click="deleteVideo(props.row.id, props.row.file)"
               v-if="isAdmin && last_action != 'getDeletedVideos'"
@@ -148,12 +231,16 @@
             ></span>
           </template>
         </el-table-column>
+        <template #empty>
+          <div class="table-empty">{{ $t('video.noData') }}</div>
+        </template>
       </el-table>
       <div class="pagination-container">
         <el-pagination
           background
           layout="prev, pager, next"
           @current-change="getChange"
+          :current-page="page"
           :page-size="pageSize"
           :total="total"
         >
@@ -165,7 +252,7 @@
         :form="form"
         v-model:tag="tag"
         v-model:tags="tags"
-        :form-label-width="formLabelWidth"
+        :saving="saving"
         @submit="submitVideo(form.id)"
         @close="handleCloseEdit"
       />
@@ -176,8 +263,8 @@
         v-model:tag="tag"
         v-model:tags="tags"
         v-model:comments="form.comments"
-        :form-label-width="formLabelWidth"
-        @hide-update="batchUpdateVisible = false"
+        :saving="saving"
+        @hide-update="closeBatchUpdate"
         @hide-delete="batchDeleteVisible = false"
         @update-submit="batchUpdateSubmit"
         @delete-submit="batchDeleteSubmit"
@@ -186,7 +273,6 @@
 </template>
 
 <script>
-import i18n from '../../lang/index'
 import { encodePath, errorMessage, mediaUrl } from '../../utils/api';
 import VideoDetailDrawer from './video/VideoDetailDrawer.vue';
 import VideoEditDialog from './video/VideoEditDialog.vue';
@@ -205,6 +291,7 @@ export default {
       editVisible: false,
       batchUpdateVisible: false,
       batchDeleteVisible: false,
+      saving: false,
       video_info: {},
       videos: [],
       selected: [],
@@ -227,10 +314,11 @@ export default {
       md5_rtsp: [],
       drawer: false,
       detail: "",
+      expandedMobileId: null,
     };
   },
   created:function() {
-    // Support landing on /vms with ?search_value=... (Search is in the header
+    // Support landing on /media with ?search_value=... (Search is in the header
     // on every page, so the component may be created with a search already set).
     if (this.$route.query && this.$route.query.search_value) {
       this.$store.commit("set_search", this.$route.query.search_value);
@@ -260,14 +348,25 @@ export default {
     isMissing(row) {
       return !!row && row.state === "missing";
     },
-    copyText(text) {
-      const input = document.createElement('input');
-      input.value = text;
-      document.body.appendChild(input);
-      input.select();
-      document.execCommand('copy');
-      document.body.removeChild(input);
-      this.$message.success(this.$t('video.copied'));
+    async copyText(text) {
+      if (!text) return;
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(text);
+        } else {
+          const input = document.createElement('input');
+          input.value = text;
+          input.style.position = 'fixed';
+          input.style.opacity = '0';
+          document.body.appendChild(input);
+          input.select();
+          document.execCommand('copy');
+          document.body.removeChild(input);
+        }
+        this.$message.success(this.$t('video.copied'));
+      } catch (e) {
+        this.$message.error(this.$t('video.copyFailed'));
+      }
     },
     get_detail(id) {
       var that = this;
@@ -279,116 +378,196 @@ export default {
           that.drawer = true;
         })
         .catch((error) => {
-          that.$Message.error(errorMessage(error, that.$t('video.loadDetailError')));
+          that.$message.error(errorMessage(error, that.$t('video.loadDetailError')));
         });
     },
     getRowKeys(row) {
         return row.id;
     },
-    handleExpandChange(row) {
-      const id = row.id;
-      const lastId = this.expands[0];
-      this.expands = id === lastId ? [] : [id];
-      this.getMd5RTSP(row);
+    handleExpandChange(row, expandedRows) {
+      const rows = Array.isArray(expandedRows) ? expandedRows : [];
+      const open = rows.some((r) => r.id === row.id);
+      this.expands = open ? [row.id] : [];
+      this.md5_rtsp = [];
+      if (open) this.getMd5RTSP(row);
     },
     getMd5RTSP(row) {
-      var that = this;
+      if (!row || !row.md5) {
+        this.md5_rtsp = [];
+        return;
+      }
       this.$axios
         .get("md5/" + row.md5)
         .then((res) => {
-          that.md5_rtsp = [];
-
-          res.data.data.forEach(function (r) {
-            that.md5_rtsp.push(r.rtsp);
-          });
+          const body = res.data || {};
+          const list = Array.isArray(body.data) ? body.data : [];
+          this.md5_rtsp = list.map((r) => r.rtsp).filter(Boolean);
         })
-        .catch((error) => {
-          console.log(error);
+        .catch(() => {
+          this.md5_rtsp = [];
         });
     },
     handleSelectionChange(val) {
       this.selected = val;
     },
-    batchUpdate() {
-      if(this.selected.length > 0){
-        this.batchUpdateVisible = true;
-        const files = this.selected.map(function (element) {
-          return element.file;
-        });
-        this.form.files = files;
-      }else{
-        this.$Message.info(i18n.t('请先选择文件'));
+    toggleSelectAll(checked) {
+      this.selected = checked ? this.videos.slice() : [];
+    },
+    clearSelection() {
+      this.selected = [];
+      this.$nextTick(() => {
+        if (this.$refs.table && this.$refs.table.clearSelection) {
+          this.$refs.table.clearSelection();
+        }
+      });
+    },
+    syncAfterLoad() {
+      this.clearSelection();
+      if (this.expandedMobileId != null && !this.videos.some((v) => v.id === this.expandedMobileId)) {
+        this.expandedMobileId = null;
+      }
+      if (this.expands.length && !this.videos.some((v) => v.id === this.expands[0])) {
+        this.expands = [];
+        this.md5_rtsp = [];
       }
     },
+    refreshCurrent() {
+      if (this.last_action === "search") {
+        this.search(this.page);
+      } else {
+        this.getVideos(this.page);
+      }
+    },
+    toggleMobilePreview(row) {
+      if (this.expandedMobileId === row.id) {
+        this.expandedMobileId = null;
+        this.md5_rtsp = [];
+        return;
+      }
+      this.expandedMobileId = row.id;
+      this.md5_rtsp = [];
+      this.getMd5RTSP(row);
+    },
+    onBatchCommand(command) {
+      if (!this.selected.length) {
+        this.$message.info(this.$t('video.selectFirst'));
+        return;
+      }
+      if (command === "update") this.batchUpdate();
+      else if (command === "delete") this.batchDelete();
+    },
+    batchUpdate() {
+      if (!this.selected.length) {
+        this.$message.info(this.$t('video.selectFirst'));
+        return;
+      }
+      this.tag = "";
+      this.tags = [];
+      this.form = {
+        file: "",
+        mp4: "",
+        rtsp: "",
+        tags: "",
+        comments: "",
+        files: this.selected.map((element) => element.file),
+      };
+      this.batchUpdateVisible = true;
+    },
+    closeBatchUpdate() {
+      this.batchUpdateVisible = false;
+      this.tag = "";
+      this.tags = [];
+      this.form.comments = "";
+    },
     batchUpdateSubmit() {
-      const ids = this.selected.map(function (element) {
-        return element.id;
-      });
-      this.form.tags = this.tags.map(tag => tag.text).join(',');
-      const data = { ids: ids, form: this.form };
+      if (this.saving) return;
+      const ids = this.selected.map((element) => element.id);
+      if (!ids.length) {
+        this.closeBatchUpdate();
+        return;
+      }
+      const count = ids.length;
+      const tags = this.tags.map((t) => t.text).join(",");
+      const comments = this.form.comments || "";
+      this.saving = true;
       this.$axios
-        .put("rtsps", data)
-        .then((res) => {
+        .put("rtsps", { ids: ids, form: { tags: tags, comments: comments } })
+        .then(() => {
           this.batchUpdateVisible = false;
-          if (this.last_action == "search") {
-            this.search(this.page);
-          } else if (this.last_action == "getDeletedVideos") {
-            this.getDeletedVideos();
-          } else {
-            this.getVideos(this.page);
-          }
-          this.$Message.success(i18n.t('批量更新成功'));
+          this.tag = "";
+          this.tags = [];
+          this.form.comments = "";
+          this.clearSelection();
+          this.refreshCurrent();
+          this.$message.success(this.$t('video.batchUpdated', [String(count)]));
         })
         .catch((error) => {
-          console.log(error);
+          this.$message.error(errorMessage(error, this.$t('video.updateError')));
+        })
+        .then(() => {
+          this.saving = false;
         });
     },
     batchDelete() {
-      if(this.selected.length > 0){
-        const files = this.selected.map(function (element) {
-          return element.file;
-        });
-        this.form.files = files;
-        this.batchDeleteVisible = true;
-      }else{
-        this.$Message.info(i18n.t('请先选择文件'));
+      if (!this.selected.length) {
+        this.$message.info(this.$t('video.selectFirst'));
+        return;
       }
+      this.form.files = this.selected.map((element) => element.file);
+      this.batchDeleteVisible = true;
     },
     batchDeleteSubmit() {
-      const ids = this.selected.map(function (element) {
-        return element.id;
-      });
-      const data = { ids: ids };
+      if (this.saving) return;
+      const ids = this.selected.map((element) => element.id);
+      if (!ids.length) {
+        this.batchDeleteVisible = false;
+        return;
+      }
+      const count = ids.length;
+      this.saving = true;
       this.$axios
-        .post("rtsps", data)
+        .post("rtsps", { ids: ids })
         .then((res) => {
+          const body = res.data || {};
+          const d = body.data || {};
+          const deleted = Array.isArray(d.deleted) ? d.deleted.length : count;
+          const failed = Array.isArray(d.failed) ? d.failed : [];
           this.batchDeleteVisible = false;
-          if (this.last_action == "search") {
-            this.search(this.page);
+          this.form.files = [];
+          const remaining = Math.max(0, this.total - deleted);
+          const maxPage = Math.max(1, Math.ceil(remaining / this.pageSize));
+          if (this.page > maxPage) this.page = maxPage;
+          this.clearSelection();
+          this.refreshCurrent();
+          if (failed.length) {
+            this.$message.warning(this.$t('video.batchDeletePartial', [String(deleted), String(failed.length)]));
           } else {
-            this.getVideos(this.page);
+            this.$message.success(this.$t('video.batchDeleted', [String(deleted)]));
           }
-          this.$Message.success(i18n.t('批量删除成功'));
         })
         .catch((error) => {
-          this.$Message.error(errorMessage(error, this.$t('video.batchDeleteError')));
+          this.$message.error(errorMessage(error, this.$t('video.batchDeleteError')));
+        })
+        .then(() => {
+          this.saving = false;
         });
     },
     getVideos(val) {
-      this.page = val;
+      this.page = Math.max(1, Number(val) || 1);
       this.last_action = "getVideos";
       this.loading = true;
       this.$axios
-        .get("rtsps/" + val)
+        .get("rtsps/" + this.page)
         .then((res) => {
           const d = res.data.data || {};
           this.videos = d.items || [];
           this.total = d.total || 0;
           this.loading = false;
+          this.syncAfterLoad();
         })
         .catch((error) => {
           this.loading = false;
-          this.$Message.error(errorMessage(error, this.$t('video.loadError')));
+          this.$message.error(errorMessage(error, this.$t('video.loadError')));
         });
     },
     getChange(val) {
@@ -410,31 +589,35 @@ export default {
     },
     deleteVideo(id, name) {
       this.$confirm(
-        i18n.t('此操作将删除数据库记录，并移动文件到deleted, 是否继续?'),
-        i18n.t('提示'),
+        this.$t('video.deleteConfirmBody', [name]),
+        this.$t('video.deleteConfirmTitle'),
         {
-          confirmButtonText: i18n.t('确定'),
-          cancelButtonText: i18n.t('取消'),
+          confirmButtonText: this.$t('video.deleteConfirmButton'),
+          cancelButtonText: this.$t('common.cancel'),
           type: "warning",
+          confirmButtonClass: "el-button--danger",
+          closeOnClickModal: false,
         }
       ).then(() => {
         this.$axios
           .delete("rtsp/" + id)
-          .then((res) => {
-            this.$Message.success(i18n.t('删除 {0} 成功.', [name]));
-            const index = this.videos.findIndex((video) => video.id === id);
-            if (~index) this.videos.splice(index, 1);
-            if (this.total > 0) this.total -= 1;
+          .then(() => {
+            this.$message.success(this.$t('video.deleted', [name]));
+            if (this.expandedMobileId === id) this.expandedMobileId = null;
+            const remaining = Math.max(0, this.total - 1);
+            const maxPage = Math.max(1, Math.ceil(remaining / this.pageSize));
+            if (this.page > maxPage) this.page = maxPage;
+            this.refreshCurrent();
           })
           .catch((error) => {
-            this.$Message.error(errorMessage(error, this.$t('video.deleteError')));
+            this.$message.error(errorMessage(error, this.$t('video.deleteError')));
           });
       }).catch(() => {});
     },
     editVideo(obj) {
-      this.editVisible = true;
+      this.tag = "";
       // Work on a copy so cancelling never mutates the table row.
-      this.form = Object.assign({}, obj, { files: this.form.files || [] });
+      this.form = Object.assign({}, obj, { files: [] });
       const tagText = String(obj.tags || "").trim();
       this.tags = tagText
         ? tagText
@@ -443,46 +626,54 @@ export default {
             .filter((text) => text)
             .map((text) => ({ text: text, tiClasses: ["ti-valid"] }))
         : [];
+      this.editVisible = true;
     },
     handleCloseEdit(){
       this.editVisible = false;
-      this.form.tags = this.tags.map(tag => tag.text).join(',');
+      this.tag = "";
       this.tags = [];
     },
     submitVideo(id) {
-      const payload = Object.assign({}, this.form, {
+      if (this.saving) return;
+      const payload = {
         tags: this.tags.map((tag) => tag.text).join(","),
         comments: this.form.comments || "",
-      });
-      const fileLabel = payload.file || String(id);
-      this.editVisible = false;
+      };
+      const fileLabel = this.form.file || String(id);
+      this.saving = true;
       this.$axios
         .put("rtsp/" + id, payload)
-        .then((res) => {
-          this.$Message.success(i18n.t('更新 {0} 成功.', [fileLabel]));
+        .then(() => {
+          this.editVisible = false;
+          this.tag = "";
           this.tags = [];
-          this.getVideos(this.page);
+          this.$message.success(this.$t('video.updated', [fileLabel]));
+          this.refreshCurrent();
         })
         .catch((error) => {
-          this.$Message.error(errorMessage(error, this.$t('video.updateError')));
+          this.$message.error(errorMessage(error, this.$t('video.updateError')));
+        })
+        .then(() => {
+          this.saving = false;
         });
     },
     search(val) {
       this.last_action = "search";
       this.loading = true;
-      this.page = val;
+      this.page = Math.max(1, Number(val) || 1);
       this.$axios
-        .get("search", { params: { q: this.$store.state.search_value, page: val } })
+        .get("search", { params: { q: this.$store.state.search_value, page: this.page } })
         .then((res) => {
           const body = res.data || {};
           const d = body.data !== undefined && body.data !== null ? body.data : body;
           this.videos = (d && d.items) || [];
           this.total = (d && d.total) || 0;
           this.loading = false;
+          this.syncAfterLoad();
         })
         .catch((error) => {
           this.loading = false;
-          this.$Message.error(errorMessage(error, this.$t('video.searchError')));
+          this.$message.error(errorMessage(error, this.$t('video.searchError')));
         });
     },
   },
@@ -508,14 +699,80 @@ export default {
   overflow-x: auto;
 }
 
-.dropdown {
-  float: right;
-  margin: 3px 20px;
+.table-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  margin: 2px 0 10px;
 }
-
+.selected-note {
+  font-size: 12px;
+  color: var(--sf-text-secondary);
+}
+.dropdown {
+  margin: 0;
+}
 .dropbtn {
   border-radius: 5px;
-  margin-right: 15px;
+}
+.dropbtn i {
+  margin-left: 2px;
+}
+.rtsp-text {
+  font-family: var(--sf-font-mono);
+  font-size: 12px;
+  color: var(--sf-text);
+}
+.copy-btn {
+  border: 1px solid var(--sf-border);
+  background: var(--sf-surface-2);
+  color: var(--sf-accent-text);
+  border-radius: var(--sf-radius);
+  width: 26px;
+  height: 26px;
+  margin-left: 6px;
+  cursor: pointer;
+  vertical-align: middle;
+}
+.copy-btn:hover {
+  border-color: var(--sf-border-strong);
+}
+.action-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+  margin-right: 4px;
+  color: var(--sf-text-secondary);
+}
+.action-icon:hover {
+  background: var(--sf-surface-2);
+  color: var(--sf-accent-text);
+}
+.action-icon.danger {
+  color: var(--sf-danger);
+}
+.action-icon.danger:hover {
+  color: var(--sf-danger);
+}
+.file-name-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px;
+}
+.table-empty {
+  padding: 24px 0;
+  color: var(--sf-text-secondary);
+  font-size: 13px;
 }
 .pagination-container {
   display: flex;
@@ -547,5 +804,176 @@ export default {
   flex-wrap: wrap;
   gap: 5px;
   padding: 1px;
+}
+
+.mobile-view {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .table-container {
+    overflow-x: visible;
+  }
+  .desktop-toolbar,
+  .table-container > .el-table {
+    display: none !important;
+  }
+  .mobile-view {
+    display: block;
+  }
+  .mobile-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 12px;
+    flex-wrap: wrap;
+  }
+  .mobile-select-all {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 13px;
+    color: var(--sf-text-secondary);
+    cursor: pointer;
+  }
+  .mobile-batch {
+    display: flex;
+    gap: 6px;
+  }
+  .mobile-empty {
+    padding: 24px 12px;
+    text-align: center;
+    color: var(--sf-text-secondary);
+    font-size: 13px;
+    border: 1px solid var(--sf-border);
+    border-radius: var(--sf-radius-lg);
+  }
+  .media-card {
+    background: var(--sf-surface);
+    border: 1px solid var(--sf-border);
+    border-radius: var(--sf-radius-lg);
+    padding: 12px 14px;
+    margin-bottom: 10px;
+  }
+  .media-card-head {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .media-card-title {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    flex: 1 1 100%;
+    min-width: 0;
+    font-size: 14px;
+    font-weight: 600;
+    color: var(--sf-ink);
+    cursor: pointer;
+  }
+  .media-card-title input {
+    margin-top: 2px;
+    flex: none;
+  }
+  .media-card-title span {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .media-card-rtsp {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    min-width: 0;
+  }
+  .media-card-label {
+    flex: none;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--sf-text-secondary);
+    letter-spacing: 0.03em;
+  }
+  .media-card-url {
+    flex: 1 1 auto;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-family: var(--sf-font-mono);
+    font-size: 12px;
+    color: var(--sf-text);
+  }
+  .media-card-copy {
+    flex: none;
+    border: 1px solid var(--sf-border);
+    background: var(--sf-surface-2);
+    color: var(--sf-accent-text);
+    border-radius: var(--sf-radius);
+    width: 28px;
+    height: 28px;
+    cursor: pointer;
+  }
+  .media-card-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px;
+    margin-top: 8px;
+  }
+  .media-card-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--sf-border);
+  }
+  .media-card-btn {
+    border: 1px solid var(--sf-border);
+    background: var(--sf-surface);
+    color: var(--sf-text);
+    border-radius: var(--sf-radius);
+    padding: 5px 10px;
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .media-card-btn.danger {
+    color: var(--sf-danger);
+    border-color: var(--sf-border);
+  }
+  .media-card-preview {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid var(--sf-border);
+  }
+  .media-card-video {
+    width: 100%;
+    max-height: 220px;
+    border-radius: var(--sf-radius);
+    background: #000;
+  }
+  .media-card-meta {
+    margin: 10px 0 0;
+    font-size: 12px;
+  }
+  .media-card-meta > div {
+    display: flex;
+    gap: 10px;
+    padding: 4px 0;
+    border-bottom: 1px solid var(--sf-border);
+  }
+  .media-card-meta dt {
+    flex: none;
+    width: 76px;
+    color: var(--sf-text-secondary);
+  }
+  .media-card-meta dd {
+    margin: 0;
+    min-width: 0;
+    overflow-wrap: anywhere;
+    color: var(--sf-text);
+  }
 }
 </style>

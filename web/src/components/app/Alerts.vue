@@ -42,15 +42,15 @@
 
     <div class="summary-row">
       <div class="summary-tile tone-danger">
-        <span class="tile-value">{{ summary.unhandled }}</span>
+        <span class="tile-value">{{ summary.unhandled || 0 }}</span>
         <span class="tile-label">{{ $t('alerts.summary.unhandled') }}</span>
       </div>
       <div class="summary-tile tone-warning">
-        <span class="tile-value">{{ summary.critical }}</span>
+        <span class="tile-value">{{ summary.critical || 0 }}</span>
         <span class="tile-label">{{ $t('alerts.summary.critical') }}</span>
       </div>
       <div class="summary-tile tone-success">
-        <span class="tile-value">{{ summary.handled }}</span>
+        <span class="tile-value">{{ summary.handled || 0 }}</span>
         <span class="tile-label">{{ $t('alerts.summary.handled') }}</span>
       </div>
       <div class="summary-tile tone-muted">
@@ -62,13 +62,13 @@
     <div class="filter-row">
       <el-radio-group v-model="filter" size="small">
         <el-radio-button value="open">
-          {{ $t('alerts.filters.open') }} ({{ summary.active }})
+          {{ $t('alerts.filters.open') }} ({{ summary.active || 0 }})
         </el-radio-button>
         <el-radio-button value="unhandled">
-          {{ $t('alerts.filters.unhandled') }} ({{ summary.unhandled }})
+          {{ $t('alerts.filters.unhandled') }} ({{ summary.unhandled || 0 }})
         </el-radio-button>
         <el-radio-button value="handled">
-          {{ $t('alerts.filters.handled') }} ({{ summary.handled }})
+          {{ $t('alerts.filters.handled') }} ({{ summary.handled || 0 }})
         </el-radio-button>
         <el-radio-button value="resolved">
           {{ $t('alerts.filters.resolved') }} ({{ resolved.length }})
@@ -411,7 +411,7 @@ export default {
   font-weight: 500;
   line-height: 1.1;
   letter-spacing: -0.022em;
-  color: #ffffff;
+  color: var(--sf-ink);
 }
 .tile-label {
   font-size: 12px;
@@ -457,10 +457,10 @@ export default {
   border-left-color: var(--sf-danger);
 }
 .alert-card.status-handled {
-  background: #0c0d0e;
+  background: var(--sf-surface-2);
 }
 .alert-card.status-resolved {
-  background: #0a0b0c;
+  background: var(--sf-surface-2);
   border-left-color: var(--sf-border-strong);
 }
 .alert-icon {
@@ -474,15 +474,15 @@ export default {
   font-size: 15px;
 }
 .is-warning .alert-icon {
-  background: rgba(217, 164, 65, 0.12);
-  color: #e3b662;
+  background: rgba(217, 119, 6, 0.08);
+  color: #b45309;
 }
 .is-critical .alert-icon {
-  background: rgba(235, 87, 87, 0.12);
-  color: #f08a8a;
+  background: rgba(220, 38, 38, 0.08);
+  color: #b91c1c;
 }
 .status-resolved .alert-icon {
-  background: rgba(255, 255, 255, 0.04);
+  background: rgba(29, 36, 47, 0.04);
   color: var(--sf-fog);
 }
 .alert-main {
@@ -499,11 +499,11 @@ export default {
 .alert-title {
   font-size: 14px;
   font-weight: 500;
-  color: #ffffff;
+  color: var(--sf-ink);
 }
 .alert-desc {
   font-size: 13px;
-  color: var(--sf-mist);
+  color: var(--sf-ink);
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -518,11 +518,11 @@ export default {
 .alert-note {
   margin-top: 8px;
   padding: 8px 10px;
-  background: #131416;
+  background: var(--sf-surface-2);
   border: 1px solid var(--sf-border);
   border-radius: var(--sf-radius);
   font-size: 12px;
-  color: var(--sf-mist);
+  color: var(--sf-ink);
   overflow-wrap: anywhere;
 }
 .note-label {

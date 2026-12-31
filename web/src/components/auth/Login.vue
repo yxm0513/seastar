@@ -199,7 +199,7 @@ export default {
   font-weight: 500;
   font-size: 22px;
   letter-spacing: -0.022em;
-  color: #ffffff;
+  color: var(--sf-ink);
   padding-bottom: 20px;
 }
 .login .el-card {
@@ -231,7 +231,7 @@ export default {
   top: 1px;
 }
 .login .language-select select {
-  color: var(--sf-mist);
+  color: var(--sf-ink);
 }
 .login-links {
   margin-top: 12px;
@@ -252,7 +252,7 @@ export default {
   font-weight: 500;
   font-size: 15px;
   letter-spacing: -0.011em;
-  color: #ffffff;
+  color: var(--sf-ink);
   margin-bottom: 10px;
 }
 .auth-brand-mark {
@@ -261,21 +261,21 @@ export default {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  border-radius: 8px;
-  background: var(--sf-surface-2);
-  border: 1px solid var(--sf-border-strong);
-  color: var(--sf-paper);
+  border-radius: 6px;
+  background: var(--sf-brand);
+  border: 1px solid var(--sf-brand);
+  color: #ffffff;
 }
 .login .el-button--primary {
-  background: var(--sf-lime);
-  border-color: var(--sf-lime);
-  color: #08090a;
+  background: var(--sf-brand);
+  border-color: var(--sf-brand);
+  color: #ffffff;
 }
 .login .el-button--primary:hover,
 .login .el-button--primary:focus {
   background: var(--sf-brand-hover);
   border-color: var(--sf-brand-hover);
-  color: #08090a;
+  color: #ffffff;
 }
 .login .el-input__prefix {
   background: transparent;

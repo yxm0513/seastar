@@ -95,21 +95,22 @@
           <span class="target">{{ row.target || '—' }}</span>
         </template>
       </el-table-column>
-      <el-table-column :label="$t('audit.table.result')" width="94">
+      <el-table-column :label="$t('audit.table.result')" width="102">
         <template #default="{ row }">
-          <el-tag v-if="row.result" :type="resultType(row.result)" size="small" effect="plain">
-            {{ row.result }}
+          <el-tag v-if="row.result" :type="resultType(row.result)" size="small" effect="plain" :title="row.result">
+            {{ resultLabel(row.result) }}
           </el-tag>
           <span v-else class="muted">—</span>
         </template>
       </el-table-column>
+      <template #empty>
+        <div v-if="!loadError" class="empty-state">
+          <i class="fas fa-file-alt"></i>
+          <div class="empty-title">{{ $t('audit.empty') }}</div>
+          <div class="muted">{{ $t('audit.emptyHint') }}</div>
+        </div>
+      </template>
     </el-table>
-
-    <div v-if="!loading && !rows.length && !loadError" class="empty-state">
-      <i class="fas fa-file-alt"></i>
-      <div class="empty-title">{{ $t('audit.empty') }}</div>
-      <div class="muted">{{ $t('audit.emptyHint') }}</div>
-    </div>
   </div>
 </template>
 
@@ -139,9 +140,14 @@ export default {
     resultType(result) {
       const s = String(result || "").toLowerCase();
       if (["ok", "success", "allowed", "completed", "done"].indexOf(s) !== -1) return "success";
-      if (["fail", "failed", "error", "denied", "rejected"].indexOf(s) !== -1) return "danger";
-      if (["warn", "warning", "blocked", "skipped"].indexOf(s) !== -1) return "warning";
+      if (["fail", "failed", "failure", "error", "denied", "rejected"].indexOf(s) !== -1) return "danger";
+      if (["warn", "warning", "blocked", "skipped", "throttled"].indexOf(s) !== -1) return "warning";
       return "info";
+    },
+    resultLabel(result) {
+      const code = String(result || "").toLowerCase();
+      const key = "audit.results." + code;
+      return this.$te(key) ? this.$t(key) : String(result);
     },
     prettyDetail(detail) {
       if (detail === null || detail === undefined || detail === "") return "—";
@@ -249,7 +255,7 @@ export default {
 }
 .filter-label {
   font-size: 12px;
-  color: var(--sf-fog);
+  color: var(--sf-text-secondary);
   font-weight: 500;
 }
 .filter-actions {
@@ -262,12 +268,12 @@ export default {
   margin: 0 0 8px 2px;
 }
 .action-code {
-  background: #131416;
+  background: var(--sf-surface-2);
   border: 1px solid var(--sf-border);
   padding: 1px 5px;
   border-radius: 4px;
   font-size: 12px;
-  color: var(--sf-mist);
+  color: var(--sf-ink);
   word-break: break-all;
 }
 .target {
@@ -279,15 +285,15 @@ export default {
 .detail-title {
   font-size: 12px;
   font-weight: 500;
-  color: var(--sf-fog);
+  color: var(--sf-text-secondary);
   margin-bottom: 6px;
 }
 .detail-json {
   margin: 0;
   padding: 10px;
-  background: #0b0c0d;
+  background: var(--sf-surface-2);
   border: 1px solid var(--sf-border);
-  color: var(--sf-mist);
+  color: var(--sf-ink);
   border-radius: 8px;
   font-size: 12px;
   line-height: 1.45;
@@ -298,8 +304,8 @@ export default {
 }
 .empty-state {
   text-align: center;
-  color: var(--sf-fog);
-  padding: 40px 20px;
+  color: var(--sf-text-secondary);
+  padding: 36px 20px;
 }
 .empty-state i {
   font-size: 32px;

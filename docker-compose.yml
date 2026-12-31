@@ -1,15 +1,16 @@
 # SeaStar single-container deployment: FastAPI web + agent + MediaMTX/FFmpeg.
 #
+#   ./scripts/quickstart.sh     # easiest: generates .env, detects IP, pulls & starts
+#   # or manually:
 #   cp .env.example .env        # optional: set secrets / port
-#   docker compose up -d --build
+#   docker compose up -d        # pulls ghcr.io/yxm0513/seastart:latest
+#   docker compose up -d --build # or build locally from source
 #   open http://<host>:3700/    # first-run install asks for the setup token
 #   docker compose logs seastart | grep 'Setup token'
 #
 # Volumes:
-#   seastart-data  -> /data  (SQLite DB, MediaMTX configs/logs, thumbnails, secrets)
-#   seastart-media -> /smb   (video library; storage.video_root defaults to /smb)
-# To scan an existing host directory instead of the named volume, replace the
-# /smb volume entry with `- /path/to/videos:/smb`.
+#   seastart-data -> /data   (SQLite DB, MediaMTX configs/logs, thumbnails, secrets)
+#   ./videos      -> /smb    (drop video files here; storage.video_root defaults to /smb)
 #
 # RTSP: one MediaMTX instance per port; URLs stay rtsp://<public_ip>:9100..9109/<id>.
 # The published range below must match settings network.rtsp_port_start and
@@ -22,7 +23,7 @@ services:
       dockerfile: Dockerfile
       args:
         MEDIAMTX_VERSION: v1.22.1
-    image: seastart:midterm
+    image: ghcr.io/yxm0513/seastart:latest
     container_name: seastart
     restart: unless-stopped
     # Compose reads .env (if present) for ${...} interpolation. Empty secrets
@@ -49,7 +50,7 @@ services:
       - "9100-9109:9100-9109/udp"   # RTSP (UDP) for the default 10-port range
     volumes:
       - seastart-data:/data
-      - seastart-media:/smb
+      - ./videos:/smb
     stop_grace_period: 30s
     healthcheck:
       test:
@@ -66,4 +67,3 @@ services:
 
 volumes:
   seastart-data:
-  seastart-media:

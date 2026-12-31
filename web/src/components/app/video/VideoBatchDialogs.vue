@@ -1,19 +1,27 @@
 <template>
   <div>
     <el-dialog
-      :title="$t('批量更新')"
+      :title="$t('video.batchEditTitle', [String(files.length)])"
       :close-on-click-modal="false"
+      :close-on-press-escape="!saving"
+      :show-close="!saving"
       v-model="updateProxy"
+      class="video-batch-dialog"
     >
-      <el-form :model="formModel">
-        <el-form-item :label="$t('文件名')" :label-width="formLabelWidth">
-          <div class="flex-container">
-            <span v-for="file in files" :key="file">
-              {{ file }}
-            </span>
-          </div>
+      <el-alert
+        type="info"
+        :title="$t('video.batchEditHint', [String(files.length)])"
+        :closable="false"
+        show-icon
+        class="mb"
+      />
+      <el-form :model="formModel" label-position="top" @submit.prevent="submitUpdate">
+        <el-form-item :label="$t('video.file')">
+          <ul class="batch-files">
+            <li v-for="(file, index) in files" :key="file + ':' + index" :title="file">{{ file }}</li>
+          </ul>
         </el-form-item>
-        <el-form-item :label="$t('video.tags')" :label-width="formLabelWidth">
+        <el-form-item :label="$t('video.tags')">
           <vue-tags-input
             v-model="tagProxy"
             :tags="tags"
@@ -21,37 +29,48 @@
             class="tags-input"
           />
         </el-form-item>
-        <el-form-item :label="$t('备注')" :label-width="formLabelWidth">
+        <el-form-item :label="$t('video.comments')">
           <el-input
             v-model="commentProxy"
             autocomplete="off"
             size="small"
+            :placeholder="$t('video.commentsPlaceholder')"
           ></el-input>
         </el-form-item>
       </el-form>
       <template #footer><div class="dialog-footer">
-        <el-button @click="updateProxy = false" size="small"
-          >{{ $t('取 消') }}</el-button
+        <el-button @click="updateProxy = false" size="small" :disabled="saving"
+          >{{ $t('common.cancel') }}</el-button
         >
-        <el-button type="primary" @click="$emit('update-submit')" size="small"
-          >{{ $t('确 定') }}</el-button
+        <el-button type="primary" @click="submitUpdate" size="small" :loading="saving"
+          >{{ $t('common.confirm') }}</el-button
         >
       </div></template>
     </el-dialog>
-    <el-dialog :title="deleteTitle" v-model="deleteProxy">
-      <el-form :model="formModel">
-        <el-form-item :label="$t('文件名')" :label-width="formLabelWidth">
-          <span v-for="file in files" :key="file">
-            {{ file }}
-          </span>
-        </el-form-item>
-      </el-form>
+    <el-dialog
+      :title="$t('video.batchDeleteTitle', [String(files.length)])"
+      :close-on-click-modal="false"
+      :close-on-press-escape="!saving"
+      :show-close="!saving"
+      v-model="deleteProxy"
+      class="video-batch-dialog"
+    >
+      <el-alert
+        type="warning"
+        :title="$t('video.batchDeleteHint', [String(files.length)])"
+        :closable="false"
+        show-icon
+        class="mb"
+      />
+      <ul class="batch-files">
+        <li v-for="(file, index) in files" :key="file + ':' + index" :title="file">{{ file }}</li>
+      </ul>
       <template #footer><div class="dialog-footer">
-        <el-button @click="deleteProxy = false" size="small"
-          >{{ $t('取 消') }}</el-button
+        <el-button @click="deleteProxy = false" size="small" :disabled="saving"
+          >{{ $t('common.cancel') }}</el-button
         >
-        <el-button type="primary" @click="$emit('delete-submit')" size="small"
-          >{{ $t('确 定') }}</el-button
+        <el-button type="danger" @click="submitDelete" size="small" :loading="saving"
+          >{{ $t('common.delete') }}</el-button
         >
       </div></template>
     </el-dialog>
@@ -76,6 +95,7 @@ export default {
     tag: { type: String, default: "" },
     tags: { type: Array, default: () => [] },
     comments: { type: String, default: "" },
+    saving: { type: Boolean, default: false },
     formLabelWidth: { type: String, default: "120px" },
   },
   computed: {
@@ -87,6 +107,7 @@ export default {
         return this.updateVisible;
       },
       set(value) {
+        if (!value && this.saving) return;
         if (!value) this.$emit("hide-update");
       },
     },
@@ -95,6 +116,7 @@ export default {
         return this.deleteVisible;
       },
       set(value) {
+        if (!value && this.saving) return;
         if (!value) this.$emit("hide-delete");
       },
     },
@@ -114,17 +136,50 @@ export default {
         this.$emit("update:comments", value);
       },
     },
-    deleteTitle() {
-      if (this.files) {
-        return this.$t('批量删除') + ':' + this.files.length + ' ' + this.$t('文件');
-      }
-      return "";
-    },
   },
   methods: {
     onTagsChanged(newTags) {
       this.$emit("update:tags", newTags);
     },
+    submitUpdate() {
+      if (this.saving) return;
+      this.$emit("update-submit");
+    },
+    submitDelete() {
+      if (this.saving) return;
+      this.$emit("delete-submit");
+    },
   },
 };
 </script>
+
+<style scoped>
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+.mb {
+  margin-bottom: 12px;
+}
+.batch-files {
+  list-style: none;
+  margin: 0;
+  padding: 6px 10px;
+  width: 100%;
+  max-height: 140px;
+  overflow: auto;
+  border: 1px solid var(--sf-border);
+  border-radius: var(--sf-radius);
+  background: var(--sf-surface-2);
+  font-size: 12px;
+  color: var(--sf-text);
+}
+.batch-files li {
+  padding: 2px 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--sf-font-mono);
+}
+</style>

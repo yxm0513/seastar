@@ -30,7 +30,7 @@
           ref="adminForm"
           :model="adduser"
           :rules="addRules"
-          label-width="140px"
+          label-position="top"
           size="small"
           @submit.prevent="submitAdmin"
         >
@@ -85,17 +85,15 @@
           ref="networkForm"
           :model="sysinfo"
           :rules="networkRules"
-          label-width="160px"
+          label-position="top"
           size="small"
           @submit.prevent="submitNetwork"
         >
           <el-form-item :label="$t('install.publicIp')" prop="public_ip">
-            <el-input
+            <HostIpSelect
               v-model="sysinfo.public_ip"
-              size="small"
               :placeholder="$t('install.publicIpPlaceholder')"
-              autocomplete="off"
-            ></el-input>
+            />
             <div class="muted small">
               {{ $t('install.publicIpHint') }}
             </div>
@@ -134,8 +132,10 @@
 
 <script>
 import { apiError, errorMessage } from "../../utils/api";
+import HostIpSelect from "../HostIpSelect.vue";
 
 export default {
+  components: { HostIpSelect },
   name: "Install",
   data() {
     return {
@@ -429,5 +429,17 @@ code {
   background: var(--sf-surface-2);
   padding: 1px 4px;
   border-radius: 3px;
+}
+@media (max-width: 640px) {
+  .install-page {
+    padding: 12px 0;
+  }
+  .content {
+    width: 100%;
+    margin-top: 16px;
+  }
+  .step-card {
+    padding: 4px 2px 10px;
+  }
 }
 </style>

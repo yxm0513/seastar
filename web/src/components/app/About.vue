@@ -7,13 +7,16 @@
 <script>
 import AboutEn from "./About.en.md";
 import AboutZh from "./About.zh.md";
+import AboutTw from "./About.zh-TW.md";
 
 export default {
   name: "About",
-  components: { AboutEn, AboutZh },
+  components: { AboutEn, AboutZh, AboutTw },
   computed: {
     docComponent() {
-      return this.$i18n.locale === "zh" ? "AboutZh" : "AboutEn";
+      const locale = String(this.$i18n.locale || "");
+      if (locale === "zh-TW") return "AboutTw";
+      return locale.startsWith("zh") ? "AboutZh" : "AboutEn";
     },
   },
 };

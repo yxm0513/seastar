@@ -713,6 +713,36 @@ class Agent:
                     log.info("restoring auto-evicted engine %s", target.conf_name)
                     self._audit("engine.auto_restore", target=target.conf_name)
 
+    def _shrink_empty_instances(self, flat):
+        """Stop idle empty instances so capacity is reclaimed after deletions.
+
+        Keeps at least one running instance and waits a startup grace period so
+        fresh instances awaiting assignment are not stopped.  The instance row
+        is kept for reuse or manual deletion.
+        """
+        if not bool(flat.get("governance.auto_shrink_empty", True)):
+            return
+        running = models.EngineInstance.query.filter_by(
+            observed_state="running", desired_state="running"
+        ).order_by(models.EngineInstance.port.desc()).all()
+        if len(running) <= 1:
+            return
+        now = time.time()
+        for inst in running:
+            count = models.RTSP.query.filter_by(instance_id=inst.id).count()
+            inst.stream_count = count
+            if count or int(inst.active_readers or 0):
+                continue
+            started = _epoch(inst.process_started_at)
+            if started is not None and now - started < 60.0:
+                continue
+            inst.desired_state = "stopped"
+            inst.auto_evicted = False
+            models.db.session.commit()
+            log.info("shrinking empty engine %s", inst.conf_name)
+            self._audit("engine.shrink_empty", target=inst.conf_name)
+            break
+
     # -- reconcile ----------------------------------------------------------
     def reconcile_once(self):
         flat = settings.get_flat()
@@ -741,6 +771,7 @@ class Agent:
             self._assign_and_create(flat, adm)
             self._sync_all_configs(flat)
             self._maybe_auto_scale(flat, adm)
+            self._shrink_empty_instances(flat)
             self._housekeeping(flat, now)
         except Exception:
             models.db.session.rollback()

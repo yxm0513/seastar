@@ -7,13 +7,16 @@ PIP ?= $(PYTHON) -m pip
 PYTEST ?= $(PYTHON) -m pytest
 NPM ?= npm
 
-.PHONY: help setup install install-dev tools web-install web-build web-dev dev prod agent test e2e test-all ui-smoke docker-build docker-up docker-down clean
+.PHONY: help setup quickstart install install-dev tools web-install web-build web-dev dev prod agent test e2e test-all ui-smoke docker-build docker-up docker-up-build docker-down clean
 
 help: ## Show this help
 	@awk 'BEGIN {FS = ":.*##"} /^[a-zA-Z0-9_-]+:.*##/ {printf "  %-14s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 setup: ## One-command local bootstrap (venv, deps, frontend build, MediaMTX binary)
 	./scripts/setup.sh
+
+quickstart: ## One-command Docker deployment (pulls GHCR image, prints URL & token)
+	./scripts/quickstart.sh
 
 install: ## Install runtime Python dependencies
 	$(PIP) install -r requirements.txt
@@ -57,7 +60,10 @@ ui-smoke: ## Run the Chrome/CDP UI smoke test against a running instance (option
 docker-build: ## Build the container image
 	docker build -t seastart:latest .
 
-docker-up: ## Build and start with Docker Compose (reads .env if present)
+docker-up: ## Start with Docker Compose (pulls prebuilt image, reads .env if present)
+	docker compose up -d
+
+docker-up-build: ## Build locally and start with Docker Compose
 	docker compose up -d --build
 
 docker-down: ## Stop the Docker Compose stack

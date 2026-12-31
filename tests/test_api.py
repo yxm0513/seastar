@@ -37,9 +37,10 @@ def _server_item(client, admin, instance_id):
 
 
 def _action(client, admin, action, targets, **extra):
+    path = extra.pop("path", "/ffservers/actions")
     body = {"action": action, "targets": targets}
     body.update(extra)
-    return client.post("/ffservers/actions", json=body, headers=_h(admin))
+    return client.post(path, json=body, headers=_h(admin))
 
 
 # ===========================================================================
@@ -385,30 +386,6 @@ def test_delete_user_guards_and_token_invalidations(client, admin, regular):
     assert r.status_code == 404
 
 
-def test_deleting_markdown_author_detaches_authorship(client, admin):
-    r = client.post(
-        "/user",
-        json={"username": "author", "password": "authorpass1", "admin": True},
-        headers=_h(admin),
-    )
-    assert r.status_code == 200
-    login = client.post("/login", json={"username": "author", "password": "authorpass1"})
-    author_token = login.get_json()["data"]["token"]
-    r = client.post("/md/notes", json={"content": "# notes"}, headers=_h(author_token))
-    assert r.status_code == 200
-    r = client.get("/md/notes", headers=_h(admin))
-    assert r.get_json()["data"]["created_user"] == "author"
-    r = client.delete("/user/author", headers=_h(admin))
-    assert r.status_code == 200
-    r = client.get("/md/notes", headers=_h(admin))
-    assert r.status_code == 200
-    data = r.get_json()["data"]
-    assert data["content"] == "# notes"
-    assert data["created_user"] == "" and data["updated_user"] == ""
-    # the deleted author's token is rejected
-    assert client.get("/me", headers=_h(author_token)).status_code == 401
-
-
 # ===========================================================================
 # Auth matrix
 # ===========================================================================
@@ -416,7 +393,7 @@ PROTECTED_GET = [
     "/me", "/user", "/sysinfo", "/init_admin", "/rtsps", "/rtsps/1", "/md5/abc",
     "/rtsp/1", "/tags", "/tag/alpha", "/search", "/video/1", "/thumbnail/x.png",
     "/stats", "/ffservers", "/settings", "/scans", "/scans/active", "/scans/1",
-    "/scan/1", "/mds", "/md/page",
+    "/scan/1",
 ]
 
 PROTECTED_MUTATIONS = [
@@ -435,8 +412,6 @@ PROTECTED_MUTATIONS = [
     ("POST", "/rtsps", {"ids": [1]}),
     ("PUT", "/rtsp/1", {"tags": "x"}),
     ("DELETE", "/rtsp/1", None),
-    ("POST", "/md/page", {"content": "x"}),
-    ("DELETE", "/md/page", None),
 ]
 
 
@@ -487,8 +462,6 @@ def test_non_admin_is_forbidden_from_admin_endpoints(client, admin, regular):
         ("POST", "/scans/stop", {}),
         ("POST", "/action", {"event_id": 2}),
         ("POST", "/rtsps", {"ids": [1]}),
-        ("POST", "/md/page", {"content": "x"}),
-        ("DELETE", "/md/page", None),
     ]
     for path in forbidden_get:
         r = client.get(path, headers=_h(regular))
@@ -519,8 +492,6 @@ def test_non_admin_can_read_and_edit_tags(client, app, admin, regular):
         ("GET", "/ffservers", None),
         ("GET", "/scans", None),
         ("GET", "/scans/active", None),
-        ("GET", "/mds", None),
-        ("GET", "/md/newpage", None),
     ]
     for method, path, body in allowed:
         r = _request(client, method, path, body, headers=_h(regular))
@@ -1078,17 +1049,34 @@ def test_ffserver_delete_guards(client, app, admin, regular):
     assert db_count(client.application, models.EngineInstance) == 4
     assert client.delete("/ffservers/%d" % stopped_empty, headers=_h(admin)).status_code == 404
     # deletion is audited
-    rows = audit_rows(app, "ffserver.delete")
+    rows = audit_rows(app, "engine.delete")
     assert rows and rows[-1]["target"] == str(stopped_empty)
 
 
 def test_ffserver_actions_are_audited(client, app, admin):
     inst = make_instance(app, 9100, observed="running", desired="running")
     _action(client, admin, "stop", [inst])
-    rows = audit_rows(app, "ffserver.stop")
+    rows = audit_rows(app, "engine.stop")
     assert rows
     assert rows[-1]["actor"] == "admin"
     assert rows[-1]["result"] == "ok"
+
+
+def test_engine_instances_canonical_and_legacy_routes(client, app, admin):
+    inst = make_instance(app, 9100, observed="running", desired="running")
+    for path in ("/engine-instances", "/ffservers"):
+        r = client.get(path, headers=_h(admin))
+        assert r.status_code == 200, path
+        body = r.get_json()
+        assert body["status"] == "ok"
+        items = body.get("items") or body.get("data") or []
+        assert any(item.get("id") == inst for item in items), path
+    # actions work through the canonical path too
+    r = _action(client, admin, "stop", [inst], path="/engine-instances/actions")
+    assert r.status_code == 202
+    for path in ("/engine-instances/%d" % inst, "/ffservers/%d" % inst):
+        r = client.delete(path, headers=_h(admin))
+        assert r.status_code == 409, (path, r.status_code)
 
 
 def test_legacy_ffserver_endpoint_is_gone(client, admin):
@@ -1521,9 +1509,9 @@ def test_spa_routes_vs_api_routes(client):
     assert r.status_code == 401
     assert r.is_json and r.get_json()["code"] == "invalid_credentials"
     # SPA routes (including nested ones) all serve the shell
-    for path in ("/", "/install", "/vms", "/vms/ffservers", "/vms/setting",
-                 "/vms/scan", "/vms/tags", "/vms/api", "/vms/about", "/admin/user",
-                 "/docs", "/docs/some-page"):
+    for path in ("/", "/install", "/engines", "/setting", "/scanner", "/labels",
+                 "/api", "/about", "/users", "/media", "/alert-center", "/audit-log",
+                 "/upload", "/vms", "/vms/media", "/vms/ffservers", "/admin/user"):
         r = client.get(path)
         assert r.status_code == 200, (path, r.status_code)
         assert "text/html" in r.headers.get("Content-Type", ""), path
@@ -1544,8 +1532,12 @@ def test_spa_routes_vs_api_routes(client):
     assert r.get_json()["code"] == "not_found"
     r = client.get("/ffserver/whatever")
     assert r.status_code == 404 and r.is_json
-    r = client.get("/vms/ffservers/extra")
+    r = client.get("/engines/extra")
     assert r.status_code == 200 and "text/html" in r.headers.get("Content-Type", "")
+    # Page paths must not collide with API prefixes (/tags, /ffservers, /alerts...)
+    for path in ("/tags", "/ffservers", "/alerts", "/audit", "/scan"):
+        r = client.get(path)
+        assert r.is_json, (path, r.headers.get("Content-Type"))
     # unknown non-API path serves the SPA shell
     r = client.get("/some/unknown/spa/path")
     assert r.status_code == 200

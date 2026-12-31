@@ -1,21 +1,24 @@
 <template>
   <el-dialog
-    :title="$t('更新')"
+    :title="$t('video.editTitle')"
     :close-on-click-modal="false"
+    :close-on-press-escape="!saving"
+    :show-close="!saving"
     v-model="visibleProxy"
+    class="video-edit-dialog"
     @close="$emit('close')"
   >
-    <el-form :model="form" label-position="left">
-      <el-form-item :label="$t('文件名')" :label-width="formLabelWidth">
+    <el-form :model="form" label-position="top" @submit.prevent="submit">
+      <el-form-item :label="$t('video.file')">
         <el-input
           v-model="form.file"
-          placeholder=""
           autocomplete="off"
           disabled
           size="small"
+          :title="form.file"
         ></el-input>
       </el-form-item>
-      <el-form-item :label="$t('video.tags')" :label-width="formLabelWidth">
+      <el-form-item :label="$t('video.tags')">
         <vue-tags-input
           v-model="tagProxy"
           :tags="tags"
@@ -23,18 +26,19 @@
           class="tags-input"
         />
       </el-form-item>
-      <el-form-item :label="$t('备注')" :label-width="formLabelWidth">
+      <el-form-item :label="$t('video.comments')">
         <el-input
           v-model="form.comments"
           autocomplete="off"
           size="small"
+          :placeholder="$t('video.commentsPlaceholder')"
         ></el-input>
       </el-form-item>
     </el-form>
     <template #footer><div class="dialog-footer">
-      <el-button @click="visibleProxy = false" size="small">{{ $t('取 消') }}</el-button>
-      <el-button type="primary" @click="$emit('submit')" size="small"
-        >{{ $t('确 定') }}</el-button
+      <el-button @click="visibleProxy = false" size="small" :disabled="saving">{{ $t('common.cancel') }}</el-button>
+      <el-button type="primary" @click="submit" size="small" :loading="saving"
+        >{{ $t('common.confirm') }}</el-button
       >
     </div></template>
   </el-dialog>
@@ -56,6 +60,7 @@ export default {
     form: { type: Object, required: true },
     tag: { type: String, default: "" },
     tags: { type: Array, default: () => [] },
+    saving: { type: Boolean, default: false },
     formLabelWidth: { type: String, default: "120px" },
   },
   computed: {
@@ -64,6 +69,7 @@ export default {
         return this.visible;
       },
       set(value) {
+        if (!value && this.saving) return;
         this.$emit("update:visible", value);
       },
     },
@@ -80,6 +86,18 @@ export default {
     onTagsChanged(newTags) {
       this.$emit("update:tags", newTags);
     },
+    submit() {
+      if (this.saving) return;
+      this.$emit("submit");
+    },
   },
 };
 </script>
+
+<style scoped>
+.dialog-footer {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+</style>

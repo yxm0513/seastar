@@ -29,7 +29,7 @@ log = logging.getLogger(__name__)
 API_PREFIXES = {
     "login", "logout", "register", "me", "installed", "finish", "init_admin", "user", "sysinfo",
     "rtsps", "md5", "rtsp", "tags", "tag", "search", "video", "thumbnail", "stats",
-    "ffservers", "ffserver", "settings", "scan", "scans", "action", "mds", "md",
+    "ffservers", "ffserver", "engine-instances", "settings", "scan", "scans", "action",
     "uploads", "audit", "alerts", "healthz", "metrics",
 }
 
@@ -232,10 +232,9 @@ def create_app(register_blueprints=True, testing=False):
         from vms.views.stat import stat_mod
         from vms.views.settings_api import settings_mod
         from vms.views.scans import scans_mod
-        from vms.views.markdown import md_mod
         from vms.views.uploads import uploads_mod
         from vms.views.alerts import alerts_mod
-        for router in (auth_mod, admin_mod, rtsp_mod, stat_mod, settings_mod, scans_mod, md_mod, uploads_mod, alerts_mod):
+        for router in (auth_mod, admin_mod, rtsp_mod, stat_mod, settings_mod, scans_mod, uploads_mod, alerts_mod):
             app.include_router(router)
 
     from vms.schema import ensure_schema

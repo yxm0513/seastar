@@ -8,6 +8,15 @@
           <span v-if="revision !== null"> · {{ $t('settings.revision', [String(revision)]) }}</span>
         </div>
       </div>
+      <div v-if="isAdmin" class="head-actions">
+        <el-button
+          size="small"
+          :loading="loading"
+          :disabled="saving || dirty"
+          :title="dirty ? $t('settings.unsavedTitle') : ''"
+          @click="load"
+        >{{ $t('common.refresh') }}</el-button>
+      </div>
     </div>
 
     <el-alert
@@ -120,6 +129,12 @@
                 :precision="field.precision"
                 @change="onFieldInput(field)"
               />
+              <HostIpSelect
+                v-else-if="field.key === 'network.public_ip'"
+                v-model="values[field.key]"
+                :placeholder="field.placeholder || ''"
+                @change="onFieldInput(field)"
+              />
               <el-input
                 v-else
                 v-model="values[field.key]"
@@ -165,6 +180,7 @@
 <script>
 import { ElMessage as Message } from "element-plus";
 import { apiError, errorMessage } from "../../utils/api";
+import HostIpSelect from "../HostIpSelect.vue";
 
 const GROUPS = [
   {
@@ -243,10 +259,12 @@ const LABELS = {
   "governance.scan_yield_ms": "Scan yield between files",
   "governance.evict_at": "Evict idle instances at",
   "governance.evict_high_priority": "Reserved: allow evicting high-priority instances",
+  "governance.auto_shrink_empty": "Auto-reclaim idle engine instances",
+  "security.registration_enabled": "Allow self-registration",
 };
 
 const NOTES = {
-  "network.public_ip": "Advertised host in newly generated rtsp:// URLs; existing URLs are not rewritten. No scheme, port or path.",
+  "network.public_ip": "Advertised host in rtsp:// URLs. Changing it rewrites existing URLs immediately; no scheme, port or path.",
   "network.rtsp_port_start": "First RTSP port for new engine instances. Existing instances keep their ports.",
   "network.status_port_start": "Loopback status API port start for new instances (0 disables status scraping).",
   "network.egress_budget_mbps": "100% denominator for bandwidth alerts and the egress shaping target.",
@@ -277,6 +295,8 @@ const NOTES = {
   "governance.scan_yield_ms": "Sleep between processed files; increased under load.",
   "governance.evict_at": "Lowest level at which auto mode may stop an idle instance.",
   "governance.evict_high_priority": "Reserved in v1; no priority UI.",
+  "governance.auto_shrink_empty": "Idle instances are reclaimed after the grace period (at least one instance is kept).",
+  "security.registration_enabled": "Allow visitors to create standard accounts from the login page. New accounts are never admins.",
 };
 
 const ENUM_FALLBACKS = {
@@ -340,20 +360,20 @@ function labelFor(key) {
 
 function unitFor(key, schemaUnit) {
   if (schemaUnit) return schemaUnit;
-  if (/_pct$/.test(key)) return "%";
-  if (/_mbps$/.test(key)) return "Mbit/s";
+  if (/_pct$/.test(key)) return "pct";
+  if (/_mbps$/.test(key)) return "mbps";
   if (/_kbit_per_instance$/.test(key)) return "kbit/s";
-  if (/_seconds$/.test(key) || /_s$/.test(key)) return "s";
-  if (/_ms$/.test(key)) return "ms";
+  if (/_seconds$/.test(key) || /_s$/.test(key)) return "seconds";
+  if (/_ms$/.test(key)) return "milliseconds";
   if (/_hours$/.test(key)) return "hours";
-  if (/_gb$/.test(key)) return "GB";
+  if (/_gb$/.test(key)) return "gigabytes";
   if (/_days$/.test(key)) return "days";
   if (/_instances$/.test(key)) return "processes";
   if (/_streams_per_instance$/.test(key)) return "streams";
   if (/_readers_per_stream$/.test(key)) return "readers";
   if (/_active_streams$/.test(key)) return "publishers";
-  if (/_per_min$/.test(key)) return "probes/min";
-  if (/_port_start$/.test(key)) return "port";
+  if (/_per_min$/.test(key)) return "probesPerMin";
+  if (/_port_start$/.test(key)) return "ports";
   return "";
 }
 
@@ -395,6 +415,7 @@ function groupFor(schemaGroup, key) {
 
 export default {
   name: "Setting",
+  components: { HostIpSelect },
   data() {
     return {
       loading: false,
@@ -575,7 +596,12 @@ export default {
         rawType === "int" ||
         rawType === "integer" ||
         (type === "number" && typeof sample === "number" && Math.floor(sample) === sample && rawType !== "number" && rawType !== "float" && rawType !== "double");
-      const unit = unitFor(key, entry.unit);
+      const unitCode = unitFor(key, entry.unit);
+      const unit = unitCode
+        ? this.$te("settings.units." + unitCode)
+          ? this.$t("settings.units." + unitCode)
+          : unitCode
+        : "";
       const defaultValue =
         entry.default !== undefined ? entry.default : this.defaults[key];
       let options = [];
@@ -598,7 +624,7 @@ export default {
       }
       let rawApply = entry.apply || entry.applies_to || entry.scope || "";
       if (!rawApply) {
-        if (key === "network.public_ip") rawApply = "new_streams";
+        if (key === "network.public_ip") rawApply = "live";
         else if (/^network\./.test(key)) rawApply = "new_instances";
         else if (/^storage\./.test(key) || /^scan\./.test(key)) rawApply = "new_scans";
         else rawApply = "live";
@@ -932,7 +958,7 @@ export default {
 .group-title {
   font-weight: 500;
   font-size: 14px;
-  color: #ffffff;
+  color: var(--sf-ink);
   margin-bottom: 2px;
 }
 .field-item {
@@ -946,7 +972,7 @@ export default {
   font-size: 13px;
   font-weight: 500;
   margin-bottom: 6px;
-  color: var(--sf-bone);
+  color: var(--sf-ink);
 }
 .field-control {
   display: flex;
@@ -965,7 +991,7 @@ export default {
   max-width: 100%;
 }
 .unit {
-  color: var(--sf-mist);
+  color: var(--sf-ink);
   font-size: 12px;
 }
 .field-help {
@@ -976,7 +1002,7 @@ export default {
   max-width: 760px;
 }
 .help-strong {
-  color: var(--sf-mist);
+  color: var(--sf-ink);
 }
 .load-error {
   margin-bottom: 10px;
@@ -1006,11 +1032,20 @@ export default {
   gap: 12px;
   padding: 12px 14px;
   margin-top: 6px;
-  background: #121315;
+  background: var(--sf-surface-2);
   border: 1px solid var(--sf-border);
   border-radius: 10px;
-  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.06);
   z-index: 5;
+}
+.save-bar :deep(.el-button + .el-button) {
+  margin-left: 0;
+}
+.head-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 .empty-state {
   text-align: center;

@@ -12,7 +12,6 @@
   "密码": "密码",
   "提交": "提交",
   "下一步": "下一步",
-  "设置ffserver": "设置ffserver",
   "本机IP": "本机IP",
   "输入生成rtsp地址的IP": "输入生成rtsp地址的IP",
   "开始端口": "开始端口",
@@ -66,14 +65,11 @@
   "登录失败": "登录失败",
   "表单验证失败!": "表单验证失败!",
   "退出": "退出",
-  "登出成功": "登出成功",
+  "登出成功": "退出登录成功",
   "用户：{0}": "用户：{0}",
-  "登出": "登出",
-  "需要markdown名称": "需要markdown名称",
+  "登出": "退出登录",
   "名称需要大于 2 字符": "名称需要大于 2 字符",
   "校验失败": "校验失败",
-  "Markdown 文档": "Markdown 文档",
-  "文 档": "文 档",
   "编辑": "编辑",
   "保存失败": "保存失败",
   "预览": "预览",
@@ -86,10 +82,15 @@
   "数量": "数量",
   "在线": "在线",
   "离线": "离线",
+  "language": {
+    "zh": "简体",
+    "zhTW": "繁体",
+    "en": "EN"
+  },
   "nav": {
-    "primary": "主导航",
-    "toggle": "展开或收起导航",
-    "home": "首页",
+    "primary": "导航",
+    "toggle": "菜单",
+    "home": "概览",
     "engines": "引擎",
     "scan": "扫描",
     "tags": "标签",
@@ -98,8 +99,7 @@
     "audit": "审计",
     "users": "用户",
     "about": "关于",
-    "documents": "文档",
-    "tagline": "RTSP 流媒体控制台",
+    "tagline": "RTSP 控制台",
     "alerts": "告警",
     "groups": {
       "operations": "运行",
@@ -107,18 +107,21 @@
       "help": "帮助"
     },
     "items": {
-      "home": "首页",
+      "home": "概览",
+      "media": "媒体",
       "engines": "引擎",
       "scan": "扫描",
+      "tags": "标签",
       "upload": "上传",
       "alerts": "告警",
       "audit": "审计",
       "users": "用户",
       "settings": "设置",
-      "docs": "文档",
       "about": "关于",
       "api": "API"
-    }
+    },
+    "media": "媒体",
+    "api": "API"
   },
   "common": {
     "cancel": "取消",
@@ -191,7 +194,7 @@
   },
   "users": {
     "title": "用户",
-    "subtitle": "管理管理员与只读账号。管理员可修改设置、控制引擎与扫描、上传、查看审计日志、删除视频和编辑文档；普通用户可查看并编辑视频标签/备注。",
+    "subtitle": "账号与权限",
     "addUser": "新增用户",
     "username": "用户名",
     "password": "密码",
@@ -235,11 +238,12 @@
     "deleteError": "删除用户失败。",
     "mismatch": "两次输入的密码不一致。",
     "fieldRequired": "请输入{0}。",
-    "minChars": "{0}至少需要 {1} 个字符。"
+    "minChars": "{0}至少需要 {1} 个字符。",
+    "actions": "操作"
   },
   "upload": {
-    "title": "上传视频",
-    "subtitle": "在浏览器中分块断点续传视频。上传完成后由 Agent 自动入库并生成待分配的流，再分配到引擎。",
+    "title": "上传",
+    "subtitle": "添加视频",
     "chooseFiles": "选择文件",
     "dropTitle": "将视频拖到此处，或点击选择文件",
     "dropHint": "大文件会分块上传，可暂停/继续；刷新页面后可选择原文件从断点续传。",
@@ -293,7 +297,8 @@
       "offset": "上传进度不一致，正在重新同步…",
       "validation": "上传参数校验失败。",
       "network": "网络异常，上传已暂停；点击“继续”重试。",
-      "ingestFailed": "入库失败。"
+      "ingestFailed": "入库失败。",
+      "resumeMismatch": "所选文件与待续传文件不一致（文件名或大小不同），请选择原文件。"
     },
     "hints": {
       "incomplete": "此上传在刷新前未完成。点击“选择原文件续传”，选择同名同大小的原文件即可从服务器记录的断点继续。",
@@ -309,8 +314,8 @@
     "loadError": "加载上传记录失败。"
   },
   "audit": {
-    "title": "审计日志",
-    "subtitle": "最新 100 条管理员与系统操作，按时间倒序。",
+    "title": "审计",
+    "subtitle": "操作记录",
     "filters": {
       "action": "操作",
       "actor": "操作人",
@@ -330,11 +335,25 @@
     "detailTitle": "详情",
     "empty": "暂无审计记录",
     "emptyHint": "登录、修改设置、引擎操作、上传与删除等管理员操作会自动记录在这里。",
-    "loadError": "加载审计日志失败。"
+    "loadError": "加载审计日志失败。",
+    "results": {
+      "ok": "成功",
+      "success": "成功",
+      "partial": "部分成功",
+      "failed": "失败",
+      "fail": "失败",
+      "error": "错误",
+      "denied": "已拒绝",
+      "rejected": "已拒绝",
+      "blocked": "已阻止",
+      "skipped": "已跳过",
+      "failure": "失败",
+      "throttled": "已限流"
+    }
   },
   "engines": {
     "title": "引擎",
-    "subtitle": "由 Agent 管理的 MediaMTX 引擎实例。状态变更异步生效，每 2 秒轮询刷新。",
+    "subtitle": "流服务实例",
     "updated": "更新于 {0}",
     "agentOffline": "Agent 离线",
     "observeMode": "观察模式",
@@ -379,7 +398,8 @@
       "restart": "重启",
       "drain": "排空",
       "cancelDrain": "取消排空",
-      "remove": "移除"
+      "remove": "移除",
+      "merge": "合并"
     },
     "readOnly": "只读",
     "emptyTitle": "暂无引擎实例",
@@ -426,9 +446,14 @@
       "restartRequested": "已请求重启",
       "drainRequested": "已请求排空",
       "drainCancelled": "已取消排空",
+      "mergeRequested": "已请求合并",
       "actionRequested": "已请求操作",
       "forEngines": "（{0} 个引擎）"
-    }
+    },
+    "mergeTitle": "合并引擎 {0}？",
+    "mergeBody": "把该引擎的流迁移到其他有空闲槽位的运行中引擎并停止它；迁移后 RTSP 地址会变化。",
+    "more": "更多",
+    "clearSelection": "清除选择"
   },
   "stats": {
     "cpu": "CPU",
@@ -465,11 +490,41 @@
     "searchError": "搜索失败。",
     "deleteError": "删除视频失败。",
     "updateError": "更新视频失败。",
-    "batchDeleteError": "批量删除失败。"
+    "batchDeleteError": "批量删除失败。",
+    "selectAll": "全选",
+    "noData": "暂无视频",
+    "preview": "预览",
+    "hidePreview": "收起",
+    "edit": "编辑",
+    "delete": "删除",
+    "editTitle": "编辑视频",
+    "batchEditTitle": "批量编辑 {0} 个视频",
+    "batchDeleteTitle": "批量删除 {0} 个视频？",
+    "batchEditHint": "将把所选 {0} 个视频的标签和备注统一替换为下面的内容；标签留空将清除已有标签。",
+    "batchDeleteHint": "将删除所选 {0} 条视频记录，并把对应文件移动到 deleted 目录。",
+    "commentsPlaceholder": "补充说明（可选）",
+    "deleted": "已删除“{0}”。",
+    "updated": "已更新“{0}”。",
+    "batchUpdated": "已更新 {0} 个视频。",
+    "batchDeleted": "已删除 {0} 个视频。",
+    "selectFirst": "请先选择视频。",
+    "actions": "操作",
+    "batchAction": "批量操作",
+    "selectedCount": "已选 {0} 项",
+    "clearSelection": "清除选择",
+    "expandDetails": "详情",
+    "sameFileRtsp": "同一文件的 RTSP",
+    "deleteConfirmTitle": "删除视频？",
+    "deleteConfirmBody": "将删除“{0}”的记录，并把对应文件移动到 deleted 目录。此操作无法撤销。",
+    "deleteConfirmButton": "删除",
+    "batchEdit": "批量编辑",
+    "batchDelete": "批量删除",
+    "copyFailed": "复制失败，请手动复制。",
+    "batchDeletePartial": "已删除 {0} 个视频，{1} 个失败。"
   },
   "scan": {
     "title": "扫描",
-    "subtitle": "扫描视频根目录，生成待分配的流并由 Agent 分配到引擎。同一时间只运行一个扫描。",
+    "subtitle": "扫描目录",
     "readOnly": "只读：启动/停止扫描需要管理员权限。",
     "blocked": "资源准入当前阻止扫描。启动可能被拒绝，或扫描会在文件边界暂停直到资源恢复。",
     "alreadyStopping": "扫描正在停止。",
@@ -578,7 +633,7 @@
   },
   "settings": {
     "title": "设置",
-    "subtitle": "引擎、存储、扫描、上传、告警阈值与资源治理。Web 与 Agent 每次操作都会读取最新配置；部分限制仅对新实例/新流生效。",
+    "subtitle": "系统配置",
     "revision": "修订 {0}",
     "adminRequired": "需要管理员权限才能查看或修改设置。",
     "conflict": "设置已在其他会话中被修改，请重新加载最新值后再保存。",
@@ -593,6 +648,9 @@
     "unsavedCount": "{0} 项未保存更改",
     "noChanges": "无未保存更改",
     "fieldErrors": "{0} 个字段需要修正",
+    "detectInterfaces": "重新检测网卡地址",
+    "suggestedAddress": "推荐",
+    "currentAddress": "当前",
     "save": "保存更改",
     "savedNote": "设置已保存。Web 与 Agent 会读取最新配置。",
     "savedToast": "设置已保存。",
@@ -679,10 +737,11 @@
       "governance_scan_yield_ms": "扫描文件间让出时间",
       "governance_evict_at": "回收空闲实例的级别",
       "governance_evict_high_priority": "预留：允许回收高优先级实例",
-      "security_registration_enabled": "允许自助注册"
+      "security_registration_enabled": "允许自助注册",
+      "governance_auto_shrink_empty": "自动回收空闲引擎实例"
     },
     "help": {
-      "network_public_ip": "新生成的 rtsp:// 地址中对外展示的主机；已有地址不会重写。不要包含协议、端口或路径。",
+      "network_public_ip": "rtsp:// 地址中对外展示的主机；修改后会立即重写已有地址。不要包含协议、端口或路径。",
       "network_rtsp_port_start": "新引擎实例的起始 RTSP 端口；已有实例保持原端口。",
       "network_status_port_start": "新实例的回环状态 API 起始端口（0 表示禁用状态采集）。",
       "network_egress_budget_mbps": "带宽告警与出口限速目标的 100% 分母。",
@@ -715,7 +774,8 @@
       "governance_scan_yield_ms": "每个文件处理后的休眠时间；高负载下加倍。",
       "governance_evict_at": "自动模式下允许回收空闲实例的最低级别。",
       "governance_evict_high_priority": "v1 预留；暂无优先级界面。",
-      "security_registration_enabled": "开启后，访客可在登录页自行注册普通账户。新账户不会获得管理员权限，管理员仍可在用户页调整角色或删除账户。"
+      "security_registration_enabled": "开启后，访客可在登录页自行注册普通账户。新账户不会获得管理员权限，管理员仍可在用户页调整角色或删除账户。",
+      "governance_auto_shrink_empty": "空闲实例在宽限期后被自动回收（至少保留 1 个）。"
     },
     "enabled": "已启用",
     "disabled": "已禁用",
@@ -748,11 +808,26 @@
       "invalid": "输入值无效。",
       "required": "该项不能为空。",
       "revision": "版本号无效。"
+    },
+    "units": {
+      "seconds": "秒",
+      "milliseconds": "毫秒",
+      "hours": "小时",
+      "days": "天",
+      "gigabytes": "GB",
+      "processes": "个进程",
+      "streams": "条流",
+      "readers": "个连接",
+      "publishers": "个发布器",
+      "ports": "端口",
+      "probesPerMin": "次/分钟",
+      "mbps": "Mbit/s",
+      "pct": "%"
     }
   },
   "alerts": {
-    "title": "告警中心",
-    "subtitle": "集中查看系统告警、处理进度与历史记录。",
+    "title": "告警",
+    "subtitle": "待处理与历史",
     "bellTitle": "告警中心",
     "bellUnhandled": "未处理告警：{0}",
     "bellClear": "暂无未处理告警",
@@ -846,7 +921,9 @@
     "noStreams": "没有流使用该标签。",
     "selectHint": "选择一条 RTSP 记录查看详情。",
     "empty": "暂无标签。标签来自视频表格中的填写。",
-    "loadError": "加载标签失败。"
+    "loadError": "加载标签失败。",
+    "title": "标签",
+    "subtitle": "按标签分组的视频流"
   },
   "install": {
     "stepAdmin": "管理员",
@@ -865,10 +942,10 @@
     "confirmPassword": "确认密码",
     "createContinue": "创建管理员并继续",
     "networkTitle": "网络与 RTSP",
-    "networkHelp": "这些值通过 PUT /settings 保存，之后可在“设置”中修改；RTSP 端口变更对新引擎实例生效，公网 IP 变更对新生成的 URL 生效。",
+    "networkHelp": "这些值通过 PUT /settings 保存，之后可在“设置”中修改；RTSP 端口变更对新引擎实例生效，公网 IP 变更会立即重写已有 RTSP 地址。",
     "publicIp": "公网 IP / 主机名",
     "publicIpPlaceholder": "例如 192.168.1.100",
-    "publicIpHint": "rtsp:// 地址中展示的主机名。不要包含协议、端口或路径。请使用客户端可访问的地址——多数部署中不能使用 127.0.0.1。",
+    "publicIpHint": "rtsp:// 地址中展示的主机名，可从检测到的本机地址中选择或手动输入。不要包含协议、端口或路径；请使用客户端可访问的地址，多数部署中不能使用 127.0.0.1。",
     "firstRtspPort": "起始 RTSP 端口",
     "firstRtspPortHint": "引擎实例从该端口开始连续分配（默认 9100）。状态 API 端口默认从 10100 开始。",
     "saveContinue": "保存并继续",
@@ -904,58 +981,57 @@
   "审 计": "审 计",
   "用 户": "用 户",
   "home": {
-    "title": "流媒体总览",
-    "subtitle": "监控媒体资产、RTSP 端点与流媒体服务",
-    "live": "实时",
+    "title": "概览",
+    "subtitle": "状态一览",
+    "live": "正常",
+    "offline": "离线",
     "tabs": {
-      "media": "媒体库",
-      "engines": "流媒体引擎",
-      "tags": "标签分组"
+      "media": "媒体",
+      "engines": "引擎",
+      "tags": "标签"
     },
     "hints": {
-      "files": "已索引媒体文件",
-      "engines": "运行中的 MediaMTX 引擎",
-      "tags": "不同标签分组",
-      "cpu": "处理器占用",
-      "mem": "系统内存",
-      "disk": "存储占用"
+      "files": "已索引",
+      "engines": "运行中",
+      "tags": "分组",
+      "cpu": "占用",
+      "mem": "占用",
+      "disk": "占用"
     },
     "labels": {
       "cpu": "CPU",
       "mem": "内存",
       "disk": "磁盘"
+    },
+    "quick": {
+      "title": "快捷",
+      "media": "查看文件",
+      "engines": "管理实例",
+      "scan": "扫描目录",
+      "tags": "查看分组",
+      "alerts": "处理告警",
+      "upload": "添加文件"
+    },
+    "status": {
+      "title": "状态",
+      "agent": "服务",
+      "mode": "模式",
+      "unhandled": "待处理",
+      "handled": "已处理",
+      "on": "在线",
+      "off": "离线",
+      "open": "查看告警"
+    },
+    "modes": {
+      "observe": "观察",
+      "manual": "手动",
+      "auto": "自动"
     }
   },
   "notFound": {
-    "title": "404 - 页面不存在",
+    "title": "404",
     "desc": "该页面已不存在或已移动到其他位置。",
     "home": "返回首页"
-  },
-  "docs": {
-    "subtitle": "由系统保存的团队文档。创建和编辑需要管理员权限。",
-    "newDocument": "新建文档",
-    "createdBy": "创建者：{0}",
-    "noDocuments": "暂无文档。",
-    "createHint": "点击“新建文档”创建。",
-    "newTitle": "新建文档",
-    "nameLabel": "文档名称",
-    "namePlaceholder": "例如：运维手册",
-    "create": "创建",
-    "nameRequired": "名称至少需要 2 个字符。",
-    "nameNoSlash": "名称不能包含斜杠。",
-    "created": "已创建。",
-    "allDocuments": "全部文档",
-    "save": "保存",
-    "edit": "编辑",
-    "preview": "预览",
-    "readOnly": "只读：编辑文档需要管理员权限。",
-    "noName": "未提供文档名称。",
-    "notFound": "文档不存在。",
-    "loadError": "加载文档失败。",
-    "saveError": "保存失败。",
-    "saved": "已保存。",
-    "noDocumentsHint": "该文档为空。",
-    "title": "文档"
   },
   "apiErrors": {
     "generic": "请求失败。",
@@ -968,6 +1044,7 @@
     "forbidden": "需要管理员权限。",
     "not_found": "请求的资源不存在。",
     "state_conflict": "状态已在其他地方变更，列表已刷新。",
+    "merge_conflict": "无法合并：源引擎仍有观看连接，或没有其他运行中的引擎有空闲槽位。",
     "resource_critical": "当前资源限制阻止了该操作。",
     "capacity_full": "引擎容量已满。",
     "agent_unavailable": "引擎 Agent 不可用。",
@@ -1009,5 +1086,18 @@
     "alert_not_handled": "该告警尚未标记为已处理。",
     "note_too_long": "处理备注不能超过 500 个字符。"
   },
-  "告 警": "告 警"
+  "告 警": "告 警",
+  "theme": {
+    "label": "主题"
+  },
+  "time": {
+    "justNow": "刚刚",
+    "secondsAgo": "{0} 秒前",
+    "minutesAgo": "{0} 分钟前",
+    "hoursAgo": "{0} 小时前",
+    "daysAgo": "{0} 天前"
+  },
+  "media": {
+    "subtitle": "视频库与标签编辑"
+  }
 }

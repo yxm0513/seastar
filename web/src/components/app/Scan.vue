@@ -9,6 +9,7 @@
         <el-tooltip :content="actionHint" placement="top" :disabled="!actionHint">
           <span>
             <el-button
+              size="small"
               :type="hasActive ? 'warning' : 'primary'"
               :loading="busy"
               :disabled="actionDisabled"
@@ -37,7 +38,7 @@
             <span v-if="schedule.auto_enabled" class="muted">{{ $t('scan.auto.every', [intervalText]) }}</span>
           </template>
         </div>
-        <router-link v-if="isAdmin && schedule && !schedule.auto_enabled" to="/vms/setting" class="auto-link">{{ $t('scan.auto.enableLink') }}</router-link>
+        <router-link v-if="isAdmin && schedule && !schedule.auto_enabled" to="/setting" class="auto-link">{{ $t('scan.auto.enableLink') }}</router-link>
       </div>
       <template v-if="schedule">
         <div class="auto-meta">
@@ -54,7 +55,7 @@
         </div>
         <div v-if="!schedule.auto_enabled" class="muted auto-hint">
           {{ isAdmin ? $t('scan.auto.disabledHintAdmin') : $t('scan.auto.disabledHint') }}
-          <router-link v-if="isAdmin" to="/vms/setting" class="auto-link">{{ $t('scan.auto.settingsLink') }}</router-link>
+          <router-link v-if="isAdmin" to="/setting" class="auto-link">{{ $t('scan.auto.settingsLink') }}</router-link>
         </div>
         <div v-else-if="schedule.require_root_marker" class="muted auto-hint">{{ $t('scan.auto.sentinelHint') }}</div>
       </template>
@@ -141,13 +142,14 @@
           </div>
         </template>
       </el-table-column>
+      <template #empty>
+        <div v-if="!loadError" class="empty-state">
+          <i class="fas fa-folder-open"></i>
+          <div class="empty-title">{{ $t('scan.emptyTitle') }}</div>
+          <div class="muted">{{ $t('scan.emptyHint') }}</div>
+        </div>
+      </template>
     </el-table>
-
-    <div v-if="!loading && !scans.length && !loadError" class="empty-state">
-      <i class="fas fa-folder-open"></i>
-      <div class="empty-title">{{ $t('scan.emptyTitle') }}</div>
-      <div class="muted">{{ $t('scan.emptyHint') }}</div>
-    </div>
   </div>
 </template>
 
@@ -556,31 +558,31 @@ export default {
 .auto-card >>> .el-card__body { padding: 10px 14px; }
 .auto-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
 .auto-main { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.auto-title { font-weight: 500; font-size: 13px; color: #ffffff; }
+.auto-title { font-weight: 500; font-size: 13px; color: var(--sf-ink); }
 .auto-link { color: var(--sf-lime); font-size: 12px; text-decoration: none; }
 .auto-link:hover { text-decoration: underline; }
-.auto-meta { margin-top: 8px; font-size: 12px; color: var(--sf-mist); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
+.auto-meta { margin-top: 8px; font-size: 12px; color: var(--sf-ink); display: flex; flex-wrap: wrap; align-items: center; gap: 4px 6px; }
 .meta-sep { color: var(--sf-ash); }
 .auto-sentinel { margin-left: 4px; color: var(--sf-text-secondary); white-space: nowrap; }
 .auto-hint { margin-top: 6px; line-height: 1.6; }
-.active-panel { border: 1px solid rgba(217, 164, 65, 0.24); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; background: var(--sf-warning-soft); }
+.active-panel { border: 1px solid rgba(217, 119, 6, 0.24); border-radius: 10px; padding: 10px 14px; margin-bottom: 12px; background: var(--sf-warning-soft); }
 .active-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
-.active-title { font-weight: 500; font-size: 13px; color: #ffffff; }
+.active-title { font-weight: 500; font-size: 13px; color: var(--sf-ink); }
 .phase-text { margin-top: 2px; }
 .counts { display: flex; flex-wrap: wrap; gap: 4px; }
 .count-chip { display: inline-block; font-size: 11px; line-height: 16px; padding: 0 4px; border-radius: 3px; font-weight: 500; cursor: help; white-space: nowrap; }
 .c-added { background: var(--sf-success-soft); color: var(--sf-success); }
-.c-updated { background: var(--sf-info-soft); color: #7dd9e5; }
+.c-updated { background: var(--sf-info-soft); color: var(--sf-accent-hover); }
 .c-missing { background: var(--sf-warning-soft); color: var(--sf-warning); }
 .c-removed { background: var(--sf-danger-soft); color: var(--sf-danger); }
-.c-unchanged { background: #1e2024; color: var(--sf-text-secondary); }
+.c-unchanged { background: #f3f4f6; color: var(--sf-text-secondary); }
 .log-wrap { padding: 4px 12px 8px; }
 .log-wrap h5 { margin: 4px 0 6px; }
-.scan-log { white-space: pre-wrap; word-break: break-word; max-height: 340px; overflow: auto; background: #0b0c0d; border: 1px solid var(--sf-border); color: var(--sf-mist); padding: 10px 12px; border-radius: 8px; font-size: 12px; line-height: 1.5; margin: 0; }
+.scan-log { white-space: pre-wrap; word-break: break-word; max-height: 340px; overflow: auto; background: #f3f4f6; border: 1px solid var(--sf-border); color: var(--sf-ink); padding: 10px 12px; border-radius: 8px; font-size: 12px; line-height: 1.5; margin: 0; }
 .row-error { color: var(--sf-danger); font-size: 11px; margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 220px; }
-.empty-state { text-align: center; padding: 44px 20px; color: var(--sf-fog); }
+.empty-state { text-align: center; padding: 36px 20px; color: var(--sf-text-secondary); }
 .empty-state i { font-size: 32px; color: var(--sf-border-strong); }
-.empty-title { font-size: 14px; font-weight: 500; margin: 10px 0 6px; }
+.empty-title { font-size: 14px; font-weight: 500; margin: 10px 0 6px; color: var(--sf-ink); }
 @media (max-width: 600px) {
   .page-head { align-items: stretch; }
   .head-actions { width: 100%; }

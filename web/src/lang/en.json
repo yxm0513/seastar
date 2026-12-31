@@ -13,7 +13,6 @@
   "密码": "Password",
   "提交": "Submit",
   "下一步": "Next",
-  "设置ffserver": "Config ffserver",
   "本机IP": "IP Address",
   "输入生成rtsp地址的IP": "config the IP address which will be used to generate RTSP address",
   "开始端口": "Open the Port",
@@ -70,11 +69,8 @@
   "登出成功": "Logout successfully.",
   "用户：{0}": "User：{0}",
   "登出": "Logout",
-  "需要markdown名称": "markdown name is required.",
   "名称需要大于 2 字符": "name should more than 2 characters",
   "校验失败": "validate failed",
-  "Markdown 文档": "Markdown Documents",
-  "文 档": "Documents",
   "编辑": "Edit",
   "保存失败": "Save failed.",
   "预览": "Preview",
@@ -87,10 +83,15 @@
   "数量": "Count",
   "在线": "Online",
   "离线": "Offline",
+  "language": {
+    "zh": "简体",
+    "zhTW": "繁体",
+    "en": "EN"
+  },
   "nav": {
-    "primary": "Primary navigation",
-    "toggle": "Toggle navigation",
-    "home": "Home",
+    "primary": "Menu",
+    "toggle": "Menu",
+    "home": "Overview",
     "engines": "Engines",
     "scan": "Scan",
     "tags": "Tags",
@@ -99,27 +100,29 @@
     "audit": "Audit",
     "users": "Users",
     "about": "About",
-    "documents": "Documents",
-    "tagline": "RTSP STREAMING CONSOLE",
+    "tagline": "RTSP CONSOLE",
     "alerts": "Alerts",
     "groups": {
-      "operations": "Operations",
-      "manage": "Management",
+      "operations": "Run",
+      "manage": "Manage",
       "help": "Help"
     },
     "items": {
-      "home": "Home",
+      "home": "Overview",
+      "media": "Media",
       "engines": "Engines",
       "scan": "Scan",
+      "tags": "Tags",
       "upload": "Upload",
       "alerts": "Alerts",
       "audit": "Audit",
       "users": "Users",
       "settings": "Settings",
-      "docs": "Documents",
       "about": "About",
       "api": "API"
-    }
+    },
+    "media": "Media",
+    "api": "API"
   },
   "common": {
     "cancel": "Cancel",
@@ -192,7 +195,7 @@
   },
   "users": {
     "title": "Users",
-    "subtitle": "Manage administrators and read-only accounts. Administrators can change settings, control engines and scans, upload, view audit logs, delete videos and edit docs; users can view and edit video tags/comments.",
+    "subtitle": "Accounts",
     "addUser": "Add user",
     "username": "Username",
     "password": "Password",
@@ -236,11 +239,12 @@
     "deleteError": "Could not delete the user.",
     "mismatch": "The passwords do not match.",
     "fieldRequired": "{0} is required.",
-    "minChars": "{0} must be at least {1} characters."
+    "minChars": "{0} must be at least {1} characters.",
+    "actions": "Actions"
   },
   "upload": {
-    "title": "Upload videos",
-    "subtitle": "Upload videos from your browser in resumable chunks. The agent ingests completed uploads and creates pending streams that are assigned to engines automatically.",
+    "title": "Upload",
+    "subtitle": "Add videos",
     "chooseFiles": "Choose files",
     "dropTitle": "Drop videos here, or click to choose files",
     "dropHint": "Large files are sent in resumable chunks; you can pause, resume or reload the page and continue later.",
@@ -294,7 +298,8 @@
       "offset": "Upload offset mismatch; resynchronising…",
       "validation": "Upload validation failed.",
       "network": "Network error — the upload was paused. Press Resume to continue.",
-      "ingestFailed": "Ingestion failed."
+      "ingestFailed": "Ingestion failed.",
+      "resumeMismatch": "The selected file does not match the unfinished upload (different name or size). Choose the original file."
     },
     "hints": {
       "incomplete": "This upload was left unfinished before a reload. Click \"Select file to resume\" and choose the same file (same name and size) to continue from the server offset.",
@@ -310,8 +315,8 @@
     "loadError": "Could not load upload sessions."
   },
   "audit": {
-    "title": "Audit log",
-    "subtitle": "Latest 100 administrator and system actions, newest first.",
+    "title": "Audit",
+    "subtitle": "Activity",
     "filters": {
       "action": "Action",
       "actor": "Actor",
@@ -331,11 +336,25 @@
     "detailTitle": "Detail",
     "empty": "No audit entries yet",
     "emptyHint": "Administrator actions such as login, settings changes, engine operations, uploads and deletions are recorded here.",
-    "loadError": "Could not load the audit log."
+    "loadError": "Could not load the audit log.",
+    "results": {
+      "ok": "OK",
+      "success": "Success",
+      "partial": "Partial",
+      "failed": "Failed",
+      "fail": "Failed",
+      "error": "Error",
+      "denied": "Denied",
+      "rejected": "Rejected",
+      "blocked": "Blocked",
+      "skipped": "Skipped",
+      "failure": "Failed",
+      "throttled": "Throttled"
+    }
   },
   "engines": {
     "title": "Engines",
-    "subtitle": "MediaMTX engine instances managed by the agent. State changes are applied asynchronously and polled every 2s.",
+    "subtitle": "Instances",
     "updated": "Updated {0}",
     "agentOffline": "Agent offline",
     "observeMode": "Observe mode",
@@ -380,7 +399,8 @@
       "restart": "Restart",
       "drain": "Drain",
       "cancelDrain": "Cancel drain",
-      "remove": "Remove"
+      "remove": "Remove",
+      "merge": "Merge"
     },
     "readOnly": "Read-only",
     "emptyTitle": "No engine instances yet",
@@ -427,9 +447,14 @@
       "restartRequested": "Restart requested",
       "drainRequested": "Drain requested",
       "drainCancelled": "Drain cancelled",
+      "mergeRequested": "Merge requested",
       "actionRequested": "Action requested",
       "forEngines": " for {0} engines"
-    }
+    },
+    "mergeTitle": "Merge engine {0}?",
+    "mergeBody": "Move streams to other running engines with free slots and stop this one; RTSP URLs will change.",
+    "more": "More",
+    "clearSelection": "Clear selection"
   },
   "stats": {
     "cpu": "CPU",
@@ -466,11 +491,41 @@
     "searchError": "Search failed.",
     "deleteError": "Could not delete the video.",
     "updateError": "Could not update the video.",
-    "batchDeleteError": "Batch delete failed."
+    "batchDeleteError": "Batch delete failed.",
+    "selectAll": "Select all",
+    "noData": "No videos",
+    "preview": "Preview",
+    "hidePreview": "Hide",
+    "edit": "Edit",
+    "delete": "Delete",
+    "editTitle": "Edit video",
+    "batchEditTitle": "Edit {0} videos",
+    "batchDeleteTitle": "Delete {0} videos?",
+    "batchEditHint": "Tags and comments on the {0} selected videos will be replaced with the values below. Leave tags empty to clear them.",
+    "batchDeleteHint": "The {0} selected video records will be deleted and their files moved to the deleted folder.",
+    "commentsPlaceholder": "Optional note",
+    "deleted": "Deleted “{0}”.",
+    "updated": "Updated “{0}”.",
+    "batchUpdated": "Updated {0} videos.",
+    "batchDeleted": "Deleted {0} videos.",
+    "selectFirst": "Select videos first.",
+    "actions": "Actions",
+    "batchAction": "Batch actions",
+    "selectedCount": "{0} selected",
+    "clearSelection": "Clear",
+    "expandDetails": "Details",
+    "sameFileRtsp": "RTSP for the same file",
+    "deleteConfirmTitle": "Delete video?",
+    "deleteConfirmBody": "Delete the record for “{0}” and move its file to the deleted folder? This cannot be undone.",
+    "deleteConfirmButton": "Delete",
+    "batchEdit": "Batch edit",
+    "batchDelete": "Batch delete",
+    "copyFailed": "Copy failed. Please copy manually.",
+    "batchDeletePartial": "Deleted {0} videos; {1} failed."
   },
   "scan": {
     "title": "Scan",
-    "subtitle": "Scans index the video root, create pending streams and let the agent assign them to engines. Only one scan runs at a time.",
+    "subtitle": "Scan folders",
     "readOnly": "Read-only: admin permission is required to start or stop scans.",
     "blocked": "Resource admission currently blocks scans. Starting may be refused, or the scan may pause at a file boundary until resources recover.",
     "alreadyStopping": "The scan is already stopping.",
@@ -579,7 +634,7 @@
   },
   "settings": {
     "title": "Settings",
-    "subtitle": "Engines, storage, scanning, uploads, alert thresholds and resource governance. Changes are read fresh by the web and agent processes; some limits apply to new instances/streams only.",
+    "subtitle": "Config",
     "revision": "Revision {0}",
     "adminRequired": "Admin permission required to view or change settings.",
     "conflict": "Settings were changed in another session. Reload to get the latest values before saving again.",
@@ -594,6 +649,9 @@
     "unsavedCount": "{0} unsaved change(s)",
     "noChanges": "No unsaved changes",
     "fieldErrors": "{0} field(s) need attention",
+    "detectInterfaces": "Re-detect interface addresses",
+    "suggestedAddress": "recommended",
+    "currentAddress": "current",
     "save": "Save changes",
     "savedNote": "Settings saved. Changes are read fresh by the web and agent processes.",
     "savedToast": "Settings saved.",
@@ -680,10 +738,11 @@
       "governance_scan_yield_ms": "Scan yield between files",
       "governance_evict_at": "Evict idle instances at",
       "governance_evict_high_priority": "Reserved: allow evicting high-priority instances",
-      "security_registration_enabled": "Allow self-service registration"
+      "security_registration_enabled": "Allow self-service registration",
+      "governance_auto_shrink_empty": "Auto-reclaim idle engine instances"
     },
     "help": {
-      "network_public_ip": "Advertised host in newly generated rtsp:// URLs; existing URLs are not rewritten. No scheme, port or path.",
+      "network_public_ip": "Advertised host in rtsp:// URLs. Changing it rewrites existing URLs immediately; no scheme, port or path.",
       "network_rtsp_port_start": "First RTSP port for new engine instances. Existing instances keep their ports.",
       "network_status_port_start": "Loopback status API port start for new instances (0 disables status scraping).",
       "network_egress_budget_mbps": "100% denominator for bandwidth alerts and the egress shaping target.",
@@ -716,7 +775,8 @@
       "governance_scan_yield_ms": "Sleep between processed files; increased under load.",
       "governance_evict_at": "Lowest level at which auto mode may stop an idle instance.",
       "governance_evict_high_priority": "Reserved in v1; no priority UI.",
-      "security_registration_enabled": "When enabled, visitors can create a regular account from the sign-in page. New accounts never receive administrator rights; admins can still promote or remove them below."
+      "security_registration_enabled": "When enabled, visitors can create a regular account from the sign-in page. New accounts never receive administrator rights; admins can still promote or remove them below.",
+      "governance_auto_shrink_empty": "Idle instances are reclaimed after the grace period (at least one instance is kept)."
     },
     "enabled": "enabled",
     "disabled": "disabled",
@@ -749,11 +809,26 @@
       "invalid": "Invalid value.",
       "required": "This field is required.",
       "revision": "Invalid revision number."
+    },
+    "units": {
+      "seconds": "s",
+      "milliseconds": "ms",
+      "hours": "h",
+      "days": "days",
+      "gigabytes": "GB",
+      "processes": "processes",
+      "streams": "streams",
+      "readers": "readers",
+      "publishers": "publishers",
+      "ports": "ports",
+      "probesPerMin": "probes/min",
+      "mbps": "Mbit/s",
+      "pct": "%"
     }
   },
   "alerts": {
-    "title": "Alert center",
-    "subtitle": "Track system alerts, handling status and recent history in one place.",
+    "title": "Alerts",
+    "subtitle": "Open and history",
     "bellTitle": "Alert center",
     "bellUnhandled": "Unhandled alerts: {0}",
     "bellClear": "No unhandled alerts",
@@ -847,7 +922,9 @@
     "noStreams": "No streams carry this tag.",
     "selectHint": "Select an RTSP entry to see its details.",
     "empty": "No tags yet. Tags are filled in from the video table.",
-    "loadError": "Could not load tags."
+    "loadError": "Could not load tags.",
+    "title": "Tags",
+    "subtitle": "Streams grouped by tag"
   },
   "install": {
     "stepAdmin": "Administrator",
@@ -866,10 +943,10 @@
     "confirmPassword": "Confirm password",
     "createContinue": "Create administrator & continue",
     "networkTitle": "Network & RTSP",
-    "networkHelp": "These values are saved through PUT /settings. You can change them later in Settings; RTSP port changes apply to new engine instances, and public IP changes to newly generated URLs.",
+    "networkHelp": "These values are saved through PUT /settings. You can change them later in Settings; RTSP port changes apply to new engine instances, and public IP changes rewrite existing RTSP URLs immediately.",
     "publicIp": "Public IP / hostname",
     "publicIpPlaceholder": "e.g. 192.168.1.100",
-    "publicIpHint": "Advertised hostname in rtsp:// URLs. No scheme, port or path. Use an address clients can reach — not 127.0.0.1 in most deployments.",
+    "publicIpHint": "Advertised hostname in rtsp:// URLs. Pick a detected local address or type one. No scheme, port or path. Use an address clients can reach — not 127.0.0.1 in most deployments.",
     "firstRtspPort": "First RTSP port",
     "firstRtspPortHint": "Engine instances use consecutive ports starting here (default 9100). Status API ports start at 10100 by default.",
     "saveContinue": "Save and continue",
@@ -905,58 +982,57 @@
   "审 计": "Audit",
   "用 户": "Users",
   "home": {
-    "title": "Streaming Overview",
-    "subtitle": "Monitor media assets, RTSP endpoints and streaming services",
+    "title": "Overview",
+    "subtitle": "At a glance",
     "live": "Live",
+    "offline": "Offline",
     "tabs": {
-      "media": "Media Library",
-      "engines": "Streaming Engines",
-      "tags": "Tag Groups"
+      "media": "Media",
+      "engines": "Engines",
+      "tags": "Tags"
     },
     "hints": {
-      "files": "Indexed media files",
-      "engines": "Active MediaMTX engines",
-      "tags": "Distinct tag groups",
-      "cpu": "Processor utilization",
-      "mem": "System memory",
-      "disk": "Storage utilization"
+      "files": "Indexed",
+      "engines": "Running",
+      "tags": "Groups",
+      "cpu": "Usage",
+      "mem": "Usage",
+      "disk": "Usage"
     },
     "labels": {
       "cpu": "CPU",
       "mem": "Memory",
       "disk": "Disk"
+    },
+    "quick": {
+      "title": "Quick",
+      "media": "Files",
+      "engines": "Instances",
+      "scan": "Scan folders",
+      "tags": "Groups",
+      "alerts": "Open alerts",
+      "upload": "Add files"
+    },
+    "status": {
+      "title": "Status",
+      "agent": "Agent",
+      "mode": "Mode",
+      "unhandled": "Open",
+      "handled": "Handled",
+      "on": "On",
+      "off": "Off",
+      "open": "View alerts"
+    },
+    "modes": {
+      "observe": "Observe",
+      "manual": "Manual",
+      "auto": "Auto"
     }
   },
   "notFound": {
-    "title": "404 - Page Not Found",
+    "title": "404",
     "desc": "This page no longer exists or was moved to another location.",
     "home": "Back to home"
-  },
-  "docs": {
-    "subtitle": "Team notes stored by the app. Editing and creating require an administrator.",
-    "newDocument": "New document",
-    "createdBy": "Created by {0}",
-    "noDocuments": "No documents yet.",
-    "createHint": "Click \"New document\" to create one.",
-    "newTitle": "New document",
-    "nameLabel": "Document name",
-    "namePlaceholder": "e.g. runbook",
-    "create": "Create",
-    "nameRequired": "Name must be at least 2 characters.",
-    "nameNoSlash": "Name must not contain slashes.",
-    "created": "Created.",
-    "allDocuments": "All documents",
-    "save": "Save",
-    "edit": "Edit",
-    "preview": "Preview",
-    "readOnly": "Read-only: admin permission is required to edit documents.",
-    "noName": "No document name was provided.",
-    "notFound": "Document not found.",
-    "loadError": "Could not load the document.",
-    "saveError": "Save failed.",
-    "saved": "Saved.",
-    "noDocumentsHint": "This document is empty.",
-    "title": "Documents"
   },
   "apiErrors": {
     "generic": "Request failed.",
@@ -969,6 +1045,7 @@
     "forbidden": "Admin permission required.",
     "not_found": "The requested item no longer exists.",
     "state_conflict": "State changed elsewhere. The list has been refreshed.",
+    "merge_conflict": "Cannot merge: the source still has active readers, or no running engine has free slots.",
     "resource_critical": "Resource limits currently block this action.",
     "capacity_full": "Engine capacity is full.",
     "agent_unavailable": "The engine agent is unavailable.",
@@ -1009,5 +1086,18 @@
     "alert_already_handled": "This alert is already marked as handled.",
     "alert_not_handled": "This alert is not marked as handled.",
     "note_too_long": "The note must be at most 500 characters."
+  },
+  "theme": {
+    "label": "Theme"
+  },
+  "time": {
+    "justNow": "just now",
+    "secondsAgo": "{0}s ago",
+    "minutesAgo": "{0}m ago",
+    "hoursAgo": "{0}h ago",
+    "daysAgo": "{0}d ago"
+  },
+  "media": {
+    "subtitle": "Video library and tag editing"
   }
 }

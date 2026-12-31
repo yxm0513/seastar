@@ -54,21 +54,19 @@ All API endpoints use JSON. Except for public endpoints (`/installed`, `/login`,
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/ffservers` | Engine instances, capacity, agent liveness |
-| POST | `/ffservers/actions` | `start` / `stop` / `restart` / `drain` / `cancel_drain` |
-| DELETE | `/ffservers/<id>` | Delete stopped engine instance |
+| GET | `/engine-instances` | Engine instances, capacity, agent liveness (legacy `/ffservers` still works) |
+| POST | `/engine-instances/actions` | `start` / `stop` / `restart` / `drain` / `cancel_drain` / `merge` |
+| DELETE | `/engine-instances/<id>` | Delete stopped engine instance |
+| GET | `/settings/interfaces` | Local IPv4 addresses, suggested address and current `network.public_ip` (admin) |
 | GET/PUT | `/settings` | Read/update typed settings (admin); include `revision` on update |
 | GET | `/stats` | Cached system metrics and capacity |
 | GET | `/audit` | Audit log (admin) |
 | GET | `/alerts` | Alert center: active, handled and resolved alerts |
 | POST | `/alerts/<id>/ack`, `/alerts/<id>/unack` | Mark handled / reopen (admin) |
 
-## Documents and system
+## System
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/mds`, `/md/<name>` | List/read documents |
-| POST | `/md/<name>` | Create/update document (admin) |
-| DELETE | `/md/<name>` | Delete document (admin) |
 | GET | `/sysinfo` | Legacy admin summary |
 | GET | `/healthz` | Liveness probe |

@@ -1,6 +1,6 @@
 <template>
   <router-link
-    to="/vms/alerts"
+    to="/alert-center"
     class="sf-alert-bell"
     :class="{ 'is-clear': !unhandled && !fetchError, 'is-warning': unhandled > 0 && !critical, 'is-critical': critical > 0, 'has-error': fetchError }"
     :aria-label="ariaLabel"
@@ -116,27 +116,27 @@ export default {
   flex: 0 0 auto;
   border: 1px solid var(--sf-border);
   border-radius: var(--sf-radius);
-  background: #131416;
-  color: var(--sf-mist);
+  background: #f3f4f6;
+  color: var(--sf-ink);
   font-size: 13px;
   text-decoration: none;
   transition: border-color 0.16s ease, color 0.16s ease, background-color 0.16s ease;
 }
 .sf-alert-bell:hover {
-  border-color: var(--sf-border-strong);
-  background: #1b1d20;
-  color: #ffffff;
+  border-color: var(--sf-accent-border);
+  background: var(--sf-accent-soft);
+  color: var(--sf-ink);
 }
 .sf-alert-bell.is-warning {
-  color: #e3b662;
-  border-color: rgba(217, 164, 65, 0.35);
-  background: rgba(217, 164, 65, 0.1);
+  color: #b45309;
+  border-color: rgba(217, 119, 6, 0.35);
+  background: rgba(217, 119, 6, 0.08);
 }
 .sf-alert-bell.is-critical,
 .sf-alert-bell.has-error {
-  color: #f08a8a;
-  border-color: rgba(235, 87, 87, 0.4);
-  background: rgba(235, 87, 87, 0.1);
+  color: #b91c1c;
+  border-color: rgba(220, 38, 38, 0.30);
+  background: rgba(220, 38, 38, 0.08);
 }
 .bell-badge {
   position: absolute;
@@ -146,8 +146,8 @@ export default {
   height: 17px;
   padding: 0 4px;
   border-radius: 999px;
-  background: var(--sf-amber);
-  color: #08090a;
+  background: #b45309;
+  color: #ffffff;
   font-size: 10px;
   font-weight: 700;
   line-height: 17px;
@@ -157,7 +157,7 @@ export default {
 }
 .is-critical .bell-badge,
 .has-error .bell-badge {
-  background: var(--sf-danger);
+  background: #dc2626;
   color: #ffffff;
 }
 .bell-dot {

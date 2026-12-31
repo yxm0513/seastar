@@ -7,8 +7,9 @@
  *   1. Backend running:  .venv/bin/python run.py   (http://127.0.0.1:3700)
  *   2. Chrome installed (override with CHROME_PATH)
  *
- * Usage:  node tests/e2e.mjs
- * Output: reports/*.png and reports/e2e-report.pdf
+ * Usage:  node tests/e2e.mjs [--artifacts]
+ * By default no files are written; pass --artifacts to save
+ * reports/*.png, reports/e2e-report.pdf and reports/e2e-results.json.
  */
 import fs from 'node:fs';
 import path from 'node:path';
@@ -17,7 +18,8 @@ import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const reports = path.join(root, 'reports');
-fs.mkdirSync(reports, { recursive: true });
+const WITH_ARTIFACTS = process.argv.includes('--artifacts');
+if (WITH_ARTIFACTS) fs.mkdirSync(reports, { recursive: true });
 
 const BASE = process.env.STREAMIFY_URL || 'http://127.0.0.1:3700';
 const CHROME =
@@ -57,7 +59,7 @@ async function apiTests() {
   check(
     'GET /stats',
     stats.status === 'ok' && typeof stats.data?.rtsp === 'number',
-    `rtsp=${stats.data?.rtsp}, tags=${stats.data?.tags}, ffserver=${stats.data?.ffserver_live}/${stats.data?.ffserver_all}`
+    `rtsp=${stats.data?.rtsp}, tags=${stats.data?.tags}, engines=${stats.data?.engines_live}/${stats.data?.engines_all}`
   );
 
   const rtsps = await fetch(`${BASE}/rtsps/1`, { headers: auth }).then((r) => r.json());
@@ -69,8 +71,10 @@ async function apiTests() {
   const scans = await fetch(`${BASE}/scans`, { headers: auth }).then((r) => r.json());
   check('GET /scans', scans.status === 'ok' && Array.isArray(scans.data), `scans=${scans.data?.length}`);
 
-  const ffs = await fetch(`${BASE}/ffservers`, { headers: auth }).then((r) => r.json());
-  check('GET /ffservers', ffs.status === 'ok' && Array.isArray(ffs.items || ffs.data), `instances=${(ffs.items || ffs.data)?.length}`);
+  const engines = await fetch(`${BASE}/engine-instances`, { headers: auth }).then((r) => r.json());
+  check('GET /engine-instances', engines.status === 'ok' && Array.isArray(engines.items || engines.data), `instances=${(engines.items || engines.data)?.length}`);
+  const legacyEngines = await fetch(`${BASE}/ffservers`, { headers: auth }).then((r) => r.json());
+  check('GET /ffservers alias', legacyEngines.status === 'ok' && Array.isArray(legacyEngines.items || legacyEngines.data));
 
   return token;
 }
@@ -138,12 +142,14 @@ class CDP {
     await wait(450);
   }
   async screenshot(name) {
+    if (!WITH_ARTIFACTS) return null;
     const res = await this.send('Page.captureScreenshot', { format: 'png', fromSurface: true });
     const file = path.join(reports, name);
     fs.writeFileSync(file, Buffer.from(res.data, 'base64'));
     return file;
   }
   async pdf(name) {
+    if (!WITH_ARTIFACTS) return null;
     const res = await this.send('Page.printToPDF', {
       printBackground: true,
       landscape: true,
@@ -243,6 +249,53 @@ async function main() {
     }
     await cdp.run(`document.querySelectorAll('.sf-topnav-trigger')[0].click()`);
     await wait(250);
+    // Theme switcher: Prisma <-> Grafbase
+    await cdp.run(`document.querySelector('.sf-theme-btn').click()`);
+    const themeMenu = await cdp.waitFor('.sf-theme-pop .el-dropdown-menu__item', 4000);
+    check('Theme switcher opens', themeMenu);
+    if (themeMenu) {
+      await cdp.run(`document.querySelector('.sf-theme-pop .el-dropdown-menu__item:nth-child(2)').click()`);
+      await wait(200);
+      check('Grafbase theme applies', (await cdp.run(`document.documentElement.getAttribute('data-theme')`)) === 'grafbase');
+      await cdp.run(`document.querySelector('.sf-theme-btn').click()`);
+      await cdp.waitFor('.sf-theme-pop .el-dropdown-menu__item', 4000);
+      await cdp.run(`document.querySelector('.sf-theme-pop .el-dropdown-menu__item:nth-child(1)').click()`);
+      await wait(200);
+      check('Prisma theme applies', (await cdp.run(`document.documentElement.getAttribute('data-theme')`)) === 'prisma');
+    }
+    // Language switcher: Simplified (default) / Traditional / English
+    const langOptions = await cdp.run(`[...document.querySelectorAll('.language-selector option')].map((o) => o.textContent.trim())`);
+    check('Language selector offers Simplified, Traditional and English',
+      JSON.stringify(langOptions) === JSON.stringify(['简体', '繁体', 'EN']), JSON.stringify(langOptions));
+    await cdp.run(`(() => {
+      const sel = document.querySelector('.language-selector select');
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value').set;
+      setter.call(sel, 'zh-TW');
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    })()`);
+    await wait(200);
+    const twState = await cdp.run(`({ text: document.body.innerText, lang: document.querySelector('.language-selector select').value })`);
+    check('Traditional Chinese applies', twState.lang === 'zh-TW' && twState.text.includes('概覽'), 'zh-TW');
+    await cdp.navigate(`${BASE}/about`);
+    await cdp.waitFor('.markdown-body', 6000);
+    check('Traditional Chinese About page applies', (await cdp.run(`document.body.innerText`)).includes('你可以做什麼'), 'zh-TW about');
+    await cdp.navigate(`${BASE}/`);
+    await cdp.waitFor('.language-selector select', 6000);
+    await cdp.run(`(() => {
+      const sel = document.querySelector('.language-selector select');
+      const setter = Object.getOwnPropertyDescriptor(window.HTMLSelectElement.prototype, 'value').set;
+      setter.call(sel, 'zh');
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+    })()`);
+    await wait(200);
+    check('Simplified Chinese applies', (await cdp.run(`document.body.innerText`)).includes('概览'), 'zh');
+    await cdp.navigate(`${BASE}/about`);
+    await cdp.waitFor('.markdown-body', 6000);
+    const zhAbout = await cdp.run(`document.body.innerText`);
+    check('Simplified Chinese About page has no traditional text',
+      zhAbout.includes('简体中文、繁体中文') && !zhAbout.includes('繁體'), 'zh about');
+    await cdp.navigate(`${BASE}/`);
+    await cdp.waitFor('.stat-card', 6000);
     check('UI KPI cards rendered', (await cdp.run(`document.querySelectorAll('.stat-card').length`)) === 6);
     check('UI alert bell rendered', await cdp.waitFor('.sf-alert-bell'));
     // /stats samples CPU with interval=1s, wait until real metrics arrive
@@ -254,38 +307,41 @@ async function main() {
     await wait(300);
     shots.push(await cdp.screenshot('02-dashboard.png'));
 
-    // 3. FFserver tab
-    await cdp.run(`
-      [...document.querySelectorAll('.sf-tab')].find(b => b.textContent.includes('Engines')).click()
-    `);
-    await wait(600);
-    check('UI FFserver tab works', await cdp.waitFor('.el-table'));
-    shots.push(await cdp.screenshot('03-ffserver-tab.png'));
+    // 3. Dashboard quick link → Engines
+    check('UI dashboard quick links rendered', (await cdp.run(`document.querySelectorAll('.quick-item').length`)) >= 5);
+    await cdp.navigate(`${BASE}/engines`);
+    check('UI Engines page works', await cdp.waitFor('.el-table'));
+    shots.push(await cdp.screenshot('03-engines.png'));
 
-    // 4. Media library tab
-    await cdp.run(`
-      [...document.querySelectorAll('.sf-tab')].find(b => b.textContent.includes('Media Library')).click()
-    `);
-    await wait(700);
+    // 4. Media page (separate from dashboard)
+    await cdp.navigate(`${BASE}/media`);
+    check('UI media page works', await cdp.waitFor('.el-table'));
     shots.push(await cdp.screenshot('04-media-library.png'));
 
     // 5. Scan page
-    await cdp.navigate(`${BASE}/vms/scan`);
+    await cdp.navigate(`${BASE}/scanner`);
     check('UI scan page rendered', await cdp.waitFor('.el-table'));
     shots.push(await cdp.screenshot('05-scan.png'));
 
     // 6. Tags page
-    await cdp.navigate(`${BASE}/vms/tags`);
+    await cdp.navigate(`${BASE}/labels`);
     check('UI tags page rendered', await cdp.waitFor('.el-table'));
     shots.push(await cdp.screenshot('06-tags.png'));
 
     // 7. Settings page
-    await cdp.navigate(`${BASE}/vms/setting`);
+    await cdp.navigate(`${BASE}/setting`);
     check('UI settings page rendered', await cdp.waitFor('.setting-page'));
+    check('UI public IP selector rendered', await cdp.waitFor('.host-ip-select', 6000));
+    await cdp.run(`document.querySelector('.host-ip-select .el-select__wrapper').click()`);
+    const ipOptionsReady = await cdp.waitFor('.el-select-dropdown__item', 4000);
+    const ipOptionCount = ipOptionsReady ? await cdp.run(`document.querySelectorAll('.el-select-dropdown__item').length`) : 0;
+    check('UI public IP selector loads detected addresses', ipOptionCount >= 2, `options=${ipOptionCount}`);
+    await cdp.run(`document.body.click()`);
+    await wait(200);
     shots.push(await cdp.screenshot('07-settings.png'));
 
     // 8. Tag editor dialog (Vue 3 tags-input compatibility)
-    await cdp.navigate(`${BASE}/vms`);
+    await cdp.navigate(`${BASE}/media`);
     const hasRows = await cdp.waitFor('.sf-action', 4000);
     if (hasRows) {
       await cdp.run(`document.querySelector('.sf-action').click()`);
@@ -299,17 +355,36 @@ async function main() {
 
     // 9. Secondary routes
     for (const [route, selector, label] of [
-      ['/vms/about', '.markdown-body', 'About'],
-      ['/vms/api', '.markdown-body', 'API docs'],
-      ['/admin/user', '.el-table', 'Admin users'],
-      ['/vms/alerts', '.summary-row', 'Alert center'],
+      ['/about', '.markdown-body', 'About'],
+      ['/api', '.markdown-body', 'API docs'],
+      ['/users', '.el-table', 'Admin users'],
+      ['/alert-center', '.summary-row', 'Alert center'],
     ]) {
       await cdp.navigate(`${BASE}${route}`);
       check(`UI ${label} page rendered`, await cdp.waitFor(selector, 6000));
     }
 
+    // 9a. Legacy route compatibility and brand link back to Home
+    for (const [legacy, expected] of [
+      ['/vms', '/'],
+      ['/vms/media', '/media'],
+      ['/vms/alerts', '/alert-center'],
+      ['/vms/setting', '/setting'],
+      ['/admin/user', '/users'],
+    ]) {
+      await cdp.navigate(`${BASE}${legacy}`);
+      await wait(400);
+      const pathname = await cdp.run('location.pathname');
+      check(`Legacy route ${legacy} redirects to ${expected}`, pathname === expected, `path=${pathname}`);
+    }
+    await cdp.navigate(`${BASE}/media`);
+    await cdp.waitFor('.sf-brand', 6000);
+    await cdp.run(`document.querySelector('.sf-brand').click()`);
+    await wait(400);
+    check('Brand logo returns to Home', (await cdp.run('location.pathname')) === '/');
+
     // 9b. Consistent button sizing on primary pages
-    for (const route of ['/vms', '/vms/alerts']) {
+    for (const route of ['/', '/alert-center']) {
       await cdp.navigate(`${BASE}${route}`);
       await cdp.waitFor('.page-title, .stat-card', 8000);
       await wait(400);
@@ -320,12 +395,14 @@ async function main() {
     }
 
     // 10. PDF report from dashboard
-    await cdp.navigate(`${BASE}/vms`);
+    await cdp.navigate(`${BASE}/`);
     await cdp.waitFor('.stat-card');
     await wait(800);
     const pdfFile = await cdp.pdf('e2e-report.pdf');
-    shots.push(pdfFile);
-    check('PDF report generated', fs.statSync(pdfFile).size > 1000, path.basename(pdfFile));
+    if (pdfFile) {
+      shots.push(pdfFile);
+      check('PDF report generated', fs.statSync(pdfFile).size > 1000, path.basename(pdfFile));
+    }
 
     // 11. Mobile layout & navigation drawer
     await cdp.send('Emulation.setDeviceMetricsOverride', {
@@ -335,10 +412,11 @@ async function main() {
       mobile: true,
     });
     for (const [route, selector] of [
-      ['/vms', '.stat-card'],
-      ['/vms/scan', '.el-table'],
-      ['/vms/setting', '.setting-page'],
-      ['/vms/alerts', '.summary-row'],
+      ['/', '.stat-card'],
+      ['/media', '.media-card'],
+      ['/scanner', '.el-table'],
+      ['/setting', '.setting-page'],
+      ['/alert-center', '.summary-row'],
     ]) {
       await cdp.navigate(`${BASE}${route}`);
       await cdp.waitFor(selector, 8000);
@@ -346,7 +424,26 @@ async function main() {
       const overflow = await cdp.run('document.documentElement.scrollWidth - window.innerWidth');
       check(`Mobile layout has no horizontal overflow on ${route}`, overflow <= 1, `overflow=${overflow}px`);
     }
-    await cdp.navigate(`${BASE}/vms`);
+    // Media cards replace the wide table on small screens
+    await cdp.navigate(`${BASE}/media`);
+    await cdp.waitFor('.media-card', 8000);
+    const cardState = await cdp.run(`(() => {
+      const table = document.querySelector('.table-container > .el-table');
+      const cards = document.querySelectorAll('.media-card');
+      const copy = document.querySelector('.media-card-copy');
+      return {
+        tableHidden: !table || getComputedStyle(table).display === 'none',
+        cards: cards.length,
+        copyVisible: Boolean(copy && copy.getBoundingClientRect().width > 0),
+      };
+    })()`);
+    check('Mobile media cards replace table with copy action', cardState.tableHidden && cardState.cards > 0 && cardState.copyVisible, JSON.stringify(cardState));
+    if (cardState.cards > 0) {
+      await cdp.run(`document.querySelector('.media-card-btn').click()`);
+      check('Mobile media preview expands', await cdp.waitFor('.media-card-video', 4000));
+      shots.push(await cdp.screenshot('11-mobile-media.png'));
+    }
+    await cdp.navigate(`${BASE}/`);
     await cdp.waitFor('.stat-card');
     const menuVisible = await cdp.run(`(() => {
       const b = document.querySelector('.sf-menu-btn');
@@ -370,26 +467,28 @@ async function main() {
       })()`);
       await wait(250);
       await cdp.run(`(() => {
-        const item = [...document.querySelectorAll('.sf-mobile-nav .sf-nav-item')].find((a) => a.getAttribute('href') === '/vms/scan');
+        const item = [...document.querySelectorAll('.sf-mobile-nav .sf-nav-item')].find((a) => a.getAttribute('href') === '/scanner');
         if (item) item.click();
       })()`);
       await wait(600);
       const navClosed = await cdp.run(`(() => {
         const s = document.querySelector('.sf-mobile-nav');
-        return Boolean(s && !s.classList.contains('is-open')) && location.pathname === '/vms/scan';
+        return Boolean(s && !s.classList.contains('is-open')) && location.pathname === '/scanner';
       })()`);
       check('Mobile nav drawer closes after navigation', navClosed);
       shots.push(await cdp.screenshot('10-mobile-scan.png'));
     }
 
-    fs.writeFileSync(
-      path.join(reports, 'e2e-results.json'),
-      JSON.stringify({ url: BASE, timestamp: new Date().toISOString(), results, artifacts: shots }, null, 2)
-    );
+    if (WITH_ARTIFACTS) {
+      fs.writeFileSync(
+        path.join(reports, 'e2e-results.json'),
+        JSON.stringify({ url: BASE, timestamp: new Date().toISOString(), results, artifacts: shots.filter(Boolean) }, null, 2)
+      );
+    }
 
     const failed = results.filter((r) => !r.ok);
     console.log(`\n${results.length - failed.length}/${results.length} checks passed`);
-    console.log(`Screenshots & PDF: ${reports}`);
+    if (WITH_ARTIFACTS) console.log(`Screenshots & PDF: ${reports}`);
     if (failed.length) process.exitCode = 1;
   } finally {
     if (cdp) cdp.close();

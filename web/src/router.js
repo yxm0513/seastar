@@ -22,79 +22,77 @@ const routes = [
     component: () => import("./components/auth/Register.vue"),
     meta: { plain: true },
   },
-  { path: "/", redirect: "/vms" },
   {
-    path: "/vms",
+    path: "/",
     name: "Vms",
     component: () => import("./components/app/Vms.vue"),
     meta: { requiresAuth: true },
   },
   {
-    path: "/vms/ffservers",
-    name: "Engines",
-    component: () => import("./components/app/FFserver.vue"),
+    path: "/media",
+    name: "Media",
+    component: () => import("./components/app/Media.vue"),
     meta: { requiresAuth: true },
   },
   {
-    path: "/vms/upload",
+    path: "/labels",
+    name: "Tags",
+    component: () => import("./components/app/Tags.vue"),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/engines",
+    name: "Engines",
+    component: () => import("./components/app/Engines.vue"),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: "/upload",
     name: "Upload",
     component: () => import("./components/app/Upload.vue"),
     meta: { requiresAuth: true, requiresAdmin: true },
   },
   {
-    path: "/vms/audit",
+    path: "/audit-log",
     name: "Audit",
     component: () => import("./components/app/Audit.vue"),
     meta: { requiresAuth: true, requiresAdmin: true },
   },
-  { path: "/vms/tags", redirect: "/vms?tab=2" },
   {
-    path: "/vms/scan",
+    path: "/scanner",
     name: "Scan",
     component: () => import("./components/app/Scan.vue"),
     meta: { requiresAuth: true },
   },
   {
-    path: "/vms/alerts",
+    path: "/alert-center",
     name: "Alerts",
     component: () => import("./components/app/Alerts.vue"),
     meta: { requiresAuth: true },
   },
   {
-    path: "/vms/about",
+    path: "/about",
     name: "About",
     component: () => import("./components/app/About.vue"),
     meta: { requiresAuth: true },
   },
   {
-    path: "/vms/api",
+    path: "/api",
     name: "API",
     component: () => import("./components/app/API.vue"),
     meta: { requiresAuth: true },
   },
   {
-    path: "/vms/setting",
+    path: "/setting",
     name: "Setting",
     component: () => import("./components/app/Setting.vue"),
     meta: { requiresAuth: true, requiresAdmin: true },
   },
   {
-    path: "/admin/user",
+    path: "/users",
     name: "User",
     component: () => import("./components/admin/User.vue"),
     meta: { requiresAuth: true, requiresAdmin: true },
-  },
-  {
-    path: "/docs",
-    name: "MarkdownHome",
-    component: () => import("./components/markdown/Home.vue"),
-    meta: { requiresAuth: true },
-  },
-  {
-    path: "/docs/:name",
-    name: "Page",
-    component: () => import("./components/markdown/Page.vue"),
-    meta: { requiresAuth: true },
   },
   {
     path: "/:catchAll(.*)*",
@@ -103,6 +101,27 @@ const routes = [
     meta: { plain: true },
   },
 ];
+
+// Legacy paths kept working so old bookmarks and shared links still resolve.
+const LEGACY_PAGES = {
+  "/vms/media": "/media",
+  "/vms/tags": "/labels",
+  "/vms/ffservers": "/engines",
+  "/vms/upload": "/upload",
+  "/vms/audit": "/audit-log",
+  "/vms/scan": "/scanner",
+  "/vms/alerts": "/alert-center",
+  "/vms/about": "/about",
+  "/vms/api": "/api",
+  "/vms/setting": "/setting",
+  "/admin/user": "/users",
+};
+
+const LEGACY_VMS_TABS = {
+  "0": "/media",
+  "1": "/engines",
+  "2": "/labels",
+};
 
 const router = createRouter({
   history: createWebHistory(),
@@ -134,6 +153,15 @@ function safeRedirect(value) {
 }
 
 router.beforeEach(async (to, from, next) => {
+  if (to.path === "/vms") {
+    const target =
+      LEGACY_VMS_TABS[String(to.query.tab)] ||
+      (to.query.search_value ? "/media" : "/");
+    return next({ path: target, query: to.query, replace: true });
+  }
+  if (LEGACY_PAGES[to.path]) {
+    return next({ path: LEGACY_PAGES[to.path], query: to.query, replace: true });
+  }
   let install;
   try {
     const refresh = ["/login", "/register", "/install"].includes(to.path);

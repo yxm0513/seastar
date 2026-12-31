@@ -7,7 +7,7 @@ from datetime import timedelta
 from vms.http import Router, jsonify
 from sqlalchemy import or_
 
-from vms import alerts as alert_service, models, security, settings
+from vms import alerts as alert_service, library, models, security, settings
 from vms.db import write_epoch
 from vms.governance import fresh_admission, governance_status
 from vms.views._helpers import (
@@ -51,7 +51,7 @@ def _cache_set(key, value):
     return value
 
 
-ACTION_VALUES = ("start", "stop", "restart", "drain", "cancel_drain")
+ACTION_VALUES = ("start", "stop", "restart", "drain", "cancel_drain", "merge")
 STATE_VALUES = ("stopped", "starting", "running", "draining", "stopping", "failed", "unknown")
 # Capacity accounting: these observed states own a process/port slot.  The
 # agent enforces the hard limit from its own view; the API only reports it.
@@ -87,7 +87,7 @@ def _int_setting(flat, key, default):
         return default
 
 
-def _ffserver_counts(flat):
+def _engine_counts(flat):
     rows = models.EngineInstance.query.order_by(models.EngineInstance.port.asc()).all()
     items = [row.to_dict() for row in rows]
     live = sum(1 for row in rows if row.observed_state in LIVE_STATES)
@@ -115,13 +115,13 @@ def _ffserver_counts(flat):
     }
 
 
-def _ffservers_payload():
+def _engines_payload():
     key = _cache_key("ffservers")
     cached = _cache_get(key)
     if cached is not None:
         return cached
     flat = settings.get_flat()
-    counts = _ffserver_counts(flat)
+    counts = _engine_counts(flat)
     online, _hb = agent_status()
     capacity = {
         "max_instances": counts["max_instances"],
@@ -184,7 +184,7 @@ def _stats_payload():
     flat = settings.get_flat()
     snapshot, stale, age = governance_status(now=now, flat=flat)
     agent_online, _hb = agent_status(now=now)
-    counts = _ffserver_counts(flat)
+    counts = _engine_counts(flat)
     live = counts["live"]
     active = counts["active_streams"]
     pending = counts["pending_streams"]
@@ -362,6 +362,8 @@ def _stats_payload():
     data["dis_total"] = data["disk_total"]
     data["disk_used"] = _gb(disk_used)
     data["disk_avail"] = _gb(disk_avail)
+    data["engines_live"] = live
+    data["engines_all"] = counts["instance_rows"]
     data["ffserver_live"] = live
     data["ffserver_all"] = counts["instance_rows"]
     data["rtsp"] = counts["rtsp_total"]
@@ -375,17 +377,18 @@ def stats():
     return jsonify({"status": "ok", "data": _stats_payload()})
 
 
+@stat_mod.route("/engine-instances", methods=["GET"])
 @stat_mod.route("/ffservers", methods=["GET"])
 @security.login_required
-def ffservers():
-    return jsonify(_ffservers_payload())
+def engines():
+    return jsonify(_engines_payload())
 
 
 @stat_mod.route("/ffserver", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
 def legacy_ffserver():
     return security.json_error(
         "gone",
-        "/ffserver has been removed; use /ffservers and /ffservers/actions",
+        "/ffserver has been removed; use /engine-instances (or /ffservers)",
         410,
     )
 
@@ -414,9 +417,65 @@ def _parse_from_state(raw, target_ids):
     raise ValueError("from_state must be a state string or a map of instance id to state")
 
 
+def _merge_instances(target_ids, flat):
+    """Move streams off source instances onto running instances with free slots."""
+    sources = models.EngineInstance.query.filter(
+        models.EngineInstance.id.in_(target_ids)
+    ).order_by(models.EngineInstance.port.asc()).all()
+    if len(sources) != len(set(target_ids)):
+        return security.json_error("not_found", "unknown engine instance id(s)", 404)
+    source_ids = {r.id for r in sources}
+    max_streams = _int_setting(flat, "ffserver.max_streams_per_instance", 10)
+    public_ip = flat.get("network.public_ip") or "127.0.0.1"
+    targets = models.EngineInstance.query.filter(
+        models.EngineInstance.desired_state == "running",
+        models.EngineInstance.observed_state == "running",
+        ~models.EngineInstance.id.in_(source_ids),
+    ).order_by(models.EngineInstance.port.asc()).all()
+    counts = {r.id: models.RTSP.query.filter_by(instance_id=r.id).count() for r in targets}
+    conflicts = []
+    plans = []
+    for src in sorted(sources, key=lambda x: -x.port):
+        if int(src.active_readers or 0) > 0:
+            conflicts.append({"id": src.id, "reason": "merge requires zero active readers"})
+            continue
+        for row in models.RTSP.query.filter_by(instance_id=src.id).all():
+            dest = next((t for t in targets if counts[t.id] < max_streams), None)
+            if dest is None:
+                conflicts.append({"id": src.id, "reason": "no target instance with free stream slots"})
+                break
+            plans.append((row, dest))
+            counts[dest.id] += 1
+    if conflicts:
+        return security.json_error(
+            "merge_conflict",
+            conflicts[0]["reason"],
+            409,
+            data={"conflicts": conflicts},
+        )
+    for row, dest in plans:
+        row.instance_id = dest.id
+        row.ff_conf = dest.conf_name
+        row.rtsp = library.build_rtsp_url(public_ip, dest.port, row.id)
+        row.assignment_state = "active"
+    for src in sources:
+        src.desired_state = "stopped"
+        src.stream_count = 0
+        src.auto_evicted = False
+    for target in targets:
+        target.stream_count = counts[target.id]
+    models.db.session.commit()
+    audit("engine.merge", target=",".join(str(s.id) for s in sources), detail={"moved": len(plans)})
+    return jsonify({
+        "status": "ok", "action": "merge", "merged": len(sources),
+        "reassigned": len(plans), "revision": settings.revision(),
+    })
+
+
+@stat_mod.route("/engine-instances/actions", methods=["POST"])
 @stat_mod.route("/ffservers/actions", methods=["POST"])
 @security.admin_required
-def ffserver_actions():
+def engine_actions():
     data = json_body()
     if data is None:
         return security.json_error("invalid_request", "JSON object body required", 400)
@@ -454,6 +513,10 @@ def ffserver_actions():
         drain_timeout = _int_setting(flat, "ffserver.drain_timeout_seconds", 10)
 
     with control_lock("ffservers"):
+        if action == "merge":
+            if not target_ids:
+                return security.json_error("invalid_request", "targets must not be empty", 400)
+            return _merge_instances(target_ids, flat)
         if request_id:
             cached = lookup_op(request_id, "ffservers.actions")
             if cached is not None:
@@ -469,7 +532,7 @@ def ffserver_actions():
         if missing:
             return security.json_error(
                 "not_found",
-                "unknown ffserver id(s): " + ", ".join(str(x) for x in missing),
+                "unknown engine instance id(s): " + ", ".join(str(x) for x in missing),
                 404,
                 data={"missing": missing},
             )
@@ -488,7 +551,7 @@ def ffserver_actions():
         if conflicts:
             return security.json_error(
                 "state_conflict",
-                "one or more ffservers changed state; refresh and retry",
+                "one or more engine instances changed state; refresh and retry",
                 409,
                 data={"conflicts": conflicts},
             )
@@ -617,39 +680,40 @@ def ffserver_actions():
             store_op(request_id, "ffservers.actions", fingerprint, 202, body)
         if plans:
             audit(
-                "ffserver." + action,
+                "engine." + action,
                 target=",".join(str(tid) for tid in target_ids),
                 detail={"action": action, "targets": target_ids, "results": results},
             )
         return jsonify(body, status_code=202)
 
 
+@stat_mod.route("/engine-instances/<int:instance_id>", methods=["DELETE"])
 @stat_mod.route("/ffservers/<int:instance_id>", methods=["DELETE"])
 @security.admin_required
-def ffserver_delete(instance_id):
+def engine_delete(instance_id):
     with control_lock("ffservers"):
         inst = models.db.session.get(models.EngineInstance, instance_id)
         if inst is None:
-            return security.json_error("not_found", "ffserver not found", 404)
+            return security.json_error("not_found", "engine instance not found", 404)
         db_streams = models.RTSP.query.filter_by(instance_id=instance_id).count()
         streams = max(int(inst.stream_count or 0), db_streams)
         if inst.observed_state != "stopped":
             return security.json_error(
                 "state_conflict",
-                "only a stopped ffserver can be deleted",
+                "only a stopped engine instance can be deleted",
                 409,
                 data={"id": instance_id, "state": inst.observed_state, "streams": streams},
             )
         if streams > 0:
             return security.json_error(
                 "state_conflict",
-                "ffserver still has streams assigned; delete or reassign them first",
+                "engine instance still has streams assigned; delete or reassign them first",
                 409,
                 data={"id": instance_id, "state": inst.observed_state, "streams": streams},
             )
         models.db.session.delete(inst)
         models.db.session.commit()
-    audit("ffserver.delete", target=str(instance_id), detail={"id": instance_id})
+    audit("engine.delete", target=str(instance_id), detail={"id": instance_id})
     return jsonify({
         "status": "ok",
         "id": instance_id,
