@@ -1,4 +1,4 @@
-"""Migrate a legacy SeaStar/ffserver database + config files into the new schema.
+"""Migrate a legacy SeaStar database + config files into the new schema.
 
 Usage:
   SEASTAR_DATA_DIR=/data python -m vms.migrate_legacy \
@@ -17,7 +17,7 @@ What it does:
   * refuses to touch a non-empty target unless --force is given
 
 It does NOT modify the legacy files and does NOT start processes.  Stop the old
-ffserver/cron/pm2 control paths before starting the new agent on the same ports.
+engines, cron or pm2 control paths before starting the new agent on the same ports.
 """
 from __future__ import annotations
 
@@ -145,7 +145,7 @@ def migrate(args):
         flat = settings.get_flat()
         rtsp_start = int(flat["network.rtsp_port_start"])
         status_start = int(flat["network.status_port_start"])
-        max_instances = int(flat["ffserver.max_instances"])
+        max_instances = int(flat["engines.max_instances"])
         public_ip = flat["network.public_ip"]
         if args.public_ip:
             flat = settings.update({"network.public_ip": args.public_ip})["values"]
@@ -159,7 +159,7 @@ def migrate(args):
             # expand ranges to cover legacy ports by shifting start down if safe
             min_port = min(ports)
             if len(ports) > max_instances:
-                raise SystemExit("legacy uses %d RTSP ports but ffserver.max_instances=%d; raise the setting and retry" % (len(ports), max_instances))
+                raise SystemExit("legacy uses %d RTSP ports but engines.max_instances=%d; raise the setting and retry" % (len(ports), max_instances))
             new_start = min_port
             new_status = status_start
             # place status range after rtsp range if it would overlap
@@ -328,7 +328,7 @@ MAX_LEGACY_LOG = 32768
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description="Migrate legacy SeaStar ffserver data into the new schema")
+    parser = argparse.ArgumentParser(description="Migrate legacy SeaStar data into the new schema")
     parser.add_argument("--legacy-db", default=str(config.DATA_DIR / "db" / "test.db"),
                         help="path to legacy SQLite DB (default: <data>/db/test.db)")
     parser.add_argument("--ffconf-dir", default=str(Path(config.BASE_DIR) / "data" / "ffconf"),
@@ -359,8 +359,8 @@ def main(argv=None):
         print("Migration complete -> %s" % result["target_db"])
         print("  engine instances: %s" % ", ".join("%s(%s)" % (i["port"], i["desired"]) for i in result["instances"]) or "none")
         print("  users: %(users)s  rtsps: %(rtsps)s  pending: %(pending)s  scans: %(scans)s  markdown: %(markdown)s" % result)
-        print("  legacy ffserver configs: %s" % result["ports"])
-        print("Next: stop old cron/pm2/ffserver processes on these ports, start the web + agent,")
+        print("  legacy engine configs: %s" % result["ports"])
+        print("Next: stop old cron/pm2 processes on these ports, start the web + agent,")
         print("      then start/review the imported instances (default desired=stopped).")
     return 0
 

@@ -1,7 +1,7 @@
 """Resource governance: host metric sampling, hysteresis levels, alerts, admission.
 
 The agent runs one Governor thread.  It samples at governance.sample_interval_s,
-computes a snapshot (metrics + levels + alerts + admission + `ffservers` diagnostics)
+computes a snapshot (metrics + levels + alerts + admission + `engines` diagnostics)
 and stores it in RuntimeState["governance_snapshot"].  Web reads it for /stats
 and for its own admission checks; the agent reads fresh admission for start /
 assignment gates.  All decisions are advisory/soft except structural limits
@@ -123,14 +123,14 @@ class Governor(threading.Thread):
         rows = models.EngineInstance.query.order_by(models.EngineInstance.port.asc()).all()
         live_instances = sum(1 for row in rows if row.observed_state in ("starting", "running", "draining"))
         # Legacy soft-deleted rows (status == -1) are excluded so capacity matches
-        # the API (/ffservers, /stats), which applies the same filter.
+        # the API (/engine-instances, /stats), which applies the same filter.
         live_rows = models.RTSP.query.filter(
             or_(models.RTSP.status.is_(None), models.RTSP.status != -1)
         )
         active = live_rows.filter(models.RTSP.instance_id.isnot(None)).count()
         pending = live_rows.filter(models.RTSP.instance_id.is_(None)).count()
-        max_instances = int(flat["ffserver.max_instances"])
-        max_streams = int(flat["ffserver.max_streams_per_instance"])
+        max_instances = int(flat["engines.max_instances"])
+        max_streams = int(flat["engines.max_streams_per_instance"])
         streams_max = max(1, max_instances * max_streams)
         capacity_used_pct = min(100.0 * active / streams_max, 100.0) if streams_max else 0.0
         capacity_full = active >= streams_max
@@ -183,7 +183,7 @@ class Governor(threading.Thread):
         bw_pct = max(0.0, min(100.0, 100.0 * egress_mbps / budget_mbps))
 
         readers = sum(int(row.active_readers or 0) for row in rows)
-        max_readers = int(flat["ffserver.max_readers_per_stream"])
+        max_readers = int(flat["engines.max_readers_per_stream"])
         client_capacity = max(1, active * max_readers)
         clients_pct = max(0.0, min(100.0, 100.0 * readers / client_capacity))
 
@@ -306,7 +306,7 @@ class Governor(threading.Thread):
                                "active_paths": active, "max_readers_per_stream": max_readers}),
             "alerts": alerts,
             "admission": admission,
-            "ffservers": [row.to_dict() for row in rows],
+            "engines": [row.to_dict() for row in rows],
             "governor": {
                 "last_action": None, "last_action_ts": None,
                 "next_allowed_action_ts": None, "eviction_candidate": None,

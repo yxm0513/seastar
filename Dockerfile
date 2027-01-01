@@ -12,7 +12,7 @@
 #   runtime    python:3.12-slim + ffmpeg/ffprobe + util-linux (flock) + tini
 #
 # MediaMTX and ffmpeg/ffprobe are external binaries (see README "Requirements").
-# The image intentionally contains no ffserver, cron, screen, Redis or Celery.
+# The image intentionally contains no legacy media server, cron, screen, Redis or Celery.
 
 ARG PYTHON_IMAGE=python:3.12-slim
 ARG NODE_IMAGE=node:22-bookworm-slim
@@ -116,7 +116,7 @@ USER seastar:seastar
 VOLUME ["/data", "/smb"]
 
 # Web UI/API port. RTSP ports 9100-9109 are published by docker-compose
-# (the range follows settings network.rtsp_port_start / ffserver.max_instances).
+# (the range follows settings network.rtsp_port_start / engines.max_instances).
 EXPOSE 3700 9100 9101 9102 9103 9104 9105 9106 9107 9108 9109
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \

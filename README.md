@@ -30,7 +30,7 @@ Requirements: Docker with Compose v2. Run `./scripts/quickstart.sh` (or `make qu
 The script:
 
 1. creates `.env` from `.env.example` and detects your LAN IP for `SEASTAR_PUBLIC_IP`;
-2. pulls `ghcr.io/yxm0513/seastar:latest` (or builds locally if the image is unavailable);
+2. builds the container image from source (no prebuilt GHCR image is published yet; a published `ghcr.io/yxm0513/seastar:latest` is used automatically when available);
 3. starts the container, waits for `/healthz`, and prints the console URL, RTSP example and one-time setup token.
 
 Then:
@@ -46,8 +46,7 @@ Prefer the manual steps?
 
 ```bash
 cp .env.example .env
-docker compose up -d                 # pulls the prebuilt image
-docker compose up -d --build         # or build locally from source
+docker compose up -d --build     # builds the image from source and starts the container
 docker compose logs seastar | grep -i "setup token"
 ```
 
@@ -123,10 +122,9 @@ npm --prefix web ci --ignore-scripts --no-audit --no-fund && npm --prefix web ru
 
 ## Docker image and releases
 
-- The image builds the SPA, bundles checksum-verified MediaMTX v1.22.1 and FFmpeg/FFprobe, and runs web + agent under tini as a non-root user.
-- Default ports: web `3700`, RTSP `9100-9109` (TCP/UDP). If you change `network.rtsp_port_start` or `ffserver.max_instances`, update the published range in `docker-compose.yml` too. The MediaMTX status API ports (`10100-10109`) stay loopback-only inside the container.
+- The image builds the SPA, bundles checksum-verified MediaMTX v1.22.1 and FFmpeg/FFprobe, and runs web + agent under tini as a non-root user. No prebuilt image is published to GHCR yet; build it once with `docker compose build` (or via `./scripts/quickstart.sh`).
+- Default ports: web `3700`, RTSP `9100-9109` (TCP/UDP). If you change `network.rtsp_port_start` or `engines.max_instances`, update the published range in `docker-compose.yml` too. The MediaMTX status API ports (`10100-10109`) stay loopback-only inside the container.
 - Volumes: `seastar-data` (`/data` — SQLite database, secrets, thumbnails, engine configs) and `./videos` (`/smb` — video library). Point `./videos` at an existing host directory to scan it.
-- Build and publish multi-arch (`linux/amd64`, `linux/arm64`) images to GHCR with `docker buildx build --platform linux/amd64,linux/arm64 -t ghcr.io/yxm0513/seastar:<tag> --push .`.
 - `.env.example` documents every supported environment variable. Leave secrets empty to generate them into the data volume on first start.
 
 ## Configuration

@@ -106,7 +106,7 @@ const routes = [
 const LEGACY_PAGES = {
   "/vms/media": "/media",
   "/vms/tags": "/labels",
-  "/vms/ffservers": "/engines",
+  "/vms/engines": "/engines",
   "/vms/upload": "/upload",
   "/vms/audit": "/audit-log",
   "/vms/scan": "/scanner",

@@ -54,7 +54,7 @@ All API endpoints use JSON. Except for public endpoints (`/installed`, `/login`,
 
 | Method | Path | Description |
 |---|---|---|
-| GET | `/engine-instances` | Engine instances, capacity, agent liveness (legacy `/ffservers` still works) |
+| GET | `/engine-instances` | Engine instances, capacity, agent liveness |
 | POST | `/engine-instances/actions` | `start` / `stop` / `restart` / `drain` / `cancel_drain` / `merge` |
 | DELETE | `/engine-instances/<id>` | Delete stopped engine instance |
 | GET | `/settings/interfaces` | Local IPv4 addresses, suggested address and current `network.public_ip` (admin) |

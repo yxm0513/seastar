@@ -1,4 +1,4 @@
-"""Engine-instance control API, cached system stats and legacy ffserver stub."""
+"""Engine-instance control API, cached system stats and engine aliases."""
 from __future__ import annotations
 
 import time
@@ -96,8 +96,8 @@ def _engine_counts(flat):
     total_rtsp = models.RTSP.query.filter(visible).count()
     pending = models.RTSP.query.filter(visible, models.RTSP.instance_id.is_(None)).count()
     active = max(total_rtsp - pending, 0)
-    max_instances = _int_setting(flat, "ffserver.max_instances", 10)
-    max_streams = _int_setting(flat, "ffserver.max_streams_per_instance", 10)
+    max_instances = _int_setting(flat, "engines.max_instances", 10)
+    max_streams = _int_setting(flat, "engines.max_streams_per_instance", 10)
     streams_max = max_instances * max_streams
     full = (live >= max_instances) or (active >= streams_max)
     return {
@@ -116,7 +116,7 @@ def _engine_counts(flat):
 
 
 def _engines_payload():
-    key = _cache_key("ffservers")
+    key = _cache_key("engines")
     cached = _cache_get(key)
     if cached is not None:
         return cached
@@ -190,7 +190,7 @@ def _stats_payload():
     pending = counts["pending_streams"]
     max_instances = counts["max_instances"]
     streams_max = counts["streams_max"]
-    max_readers = _int_setting(flat, "ffserver.max_readers_per_stream", 16)
+    max_readers = _int_setting(flat, "engines.max_readers_per_stream", 16)
 
     cap_warn = _int_setting(flat, "alerts.capacity_warn_pct", 80)
     cap_crit = _int_setting(flat, "alerts.capacity_crit_pct", 95)
@@ -301,9 +301,9 @@ def _stats_payload():
         alert_summary = alert_service.summary()
     except Exception:
         alert_summary = {"active": 0, "unhandled": 0, "handled": 0, "critical": 0}
-    ffserver_diag = []
-    if snapshot and isinstance(snapshot.get("ffservers"), list):
-        ffserver_diag = snapshot["ffservers"]
+    engines_diag = []
+    if snapshot and isinstance(snapshot.get("engines"), list):
+        engines_diag = snapshot["engines"]
 
     ts_value = (now - age) if age is not None else now
     sample_age = round(age, 1) if age is not None else None
@@ -325,7 +325,7 @@ def _stats_payload():
         "alerts": alerts,
         "alert_summary": alert_summary,
         "admission": admission,
-        "ffservers": ffserver_diag,
+        "engines": engines_diag,
         "governor": governor,
         "governance": governor,
         "scan": _scan_active_summary(),
@@ -334,7 +334,7 @@ def _stats_payload():
     if snapshot:
         computed = {
             "ts", "stale", "sample_age_s", "scope", "mode", "level", "cpu", "mem",
-            "disk", "capacity", "bw", "clients", "alerts", "alert_summary", "admission", "ffservers",
+            "disk", "capacity", "bw", "clients", "alerts", "alert_summary", "admission", "engines",
             "governor", "governance", "scan",
         }
         for key, value in snapshot.items():
@@ -364,8 +364,6 @@ def _stats_payload():
     data["disk_avail"] = _gb(disk_avail)
     data["engines_live"] = live
     data["engines_all"] = counts["instance_rows"]
-    data["ffserver_live"] = live
-    data["ffserver_all"] = counts["instance_rows"]
     data["rtsp"] = counts["rtsp_total"]
     data["tags"] = _distinct_tag_count()
     return _cache_set(key, data)
@@ -378,19 +376,9 @@ def stats():
 
 
 @stat_mod.route("/engine-instances", methods=["GET"])
-@stat_mod.route("/ffservers", methods=["GET"])
 @security.login_required
 def engines():
     return jsonify(_engines_payload())
-
-
-@stat_mod.route("/ffserver", methods=["GET", "POST", "PUT", "PATCH", "DELETE"])
-def legacy_ffserver():
-    return security.json_error(
-        "gone",
-        "/ffserver has been removed; use /engine-instances (or /ffservers)",
-        410,
-    )
 
 
 def _parse_from_state(raw, target_ids):
@@ -425,7 +413,7 @@ def _merge_instances(target_ids, flat):
     if len(sources) != len(set(target_ids)):
         return security.json_error("not_found", "unknown engine instance id(s)", 404)
     source_ids = {r.id for r in sources}
-    max_streams = _int_setting(flat, "ffserver.max_streams_per_instance", 10)
+    max_streams = _int_setting(flat, "engines.max_streams_per_instance", 10)
     public_ip = flat.get("network.public_ip") or "127.0.0.1"
     targets = models.EngineInstance.query.filter(
         models.EngineInstance.desired_state == "running",
@@ -473,7 +461,6 @@ def _merge_instances(target_ids, flat):
 
 
 @stat_mod.route("/engine-instances/actions", methods=["POST"])
-@stat_mod.route("/ffservers/actions", methods=["POST"])
 @security.admin_required
 def engine_actions():
     data = json_body()
@@ -489,7 +476,7 @@ def engine_actions():
     request_id, rid_error = normalize_request_id(data)
     if rid_error:
         return security.json_error("invalid_request", rid_error, 400)
-    fingerprint = payload_fingerprint("ffservers.actions", {
+    fingerprint = payload_fingerprint("engines.actions", {
         "action": action,
         "targets": data.get("targets"),
         "from_state": data.get("from_state"),
@@ -510,15 +497,15 @@ def engine_actions():
         except ValueError:
             return security.json_error("invalid_request", "drain_timeout must be an integer in 0..600", 400)
     else:
-        drain_timeout = _int_setting(flat, "ffserver.drain_timeout_seconds", 10)
+        drain_timeout = _int_setting(flat, "engines.drain_timeout_seconds", 10)
 
-    with control_lock("ffservers"):
+    with control_lock("engines"):
         if action == "merge":
             if not target_ids:
                 return security.json_error("invalid_request", "targets must not be empty", 400)
             return _merge_instances(target_ids, flat)
         if request_id:
-            cached = lookup_op(request_id, "ffservers.actions")
+            cached = lookup_op(request_id, "engines.actions")
             if cached is not None:
                 replayed = replay_cached(cached, fingerprint)
                 if replayed is not None:
@@ -677,7 +664,7 @@ def engine_actions():
             "results": results,
         }
         if request_id:
-            store_op(request_id, "ffservers.actions", fingerprint, 202, body)
+            store_op(request_id, "engines.actions", fingerprint, 202, body)
         if plans:
             audit(
                 "engine." + action,
@@ -688,10 +675,9 @@ def engine_actions():
 
 
 @stat_mod.route("/engine-instances/<int:instance_id>", methods=["DELETE"])
-@stat_mod.route("/ffservers/<int:instance_id>", methods=["DELETE"])
 @security.admin_required
 def engine_delete(instance_id):
-    with control_lock("ffservers"):
+    with control_lock("engines"):
         inst = models.db.session.get(models.EngineInstance, instance_id)
         if inst is None:
             return security.json_error("not_found", "engine instance not found", 404)

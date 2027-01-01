@@ -175,7 +175,7 @@ def test_observe_mode_reports_but_does_not_block(app, fake_metrics):
     assert capacity["full"] is False
     assert capacity["live_instances"] == 0
     assert capacity["max_instances"] == 10
-    assert isinstance(snap["ffservers"], list)
+    assert isinstance(snap["engines"], list)
     assert "governor" in snap
 
 
@@ -256,8 +256,8 @@ def test_capacity_full_and_pending_rows_are_reported(app, fake_metrics):
     configure(
         mode="observe",
         **{
-            "ffserver.max_instances": 1,
-            "ffserver.max_streams_per_instance": 1,
+            "engines.max_instances": 1,
+            "engines.max_streams_per_instance": 1,
         },
     )
     instance_id = make_instance(app, 9100, observed="running", active_readers=0)
@@ -322,9 +322,9 @@ def test_clients_metric_uses_readers_over_active_paths(app, fake_metrics):
     configure(
         mode="observe",
         **{
-            "ffserver.max_instances": 2,
-            "ffserver.max_streams_per_instance": 2,
-            "ffserver.max_readers_per_stream": 16,
+            "engines.max_instances": 2,
+            "engines.max_streams_per_instance": 2,
+            "engines.max_readers_per_stream": 16,
         },
     )
     inst_one = make_instance(app, 9100, observed="running", active_readers=8)

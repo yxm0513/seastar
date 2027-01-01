@@ -189,7 +189,7 @@ const GROUPS = [
     description: "Advertised address and port ranges used by new engine instances.",
   },
   {
-    key: "ffserver",
+    key: "engines",
     title: "Engine capacity",
     description: "Limits for engine processes, streams, readers and publishers. Counts are hard limits; alert thresholds only set levels.",
   },
@@ -232,11 +232,11 @@ const LABELS = {
   "network.rtsp_port_start": "First RTSP port",
   "network.status_port_start": "First status port",
   "network.egress_budget_mbps": "Egress bandwidth budget",
-  "ffserver.max_instances": "Max engine instances",
-  "ffserver.max_streams_per_instance": "Max streams per instance",
-  "ffserver.max_readers_per_stream": "Max readers per stream",
-  "ffserver.max_active_streams": "Max active streams (publishers)",
-  "ffserver.drain_timeout_seconds": "Drain grace period",
+  "engines.max_instances": "Max engine instances",
+  "engines.max_streams_per_instance": "Max streams per instance",
+  "engines.max_readers_per_stream": "Max readers per stream",
+  "engines.max_active_streams": "Max active streams (publishers)",
+  "engines.drain_timeout_seconds": "Drain grace period",
   "storage.video_root": "Video library root",
   "storage.min_free_gb": "Minimum free disk space",
   "storage.trash_retention_days": "Trash retention",
@@ -268,11 +268,11 @@ const NOTES = {
   "network.rtsp_port_start": "First RTSP port for new engine instances. Existing instances keep their ports.",
   "network.status_port_start": "Loopback status API port start for new instances (0 disables status scraping).",
   "network.egress_budget_mbps": "100% denominator for bandwidth alerts and the egress shaping target.",
-  "ffserver.max_instances": "Hard cap on engine processes. Limit changes affect admission; existing instances keep their ports until restarted.",
-  "ffserver.max_streams_per_instance": "Max streams per engine config. Applies to new assignments/configs; existing configs keep their paths.",
-  "ffserver.max_readers_per_stream": "MediaMTX maxReaders per stream path.",
-  "ffserver.max_active_streams": "Maximum simultaneously active publishers; extra streams wait as pending until a slot frees.",
-  "ffserver.drain_timeout_seconds": "Grace period for Drain actions before an engine is stopped.",
+  "engines.max_instances": "Hard cap on engine processes. Limit changes affect admission; existing instances keep their ports until restarted.",
+  "engines.max_streams_per_instance": "Max streams per engine config. Applies to new assignments/configs; existing configs keep their paths.",
+  "engines.max_readers_per_stream": "MediaMTX maxReaders per stream path.",
+  "engines.max_active_streams": "Maximum simultaneously active publishers; extra streams wait as pending until a slot frees.",
+  "engines.drain_timeout_seconds": "Grace period for Drain actions before an engine is stopped.",
   "storage.video_root": "Absolute path scanned for videos and used for the disk budget. Applies to subsequent scans; records under other roots are not pruned.",
   "storage.min_free_gb": "Hard free-space reserve on the video filesystem.",
   "storage.trash_retention_days": "Days deleted files are kept under <video_root>/deleted.",
@@ -406,7 +406,7 @@ function groupFor(schemaGroup, key) {
   const prefix = String(key).split(".")[0];
   const g = String(schemaGroup || prefix || "").toLowerCase();
   if (g.indexOf("net") !== -1) return "network";
-  if (g.indexOf("ff") !== -1 || g.indexOf("engine") !== -1) return "ffserver";
+  if (g.indexOf("engine") !== -1) return "engines";
   if (g.indexOf("stor") !== -1 || g.indexOf("disk") !== -1) return "storage";
   if (g.indexOf("alert") !== -1) return "alerts";
   if (g.indexOf("govern") !== -1 || g.indexOf("resource") !== -1) return "governance";

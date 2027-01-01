@@ -73,9 +73,6 @@ async function apiTests() {
 
   const engines = await fetch(`${BASE}/engine-instances`, { headers: auth }).then((r) => r.json());
   check('GET /engine-instances', engines.status === 'ok' && Array.isArray(engines.items || engines.data), `instances=${(engines.items || engines.data)?.length}`);
-  const legacyEngines = await fetch(`${BASE}/ffservers`, { headers: auth }).then((r) => r.json());
-  check('GET /ffservers alias', legacyEngines.status === 'ok' && Array.isArray(legacyEngines.items || legacyEngines.data));
-
   return token;
 }
 

@@ -54,7 +54,7 @@
 
 | 方法 | 路徑 | 說明 |
 |---|---|---|
-| GET | `/engine-instances` | 引擎例項、容量與 Agent 線上狀態（舊路徑 `/ffservers` 仍相容） |
+| GET | `/engine-instances` | 引擎例項、容量與 Agent 線上狀態 |
 | POST | `/engine-instances/actions` | `start` / `stop` / `restart` / `drain` / `cancel_drain` / `merge` |
 | DELETE | `/engine-instances/<id>` | 刪除已停止的引擎例項 |
 | GET | `/settings/interfaces` | 本機可用 IPv4、推薦位址與目前 `network.public_ip`（管理員） |

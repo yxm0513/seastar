@@ -29,7 +29,7 @@ log = logging.getLogger(__name__)
 API_PREFIXES = {
     "login", "logout", "register", "me", "installed", "finish", "init_admin", "user", "sysinfo",
     "rtsps", "md5", "rtsp", "tags", "tag", "search", "video", "thumbnail", "stats",
-    "ffservers", "ffserver", "engine-instances", "settings", "scan", "scans", "action",
+    "engine-instances", "settings", "scan", "scans", "action",
     "uploads", "audit", "alerts", "healthz", "metrics",
 }
 

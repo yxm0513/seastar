@@ -319,11 +319,11 @@ def _configure(client, admin, video_root, rtsp_port=None, status_port=None, **ex
         "network.public_ip": "127.0.0.1",
         "network.rtsp_port_start": rtsp_port,
         "network.status_port_start": status_port,
-        "ffserver.max_instances": 2,
-        "ffserver.max_streams_per_instance": 4,
-        "ffserver.max_readers_per_stream": 4,
-        "ffserver.max_active_streams": 2,
-        "ffserver.drain_timeout_seconds": 3,
+        "engines.max_instances": 2,
+        "engines.max_streams_per_instance": 4,
+        "engines.max_readers_per_stream": 4,
+        "engines.max_active_streams": 2,
+        "engines.drain_timeout_seconds": 3,
         "storage.video_root": str(video_root),
         # The test host may have little free disk space; the disk reserve is a
         # structural (always enforced) gate, so disable it for the fixture.
@@ -343,7 +343,7 @@ def _configure(client, admin, video_root, rtsp_port=None, status_port=None, **ex
 
 def _wait_agent_online(client, admin, ctrl, timeout=30.0):
     def online():
-        r = client.get("/ffservers", headers=admin["headers"])
+        r = client.get("/engine-instances", headers=admin["headers"])
         if r.status_code != 200:
             return None
         body = r.get_json()
@@ -427,7 +427,7 @@ def test_full_e2e_flow(client, app, admin, video_root, data_dir, binaries):
 
         # 4. the instance is running and healthy
         def running_instance():
-            body = _get(client, admin, "/ffservers")
+            body = _get(client, admin, "/engine-instances")
             for item in body["items"]:
                 if item["id"] == inst_id:
                     return item if item["state"] == "running" else None
@@ -442,7 +442,7 @@ def test_full_e2e_flow(client, app, admin, video_root, data_dir, binaries):
         assert inst["streams"] >= 1
         assert inst["pid"] and psutil.pid_exists(inst["pid"]), inst
         main = _get(client, admin, "/stats")["data"]
-        assert main["ffserver_live"] == 1
+        assert main["engines_live"] == 1
         assert main["rtsp"] == 1
         assert main["agent_online"] is True
         assert main["level"] in ("ok", "warning", "critical")
@@ -497,12 +497,12 @@ def test_full_e2e_flow(client, app, admin, video_root, data_dir, binaries):
         # 7. settings change is hot: update a value and read it back
         r = client.put(
             "/settings",
-            json={"values": {"ffserver.max_readers_per_stream": 6, "alerts.cpu_warn_pct": 75}, "revision": 1},
+            json={"values": {"engines.max_readers_per_stream": 6, "alerts.cpu_warn_pct": 75}, "revision": 1},
             headers=admin["headers"],
         )
         assert r.status_code == 200, r.get_data(as_text=True)[:400]
         assert r.get_json()["revision"] == 2
-        assert _get(client, admin, "/settings")["values"]["ffserver.max_readers_per_stream"] == 6
+        assert _get(client, admin, "/settings")["values"]["engines.max_readers_per_stream"] == 6
         # agent keeps working after the settings change
         try:
             assert _wait(probe_ok, timeout=25, interval=0.5, what="ffprobe after settings update")
@@ -511,7 +511,7 @@ def test_full_e2e_flow(client, app, admin, video_root, data_dir, binaries):
 
         # 8. stop the instance: MediaMTX exits, RTSP port closes
         r = client.post(
-            "/ffservers/actions",
+            "/engine-instances/actions",
             json={"action": "stop", "targets": [inst_id], "request_id": "e2e-stop-1"},
             headers=admin["headers"],
         )
@@ -519,7 +519,7 @@ def test_full_e2e_flow(client, app, admin, video_root, data_dir, binaries):
         assert r.get_json()["results"][0]["desired"] == "stopped"
 
         def stopped_instance():
-            body = _get(client, admin, "/ffservers")
+            body = _get(client, admin, "/engine-instances")
             for item in body["items"]:
                 if item["id"] == inst_id and item["state"] == "stopped":
                     return item
@@ -534,7 +534,7 @@ def test_full_e2e_flow(client, app, admin, video_root, data_dir, binaries):
 
         # 9. start it again: same URL/path works without reassignment
         r = client.post(
-            "/ffservers/actions",
+            "/engine-instances/actions",
             json={"action": "start", "targets": [inst_id]},
             headers=admin["headers"],
         )
@@ -552,7 +552,7 @@ def test_full_e2e_flow(client, app, admin, video_root, data_dir, binaries):
         # 10. delete the video: file is moved to trash, path removed, instance idle
         # wait until readers/publishers are gone before deleting (drain semantics)
         def no_readers():
-            body = _get(client, admin, "/ffservers")
+            body = _get(client, admin, "/engine-instances")
             for item in body["items"]:
                 if item["id"] == inst_id:
                     return item if (item["readers"] == 0 and item["state"] == "running") else None
@@ -583,7 +583,7 @@ def test_full_e2e_flow(client, app, admin, video_root, data_dir, binaries):
             paths = (conf_data or {}).get("paths") or {}
             if str(vid) in {str(key) for key in paths}:
                 return None
-            body = _get(client, admin, "/ffservers")
+            body = _get(client, admin, "/engine-instances")
             for item in body["items"]:
                 if item["id"] == inst_id and item["streams"] == 0:
                     return item

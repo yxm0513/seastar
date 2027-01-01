@@ -21,7 +21,7 @@ log = logging.getLogger(__name__)
 PREFIX = "setting."
 REVISION_KEY = "settings_revision"
 
-GROUPS = ["network", "ffserver", "storage", "scan", "upload", "alerts", "governance", "security"]
+GROUPS = ["network", "engines", "storage", "scan", "upload", "alerts", "governance", "security"]
 
 # key, type, default, min, max, options, group, apply, advanced
 FIELDS = [
@@ -30,11 +30,11 @@ FIELDS = [
     ("network.status_port_start", "int", 10100, 1024, 65000, None, "network", "new_instances", True),
     ("network.egress_budget_mbps", "float", 100.0, 1.0, 100000.0, None, "network", "live", False),
 
-    ("ffserver.max_instances", "int", 10, 1, 64, None, "ffserver", "live", False),
-    ("ffserver.max_streams_per_instance", "int", 10, 1, 100, None, "ffserver", "live", False),
-    ("ffserver.max_readers_per_stream", "int", 16, 1, 10000, None, "ffserver", "live", False),
-    ("ffserver.max_active_streams", "int", 12, 1, 1000, None, "ffserver", "live", False),
-    ("ffserver.drain_timeout_seconds", "int", 10, 0, 600, None, "ffserver", "live", False),
+    ("engines.max_instances", "int", 10, 1, 64, None, "engines", "live", False),
+    ("engines.max_streams_per_instance", "int", 10, 1, 100, None, "engines", "live", False),
+    ("engines.max_readers_per_stream", "int", 16, 1, 10000, None, "engines", "live", False),
+    ("engines.max_active_streams", "int", 12, 1, 1000, None, "engines", "live", False),
+    ("engines.drain_timeout_seconds", "int", 10, 0, 600, None, "engines", "live", False),
 
     ("storage.video_root", "str", config.DEFAULT_VIDEO_ROOT, None, None, None, "storage", "new_scans", False),
     ("storage.min_free_gb", "float", 5.0, 0.0, 1000000.0, None, "storage", "live", False),
@@ -190,17 +190,17 @@ def _validate_flat(flat):
         errors.append({"field": "alerts.capacity_crit_pct", "code": "must_be_lt_100",
                        "msg": "must be less than 100"})
     # ports
-    if "network.rtsp_port_start" in normalized and "ffserver.max_instances" in normalized:
+    if "network.rtsp_port_start" in normalized and "engines.max_instances" in normalized:
         start = normalized["network.rtsp_port_start"]
-        last = start + normalized["ffserver.max_instances"] - 1
+        last = start + normalized["engines.max_instances"] - 1
         if last > 65535:
-            errors.append({"field": "ffserver.max_instances", "code": "port_range_overflow",
+            errors.append({"field": "engines.max_instances", "code": "port_range_overflow",
                            "msg": "rtsp port range exceeds 65535"})
         if "network.status_port_start" in normalized:
             sstart = normalized["network.status_port_start"]
-            slast = sstart + normalized["ffserver.max_instances"] - 1
+            slast = sstart + normalized["engines.max_instances"] - 1
             if slast > 65535:
-                errors.append({"field": "ffserver.max_instances", "code": "port_range_overflow",
+                errors.append({"field": "engines.max_instances", "code": "port_range_overflow",
                                "msg": "status/api port range exceeds 65535"})
             if not (last < sstart or slast < start):
                 errors.append({"field": "network.status_port_start", "code": "port_range_overlap",
@@ -248,7 +248,7 @@ def get_flat():
 
 
 def get_settings():
-    """Nested view for convenience: {'ffserver': {'max_instances': 10, ...}, ...}."""
+    """Nested view for convenience: {'engines': {'max_instances': 10, ...}, ...}."""
     nested = {}
     for key, value in get_flat().items():
         group, name = key.split(".", 1)

@@ -1,4 +1,4 @@
-"""API contract tests: setup/auth/users, settings, ffserver control, scans, stats, SPA routing."""
+"""API contract tests: setup/auth/users, settings, engines control, scans, stats, SPA routing."""
 from __future__ import annotations
 
 import time
@@ -28,7 +28,7 @@ def _h(token_or_user):
 
 
 def _server_item(client, admin, instance_id):
-    r = client.get("/ffservers", headers=_h(admin))
+    r = client.get("/engine-instances", headers=_h(admin))
     assert r.status_code == 200, r.get_data(as_text=True)
     for item in r.get_json()["items"]:
         if item["id"] == instance_id:
@@ -37,7 +37,7 @@ def _server_item(client, admin, instance_id):
 
 
 def _action(client, admin, action, targets, **extra):
-    path = extra.pop("path", "/ffservers/actions")
+    path = extra.pop("path", "/engine-instances/actions")
     body = {"action": action, "targets": targets}
     body.update(extra)
     return client.post(path, json=body, headers=_h(admin))
@@ -392,7 +392,7 @@ def test_delete_user_guards_and_token_invalidations(client, admin, regular):
 PROTECTED_GET = [
     "/me", "/user", "/sysinfo", "/init_admin", "/rtsps", "/rtsps/1", "/md5/abc",
     "/rtsp/1", "/tags", "/tag/alpha", "/search", "/video/1", "/thumbnail/x.png",
-    "/stats", "/ffservers", "/settings", "/scans", "/scans/active", "/scans/1",
+    "/stats", "/engine-instances", "/settings", "/scans", "/scans/active", "/scans/1",
     "/scan/1",
 ]
 
@@ -402,9 +402,9 @@ PROTECTED_MUTATIONS = [
     ("POST", "/sysinfo", {"ip_address": "10.0.0.1"}),
     ("POST", "/user/admin", {"password": "newpass123"}),
     ("DELETE", "/user/admin", None),
-    ("PUT", "/settings", {"values": {"ffserver.max_instances": 3}}),
-    ("POST", "/ffservers/actions", {"action": "stop", "targets": [1]}),
-    ("DELETE", "/ffservers/1", None),
+    ("PUT", "/settings", {"values": {"engines.max_instances": 3}}),
+    ("POST", "/engine-instances/actions", {"action": "stop", "targets": [1]}),
+    ("DELETE", "/engine-instances/1", None),
     ("POST", "/scans/start", {}),
     ("POST", "/scans/stop", {}),
     ("POST", "/action", {"event_id": 2}),
@@ -443,8 +443,7 @@ def test_every_protected_route_requires_jwt(client, admin, regular):
     for path in ("/installed", "/healthz"):
         assert client.get(path).status_code == 200
     assert client.post("/logout").status_code == 200
-    r = client.get("/ffserver")
-    assert r.status_code == 410
+    assert client.get("/engines").status_code == 200
 
 
 def test_non_admin_is_forbidden_from_admin_endpoints(client, admin, regular):
@@ -455,9 +454,9 @@ def test_non_admin_is_forbidden_from_admin_endpoints(client, admin, regular):
         ("POST", "/sysinfo", {"ip_address": "10.0.0.1"}),
         ("POST", "/user/admin", {"password": "newpass123"}),
         ("DELETE", "/user/admin", None),
-        ("PUT", "/settings", {"values": {"ffserver.max_instances": 3}}),
-        ("POST", "/ffservers/actions", {"action": "stop", "targets": [1]}),
-        ("DELETE", "/ffservers/1", None),
+        ("PUT", "/settings", {"values": {"engines.max_instances": 3}}),
+        ("POST", "/engine-instances/actions", {"action": "stop", "targets": [1]}),
+        ("DELETE", "/engine-instances/1", None),
         ("POST", "/scans/start", {}),
         ("POST", "/scans/stop", {}),
         ("POST", "/action", {"event_id": 2}),
@@ -489,7 +488,7 @@ def test_non_admin_can_read_and_edit_tags(client, app, admin, regular):
         ("GET", "/tag/old", None),
         ("GET", "/search", None),
         ("GET", "/stats", None),
-        ("GET", "/ffservers", None),
+        ("GET", "/engine-instances", None),
         ("GET", "/scans", None),
         ("GET", "/scans/active", None),
     ]
@@ -520,12 +519,12 @@ def test_settings_get_is_admin_only_and_has_full_bundle(client, admin, regular):
     assert body["status"] == "ok"
     assert body["values"] == settings.get_defaults()
     assert body["defaults"] == settings.get_defaults()
-    assert body["groups"] == ["network", "ffserver", "storage", "scan", "upload", "alerts", "governance", "security"]
+    assert body["groups"] == ["network", "engines", "storage", "scan", "upload", "alerts", "governance", "security"]
     assert body["revision"] == 0
     assert isinstance(body["schema"], list) and len(body["schema"]) == len(settings.FIELDS)
     schema = {f["key"]: f for f in body["schema"]}
-    assert schema["ffserver.max_active_streams"]["default"] == 12
-    assert schema["ffserver.max_active_streams"]["type"] == "int"
+    assert schema["engines.max_active_streams"]["default"] == 12
+    assert schema["engines.max_active_streams"]["type"] == "int"
     assert schema["governance.mode"]["options"] == ["observe", "manual", "auto"]
     assert schema["network.public_ip"]["group"] == "network"
     # Phase-2 scan/upload groups are exposed with defaults/types in the schema
@@ -545,7 +544,7 @@ def test_settings_get_is_admin_only_and_has_full_bundle(client, admin, regular):
     assert schema["scan.interval_seconds"]["group"] == "scan"
     assert schema["upload.max_file_size_gb"]["group"] == "upload"
     # typed values survive JSON: ints stay ints, floats stay floats, bool stays bool
-    assert type(body["values"]["ffserver.max_instances"]) is int
+    assert type(body["values"]["engines.max_instances"]) is int
     assert type(body["values"]["network.egress_budget_mbps"]) is float
     assert body["values"]["governance.evict_high_priority"] is False
 
@@ -553,8 +552,8 @@ def test_settings_get_is_admin_only_and_has_full_bundle(client, admin, regular):
 def test_settings_put_persists_and_bumps_revision(client, app, admin, regular):
     body = {
         "values": {
-            "ffserver.max_instances": 4,
-            "ffserver.max_active_streams": 3,
+            "engines.max_instances": 4,
+            "engines.max_active_streams": 3,
             "governance.mode": "manual",
             "network.public_ip": "192.168.5.6",
             "alerts.cpu_warn_pct": 70,
@@ -567,8 +566,8 @@ def test_settings_put_persists_and_bumps_revision(client, app, admin, regular):
     data = r.get_json()
     assert data["status"] == "ok" and data["revision"] == 1
     values = data["values"]
-    assert values["ffserver.max_instances"] == 4
-    assert values["ffserver.max_active_streams"] == 3
+    assert values["engines.max_instances"] == 4
+    assert values["engines.max_active_streams"] == 3
     assert values["governance.mode"] == "manual"
     assert values["network.public_ip"] == "192.168.5.6"
     assert values["alerts.cpu_warn_pct"] == 70 and values["alerts.cpu_crit_pct"] == 85
@@ -576,38 +575,38 @@ def test_settings_put_persists_and_bumps_revision(client, app, admin, regular):
     # GET reflects the new state
     r = client.get("/settings", headers=_h(admin))
     assert r.get_json()["revision"] == 1
-    assert r.get_json()["values"]["ffserver.max_instances"] == 4
+    assert r.get_json()["values"]["engines.max_instances"] == 4
     # persisted in site_config under setting.<key>
     with models.db.session_context():
         rows = {row.key: row.value for row in models.SiteConfig.query.all()}
-    assert rows["setting.ffserver.max_instances"] == "4"
+    assert rows["setting.engines.max_instances"] == "4"
     assert rows["setting.governance.mode"] == '"manual"'
     # PUT without revision is accepted and bumps revision; partial merge
     r = client.put("/settings", json={"values": {"network.public_ip": "192.168.5.7"}}, headers=_h(admin))
     assert r.status_code == 200
     assert r.get_json()["revision"] == 2
-    assert r.get_json()["values"]["ffserver.max_instances"] == 4
+    assert r.get_json()["values"]["engines.max_instances"] == 4
     assert r.get_json()["values"]["network.public_ip"] == "192.168.5.7"
     # regular user / anonymous cannot write
-    r = client.put("/settings", json={"values": {"ffserver.max_instances": 3}}, headers=_h(regular))
+    r = client.put("/settings", json={"values": {"engines.max_instances": 3}}, headers=_h(regular))
     assert r.status_code == 403
-    assert client.put("/settings", json={"values": {"ffserver.max_instances": 3}}).status_code == 401
+    assert client.put("/settings", json={"values": {"engines.max_instances": 3}}).status_code == 401
     # nothing above changed the settings
-    assert client.get("/settings", headers=_h(admin)).get_json()["values"]["ffserver.max_instances"] == 4
+    assert client.get("/settings", headers=_h(admin)).get_json()["values"]["engines.max_instances"] == 4
 
 
 def test_settings_put_validation_errors(client, admin):
     cases = [
-        ({"values": {"ffserver.max_instances": 0}}, "ffserver.max_instances", "invalid_value"),
-        ({"values": {"ffserver.max_instances": "abc"}}, "ffserver.max_instances", "invalid_value"),
-        ({"values": {"ffserver.no_such": 1}}, "ffserver.no_such", "unknown_setting"),
+        ({"values": {"engines.max_instances": 0}}, "engines.max_instances", "invalid_value"),
+        ({"values": {"engines.max_instances": "abc"}}, "engines.max_instances", "invalid_value"),
+        ({"values": {"engines.no_such": 1}}, "engines.no_such", "unknown_setting"),
         ({"values": {"network.public_ip": "http://x"}}, "network.public_ip", "invalid_value"),
         ({"values": {"storage.video_root": "relative"}}, "storage.video_root", "invalid_value"),
         ({"values": {"governance.mode": "auto2"}}, "governance.mode", "invalid_value"),
         ({"values": {"alerts.cpu_warn_pct": 95}}, "alerts.cpu_crit_pct", "must_be_greater"),
         ({"values": {"alerts.capacity_crit_pct": 100}}, "alerts.capacity_crit_pct", "invalid_value"),
         ({"values": {"network.status_port_start": 9101}}, "network.status_port_start", "port_range_overlap"),
-        ({"values": {"network.rtsp_port_start": config.BE_PORT, "ffserver.max_instances": 10}},
+        ({"values": {"network.rtsp_port_start": config.BE_PORT, "engines.max_instances": 10}},
          "network.rtsp_port_start", "port_conflict"),
     ]
     for payload, field, code in cases:
@@ -625,7 +624,7 @@ def test_settings_put_validation_errors(client, admin):
         assert r.status_code == 422, (payload, r.status_code)
     r = client.put("/settings", data="xx", content_type="application/json", headers=_h(admin))
     assert r.status_code == 400
-    r = client.put("/settings", json={"values": {"ffserver.max_instances": 4}, "revision": "abc"}, headers=_h(admin))
+    r = client.put("/settings", json={"values": {"engines.max_instances": 4}, "revision": "abc"}, headers=_h(admin))
     assert r.status_code == 422
     assert any(e["field"] == "revision" for e in r.get_json()["errors"])
     # no invalid write persisted and revision is still 0
@@ -675,50 +674,50 @@ def test_settings_put_updates_scan_and_upload_groups(client, admin):
 def test_settings_put_revision_conflict(client, admin):
     r = client.put(
         "/settings",
-        json={"values": {"ffserver.max_instances": 5}, "revision": 0},
+        json={"values": {"engines.max_instances": 5}, "revision": 0},
         headers=_h(admin),
     )
     assert r.status_code == 200 and r.get_json()["revision"] == 1
     # stale revision -> 409, no write
     r = client.put(
         "/settings",
-        json={"values": {"ffserver.max_instances": 6}, "revision": 0},
+        json={"values": {"engines.max_instances": 6}, "revision": 0},
         headers=_h(admin),
     )
     assert r.status_code == 409
     body = r.get_json()
     assert body["status"] == "fail" and body["code"] == "revision_conflict"
     assert body["data"]["current_revision"] == 1
-    assert client.get("/settings", headers=_h(admin)).get_json()["values"]["ffserver.max_instances"] == 5
+    assert client.get("/settings", headers=_h(admin)).get_json()["values"]["engines.max_instances"] == 5
     # current revision succeeds
     r = client.put(
         "/settings",
-        json={"values": {"ffserver.max_instances": 6}, "revision": 1},
+        json={"values": {"engines.max_instances": 6}, "revision": 1},
         headers=_h(admin),
     )
     assert r.status_code == 200 and r.get_json()["revision"] == 2
     # invalid value + stale revision still reports validation error (422)
     r = client.put(
         "/settings",
-        json={"values": {"ffserver.max_instances": 0}, "revision": 0},
+        json={"values": {"engines.max_instances": 0}, "revision": 0},
         headers=_h(admin),
     )
     assert r.status_code == 422
 
 
 def test_settings_update_is_audited(client, app, admin):
-    client.put("/settings", json={"values": {"ffserver.max_instances": 7}}, headers=_h(admin))
+    client.put("/settings", json={"values": {"engines.max_instances": 7}}, headers=_h(admin))
     rows = audit_rows(app, "settings.update")
     assert rows
     assert rows[-1]["actor"] == "admin"
-    assert "ffserver.max_instances" in rows[-1]["detail"]
+    assert "engines.max_instances" in rows[-1]["detail"]
 
 
 # ===========================================================================
-# FFserver (engine instance) API
+# engines (engine instance) API
 # ===========================================================================
-def test_ffservers_list_shape_and_capacity(client, app, admin, regular):
-    r = client.get("/ffservers", headers=_h(regular))
+def test_engines_list_shape_and_capacity(client, app, admin, regular):
+    r = client.get("/engine-instances", headers=_h(regular))
     assert r.status_code == 200
     body = r.get_json()
     assert body["status"] == "ok"
@@ -742,7 +741,7 @@ def test_ffservers_list_shape_and_capacity(client, app, admin, regular):
               instance_id=i_running, assignment_state="active", tags="t1,t2")
     make_rtsp(app, rtsp="", file="b.mp4", path="/videos", instance_id=None, tags="t1")
     make_instance(app, 9102, observed="failed", desired="running", last_error="boom")
-    body = client.get("/ffservers", headers=_h(regular)).get_json()
+    body = client.get("/engine-instances", headers=_h(regular)).get_json()
     cap = body["capacity"]
     assert cap["instance_rows"] == 3
     assert cap["live_instances"] == 1
@@ -763,30 +762,30 @@ def test_ffservers_list_shape_and_capacity(client, app, admin, regular):
     failed = next(x for x in body["items"] if x["id"] == i_running + 2)
     assert failed["state"] == "failed" and failed["last_error"] == "boom"
     # capacity full when live instances reach max_instances; target stream set drives full too
-    client.put("/settings", json={"values": {"ffserver.max_instances": 1}}, headers=_h(admin))
-    body = client.get("/ffservers", headers=_h(regular)).get_json()
+    client.put("/settings", json={"values": {"engines.max_instances": 1}}, headers=_h(admin))
+    body = client.get("/engine-instances", headers=_h(regular)).get_json()
     assert body["capacity"]["max_instances"] == 1
     assert body["capacity"]["live_instances"] == 1
     assert body["capacity"]["full"] is True
-    client.put("/settings", json={"values": {"ffserver.max_instances": 10, "ffserver.max_streams_per_instance": 1}}, headers=_h(admin))
-    body = client.get("/ffservers", headers=_h(regular)).get_json()
+    client.put("/settings", json={"values": {"engines.max_instances": 10, "engines.max_streams_per_instance": 1}}, headers=_h(admin))
+    body = client.get("/engine-instances", headers=_h(regular)).get_json()
     assert body["capacity"]["streams_max"] == 10
     assert body["capacity"]["full"] is False  # streams=1 < 10
     # agent online only with a fresh heartbeat
     set_heartbeat(app, ts=time.time())
-    assert client.get("/ffservers", headers=_h(regular)).get_json()["agent_online"] is True
+    assert client.get("/engine-instances", headers=_h(regular)).get_json()["agent_online"] is True
     set_heartbeat(app, ts=time.time() - 60)
-    assert client.get("/ffservers", headers=_h(regular)).get_json()["agent_online"] is False
+    assert client.get("/engine-instances", headers=_h(regular)).get_json()["agent_online"] is False
     set_heartbeat(app, ts=time.time(), state="error")
-    assert client.get("/ffservers", headers=_h(regular)).get_json()["agent_online"] is False
+    assert client.get("/engine-instances", headers=_h(regular)).get_json()["agent_online"] is False
 
 
-def test_ffservers_actions_validation(client, app, admin, regular):
+def test_engines_actions_validation(client, app, admin, regular):
     inst = make_instance(app, 9100, observed="running", desired="running")
     # auth
-    r = client.post("/ffservers/actions", json={"action": "stop", "targets": [inst]})
+    r = client.post("/engine-instances/actions", json={"action": "stop", "targets": [inst]})
     assert r.status_code == 401
-    r = client.post("/ffservers/actions", json={"action": "stop", "targets": [inst]}, headers=_h(regular))
+    r = client.post("/engine-instances/actions", json={"action": "stop", "targets": [inst]}, headers=_h(regular))
     assert r.status_code == 403
     # body / action / targets
     bad_bodies = [
@@ -811,15 +810,15 @@ def test_ffservers_actions_validation(client, app, admin, regular):
     ]
     for body, status in bad_bodies:
         if body is None:
-            r = client.post("/ffservers/actions", data="nope", content_type="application/json", headers=_h(admin))
+            r = client.post("/engine-instances/actions", data="nope", content_type="application/json", headers=_h(admin))
         else:
-            r = client.post("/ffservers/actions", json=body, headers=_h(admin))
+            r = client.post("/engine-instances/actions", json=body, headers=_h(admin))
         assert r.status_code == status, (body, r.status_code, r.get_data(as_text=True)[:200])
         assert r.get_json()["status"] == "fail"
     # unknown target -> 404, nothing changes
-    r = client.post("/ffservers/actions", json={"action": "stop", "targets": [9999]}, headers=_h(admin))
+    r = client.post("/engine-instances/actions", json={"action": "stop", "targets": [9999]}, headers=_h(admin))
     assert r.status_code == 404 and r.get_json()["code"] == "not_found"
-    r = client.post("/ffservers/actions", json={"action": "stop", "targets": [inst, 9999]}, headers=_h(admin))
+    r = client.post("/engine-instances/actions", json={"action": "stop", "targets": [inst, 9999]}, headers=_h(admin))
     assert r.status_code == 404
     assert _server_item(client, admin, inst)["desired"] == "running"
     # deduped targets are processed once
@@ -828,7 +827,7 @@ def test_ffservers_actions_validation(client, app, admin, regular):
     assert len(r.get_json()["results"]) == 1
 
 
-def test_ffservers_start_stop_restart_drain_cycle(client, app, admin):
+def test_engines_start_stop_restart_drain_cycle(client, app, admin):
     i_stopped = make_instance(app, 9100, observed="stopped", desired="stopped")
     i_running = make_instance(app, 9101, observed="running", desired="running")
 
@@ -892,7 +891,7 @@ def test_ffservers_start_stop_restart_drain_cycle(client, app, admin):
     assert r.status_code == 409 and r.get_json()["code"] == "state_conflict"
 
 
-def test_ffservers_action_state_conflicts_are_atomic(client, app, admin):
+def test_engines_action_state_conflicts_are_atomic(client, app, admin):
     i_stopped = make_instance(app, 9100, observed="stopped", desired="stopped")
     i_running = make_instance(app, 9101, observed="running", desired="running")
     # multi-target conflict: nothing is changed
@@ -943,7 +942,7 @@ def test_ffservers_action_state_conflicts_are_atomic(client, app, admin):
         assert _server_item(client, admin, i_state)["desired"] == "running"
 
 
-def test_ffservers_start_restart_blocked_by_governance_admission(client, app, admin):
+def test_engines_start_restart_blocked_by_governance_admission(client, app, admin):
     i_stopped = make_instance(app, 9100, observed="stopped", desired="stopped")
     i_running = make_instance(app, 9101, observed="running", desired="running")
     governance_snapshot(
@@ -982,7 +981,7 @@ def test_ffservers_start_restart_blocked_by_governance_admission(client, app, ad
     assert r.status_code == 409
 
 
-def test_ffservers_request_id_idempotency(client, app, admin):
+def test_engines_request_id_idempotency(client, app, admin):
     inst = make_instance(app, 9100, observed="running", desired="running", generation=0)
     r1 = _action(client, admin, "restart", [inst], request_id="op-restart-1")
     assert r1.status_code == 202
@@ -1017,7 +1016,7 @@ def test_ffservers_request_id_idempotency(client, app, admin):
     assert r.status_code == 400
 
 
-def test_ffserver_delete_guards(client, app, admin, regular):
+def test_engines_delete_guards(client, app, admin, regular):
     running = make_instance(app, 9100, observed="running", desired="running")
     stopped_stream = make_instance(app, 9101, observed="stopped", desired="stopped", stream_count=1)
     stopped_db_stream = make_instance(app, 9102, observed="stopped", desired="stopped")
@@ -1027,33 +1026,33 @@ def test_ffserver_delete_guards(client, app, admin, regular):
     stopped_empty = make_instance(app, 9104, observed="stopped", desired="stopped")
 
     # auth
-    assert client.delete("/ffservers/%d" % stopped_empty).status_code == 401
-    assert client.delete("/ffservers/%d" % stopped_empty, headers=_h(regular)).status_code == 403
+    assert client.delete("/engine-instances/%d" % stopped_empty).status_code == 401
+    assert client.delete("/engine-instances/%d" % stopped_empty, headers=_h(regular)).status_code == 403
     # state / stream guards
     for iid in (running, stopped_stream, stopped_db_stream, stopped_count):
-        r = client.delete("/ffservers/%d" % iid, headers=_h(admin))
+        r = client.delete("/engine-instances/%d" % iid, headers=_h(admin))
         assert r.status_code == 409, (iid, r.status_code, r.get_data(as_text=True)[:200])
         body = r.get_json()
         assert body["code"] == "state_conflict"
         assert db_count(client.application, models.EngineInstance) == 5
     # missing
-    r = client.delete("/ffservers/9999", headers=_h(admin))
+    r = client.delete("/engine-instances/9999", headers=_h(admin))
     assert r.status_code == 404 and r.get_json()["code"] == "not_found"
     # stopped with no streams can be deleted
-    r = client.delete("/ffservers/%d" % stopped_empty, headers=_h(admin))
+    r = client.delete("/engine-instances/%d" % stopped_empty, headers=_h(admin))
     assert r.status_code == 200, r.get_data(as_text=True)
     body = r.get_json()
     assert body["status"] == "ok" and body["id"] == stopped_empty and body["deleted"] is True
     assert "revision" in body
     assert get_row(client.application, models.EngineInstance, stopped_empty) is None
     assert db_count(client.application, models.EngineInstance) == 4
-    assert client.delete("/ffservers/%d" % stopped_empty, headers=_h(admin)).status_code == 404
+    assert client.delete("/engine-instances/%d" % stopped_empty, headers=_h(admin)).status_code == 404
     # deletion is audited
     rows = audit_rows(app, "engine.delete")
     assert rows and rows[-1]["target"] == str(stopped_empty)
 
 
-def test_ffserver_actions_are_audited(client, app, admin):
+def test_engines_actions_are_audited(client, app, admin):
     inst = make_instance(app, 9100, observed="running", desired="running")
     _action(client, admin, "stop", [inst])
     rows = audit_rows(app, "engine.stop")
@@ -1064,7 +1063,7 @@ def test_ffserver_actions_are_audited(client, app, admin):
 
 def test_engine_instances_canonical_and_legacy_routes(client, app, admin):
     inst = make_instance(app, 9100, observed="running", desired="running")
-    for path in ("/engine-instances", "/ffservers"):
+    for path in ("/engine-instances", "/engine-instances"):
         r = client.get(path, headers=_h(admin))
         assert r.status_code == 200, path
         body = r.get_json()
@@ -1074,20 +1073,9 @@ def test_engine_instances_canonical_and_legacy_routes(client, app, admin):
     # actions work through the canonical path too
     r = _action(client, admin, "stop", [inst], path="/engine-instances/actions")
     assert r.status_code == 202
-    for path in ("/engine-instances/%d" % inst, "/ffservers/%d" % inst):
+    for path in ("/engine-instances/%d" % inst, "/engine-instances/%d" % inst):
         r = client.delete(path, headers=_h(admin))
         assert r.status_code == 409, (path, r.status_code)
-
-
-def test_legacy_ffserver_endpoint_is_gone(client, admin):
-    for method in ("GET", "POST", "PUT", "PATCH", "DELETE"):
-        for headers in ({}, _h(admin)):
-            r = client.open("/ffserver", method=method, headers=headers)
-            assert r.status_code == 410, (method, r.status_code, r.get_data(as_text=True)[:120])
-            body = r.get_json()
-            assert body["status"] == "fail" and body["code"] == "gone"
-    r = client.open("/ffserver", method="GET", data="x", content_type="application/json", headers=_h(admin))
-    assert r.status_code == 410
 
 
 def test_legacy_init_db_route_is_gone(client, admin):
@@ -1333,18 +1321,18 @@ def test_stats_shape_without_snapshot(client, admin, regular):
     data = body["data"]
     for key in ("ts", "stale", "sample_age_s", "scope", "mode", "level", "agent_online",
                 "cpu", "mem", "disk", "capacity", "bw", "clients", "alerts", "admission",
-                "ffservers", "governor", "governance", "scan"):
+                "engines", "governor", "governance", "scan"):
         assert key in data, key
     for legacy in ("cpu_usage", "mem_usage", "disk_usage", "mem_total", "mem_used",
                    "mem_avail", "disk_total", "dis_total", "disk_used", "disk_avail",
-                   "ffserver_live", "ffserver_all", "rtsp", "tags"):
+                   "engines_live", "engines_all", "rtsp", "tags"):
         assert legacy in data, legacy
     assert data["stale"] is True
     assert data["level"] == "ok"
     assert data["mode"] == "observe"
     assert data["agent_online"] is False
     assert data["alerts"] == []
-    assert data["ffservers"] == []
+    assert data["engines"] == []
     assert data["admission"]["enforced"] is False
     assert data["admission"]["block_starts"] is False
     assert data["admission"]["block_scans"] is False
@@ -1359,17 +1347,17 @@ def test_stats_shape_without_snapshot(client, admin, regular):
     assert data["capacity"]["max"] == 100 and data["capacity"]["used"] == 0
     assert data["capacity"]["full"] is False
     assert data["cpu_usage"] == "0.0%" and data["mem_usage"] == "0.0%" and data["disk_usage"] == "0.0%"
-    assert data["ffserver_live"] == 0 and data["ffserver_all"] == 0
+    assert data["engines_live"] == 0 and data["engines_all"] == 0
     assert data["rtsp"] == 0 and data["tags"] == 0
     # stats is authenticated
     assert client.get("/stats").status_code == 401
 
 
-def test_stats_and_ffservers_do_not_share_cache(client, admin):
-    ff = client.get("/ffservers", headers=_h(admin))
+def test_stats_and_engines_do_not_share_cache(client, admin):
+    ff = client.get("/engine-instances", headers=_h(admin))
     assert ff.status_code == 200 and ff.get_json()["status"] == "ok"
     stats = client.get("/stats", headers=_h(admin))
-    assert stats.status_code == 200 and "ffserver_live" in stats.get_json()["data"]
+    assert stats.status_code == 200 and "engines_live" in stats.get_json()["data"]
 
 
 def test_stats_reflects_engine_and_library_counts(client, app, admin, regular):
@@ -1383,8 +1371,8 @@ def test_stats_reflects_engine_and_library_counts(client, app, admin, regular):
     make_rtsp(app, rtsp="", file="c.mp4", path="/videos", instance_id=None, tags="")
     make_scan(app, state="running", status=None, percentage=40, phase="probe")
     data = client.get("/stats", headers=_h(regular)).get_json()["data"]
-    assert data["ffserver_live"] == 1
-    assert data["ffserver_all"] == 3
+    assert data["engines_live"] == 1
+    assert data["engines_all"] == 3
     assert data["rtsp"] == 3
     assert data["tags"] == 2   # "one", "two"
     assert data["capacity"]["used"] == 2      # active rows (instance_id set)
@@ -1430,7 +1418,7 @@ def test_stats_merges_fresh_governance_snapshot(client, app, admin):
                   "max_instances": 10},
         governor={"last_action": "evict", "last_action_ts": 1700000000.0,
                   "next_allowed_action_ts": 1700000060.0, "eviction_candidate": None},
-        ffservers=[{"id": i1, "port": 9100, "health": "ok"}],
+        engines=[{"id": i1, "port": 9100, "health": "ok"}],
         scope="host",
     )
     with models.db.session_context():
@@ -1459,9 +1447,9 @@ def test_stats_merges_fresh_governance_snapshot(client, app, admin):
     assert data["capacity"]["used_pct"] == 1.0
     assert data["governor"]["last_action"] == "evict"
     assert data["governance"]["last_action"] == "evict"
-    assert data["ffservers"] == [{"id": i1, "port": 9100, "health": "ok"}]
+    assert data["engines"] == [{"id": i1, "port": 9100, "health": "ok"}]
     # legacy totals still come from the DB, not the snapshot
-    assert data["ffserver_live"] == 1 and data["rtsp"] == 1
+    assert data["engines_live"] == 1 and data["rtsp"] == 1
     # stale snapshot is ignored for admission and flagged
     snap["ts"] = time.time() - 60
     with models.db.session_context():
@@ -1511,7 +1499,7 @@ def test_spa_routes_vs_api_routes(client):
     # SPA routes (including nested ones) all serve the shell
     for path in ("/", "/install", "/engines", "/setting", "/scanner", "/labels",
                  "/api", "/about", "/users", "/media", "/alert-center", "/audit-log",
-                 "/upload", "/vms", "/vms/media", "/vms/ffservers", "/admin/user"):
+                 "/upload", "/vms", "/vms/media", "/vms/engines", "/admin/user"):
         r = client.get(path)
         assert r.status_code == 200, (path, r.status_code)
         assert "text/html" in r.headers.get("Content-Type", ""), path
@@ -1530,12 +1518,12 @@ def test_spa_routes_vs_api_routes(client):
     r = client.get("/stats/does-not-exist")
     assert r.status_code == 404 and r.is_json
     assert r.get_json()["code"] == "not_found"
-    r = client.get("/ffserver/whatever")
+    r = client.get("/engine-instances/whatever")
     assert r.status_code == 404 and r.is_json
     r = client.get("/engines/extra")
     assert r.status_code == 200 and "text/html" in r.headers.get("Content-Type", "")
-    # Page paths must not collide with API prefixes (/tags, /ffservers, /alerts...)
-    for path in ("/tags", "/ffservers", "/alerts", "/audit", "/scan"):
+    # Page paths must not collide with API prefixes (/tags, /engine-instances, /alerts...)
+    for path in ("/tags", "/engine-instances", "/alerts", "/audit", "/scan"):
         r = client.get(path)
         assert r.is_json, (path, r.headers.get("Content-Type"))
     # unknown non-API path serves the SPA shell

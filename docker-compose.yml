@@ -1,10 +1,9 @@
 # SeaStar single-container deployment: FastAPI web + agent + MediaMTX/FFmpeg.
 #
-#   ./scripts/quickstart.sh     # easiest: generates .env, detects IP, pulls & starts
+#   ./scripts/quickstart.sh     # easiest: generates .env, detects IP, builds & starts
 #   # or manually:
 #   cp .env.example .env        # optional: set secrets / port
-#   docker compose up -d        # pulls ghcr.io/yxm0513/seastar:latest
-#   docker compose up -d --build # or build locally from source
+#   docker compose up -d --build # builds the image from source
 #   open http://<host>:3700/    # first-run install asks for the setup token
 #   docker compose logs seastar | grep 'Setup token'
 #
@@ -14,7 +13,7 @@
 #
 # RTSP: one MediaMTX instance per port; URLs stay rtsp://<public_ip>:9100..9109/<id>.
 # The published range below must match settings network.rtsp_port_start and
-# ffserver.max_instances (defaults 9100 + 10). The agent's MediaMTX admin API
+# engines.max_instances (defaults 9100 + 10). The agent's MediaMTX admin API
 # (127.0.0.1:10100-10109) is loopback-only inside the container and not published.
 services:
   seastar:

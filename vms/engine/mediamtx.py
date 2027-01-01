@@ -106,7 +106,7 @@ def render_config(port, api_port, streams, flat, slots=None, gate=None, ffmpeg=N
     or keys (file_path is computed here).  Only active assignments should be
     passed.  Returns deterministic text.
     """
-    max_readers = int(flat.get("ffserver.max_readers_per_stream", 16))
+    max_readers = int(flat.get("engines.max_readers_per_stream", 16))
     paths = {}
     for s in streams:
         if isinstance(s, dict):

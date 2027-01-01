@@ -22,11 +22,11 @@ def test_defaults_match_plan(core_app):
     assert flat["network.rtsp_port_start"] == 9100
     assert flat["network.status_port_start"] == 10100
     assert flat["network.egress_budget_mbps"] == 100.0
-    assert flat["ffserver.max_instances"] == 10
-    assert flat["ffserver.max_streams_per_instance"] == 10
-    assert flat["ffserver.max_readers_per_stream"] == 16
-    assert flat["ffserver.max_active_streams"] == 12
-    assert flat["ffserver.drain_timeout_seconds"] == 10
+    assert flat["engines.max_instances"] == 10
+    assert flat["engines.max_streams_per_instance"] == 10
+    assert flat["engines.max_readers_per_stream"] == 16
+    assert flat["engines.max_active_streams"] == 12
+    assert flat["engines.drain_timeout_seconds"] == 10
     assert flat["storage.video_root"] == config.DEFAULT_VIDEO_ROOT
     assert flat["storage.min_free_gb"] == 5.0
     assert flat["storage.trash_retention_days"] == 7
@@ -76,7 +76,7 @@ def test_schema_is_consistent(core_app):
             assert field["min"] <= field["default"] <= field["max"]
         if field["type"] == "bool":
             assert isinstance(field["default"], bool)
-    assert settings.GROUPS == ["network", "ffserver", "storage", "scan", "upload", "alerts", "governance", "security"]
+    assert settings.GROUPS == ["network", "engines", "storage", "scan", "upload", "alerts", "governance", "security"]
     assert [f["key"] for f in schema if f["group"] == "scan"] == [
         "scan.auto_enabled", "scan.interval_seconds", "scan.on_startup",
         "scan.require_root_marker", "scan.missing_grace_seconds",
@@ -107,7 +107,7 @@ def test_bundle_shape_and_initial_revision(core_app):
     assert bundle["revision"] == 0
     assert bundle["values"] == settings.get_defaults()
     assert bundle["defaults"] == settings.get_defaults()
-    assert bundle["groups"] == ["network", "ffserver", "storage", "scan", "upload", "alerts", "governance", "security"]
+    assert bundle["groups"] == ["network", "engines", "storage", "scan", "upload", "alerts", "governance", "security"]
     assert len(bundle["schema"]) == len(settings.FIELDS)
 
 
@@ -115,24 +115,24 @@ def test_bundle_shape_and_initial_revision(core_app):
 # Persistence / revision
 # ---------------------------------------------------------------------------
 def test_partial_update_persists_and_increments_revision(core_app):
-    updated = settings.update({"ffserver.max_instances": 4})
+    updated = settings.update({"engines.max_instances": 4})
     assert updated["revision"] == 1
-    assert updated["values"]["ffserver.max_instances"] == 4
+    assert updated["values"]["engines.max_instances"] == 4
     # untouched fields keep their defaults
-    assert updated["values"]["ffserver.max_streams_per_instance"] == 10
-    assert settings.get_value("ffserver.max_instances") == 4
-    assert settings.get_flat()["ffserver.max_instances"] == 4
+    assert updated["values"]["engines.max_streams_per_instance"] == 10
+    assert settings.get_value("engines.max_instances") == 4
+    assert settings.get_flat()["engines.max_instances"] == 4
     assert settings.revision() == 1
     # only the changed key is stored in site_config
     rows = {r.key: json.loads(r.value) for r in models.SiteConfig.query.all()}
-    assert rows == {"setting.ffserver.max_instances": 4}
+    assert rows == {"setting.engines.max_instances": 4}
     # a second update (different field) persists both and bumps revision
     updated = settings.update({"governance.mode": "manual"})
     assert updated["revision"] == 2
-    assert updated["values"]["ffserver.max_instances"] == 4
+    assert updated["values"]["engines.max_instances"] == 4
     assert updated["values"]["governance.mode"] == "manual"
     assert settings.get_settings()["governance"]["mode"] == "manual"
-    assert settings.get_settings()["ffserver"]["max_instances"] == 4
+    assert settings.get_settings()["engines"]["max_instances"] == 4
 
 
 def test_scan_and_upload_settings_update_and_persist(core_app):
@@ -172,19 +172,19 @@ def test_scan_and_upload_settings_update_and_persist(core_app):
 def test_update_coerces_numeric_strings_and_floats(core_app):
     updated = settings.update(
         {
-            "ffserver.max_instances": "6",
+            "engines.max_instances": "6",
             "network.egress_budget_mbps": 250,
-            "ffserver.max_readers_per_stream": 8.0,
+            "engines.max_readers_per_stream": 8.0,
             "governance.evict_high_priority": True,
         }
     )
     values = updated["values"]
-    assert values["ffserver.max_instances"] == 6 and type(values["ffserver.max_instances"]) is int
+    assert values["engines.max_instances"] == 6 and type(values["engines.max_instances"]) is int
     assert values["network.egress_budget_mbps"] == 250.0 and isinstance(values["network.egress_budget_mbps"], float)
-    assert values["ffserver.max_readers_per_stream"] == 8 and type(values["ffserver.max_readers_per_stream"]) is int
+    assert values["engines.max_readers_per_stream"] == 8 and type(values["engines.max_readers_per_stream"]) is int
     assert values["governance.evict_high_priority"] is True
     stored = {r.key: json.loads(r.value) for r in models.SiteConfig.query.all()}
-    assert stored["setting.ffserver.max_instances"] == 6
+    assert stored["setting.engines.max_instances"] == 6
 
 
 def test_public_ip_is_stripped_and_video_root_normalized(core_app, tmp_path):
@@ -198,29 +198,29 @@ def test_public_ip_is_stripped_and_video_root_normalized(core_app, tmp_path):
 
 def test_invalid_update_does_not_persist_or_bump_revision(core_app):
     with pytest.raises(settings.SettingsValidationError):
-        settings.update({"ffserver.max_instances": 0})
+        settings.update({"engines.max_instances": 0})
     assert settings.revision() == 0
     assert models.SiteConfig.query.count() == 0
-    assert settings.get_value("ffserver.max_instances") == 10
+    assert settings.get_value("engines.max_instances") == 10
 
 
 def test_revision_conflict(core_app):
-    settings.update({"ffserver.max_instances": 5})
+    settings.update({"engines.max_instances": 5})
     rev = settings.revision()
     assert rev == 1
     with pytest.raises(settings.RevisionConflict):
-        settings.update({"ffserver.max_instances": 6}, expected_revision=rev + 1)
+        settings.update({"engines.max_instances": 6}, expected_revision=rev + 1)
     assert settings.revision() == 1
-    assert settings.get_value("ffserver.max_instances") == 5
-    updated = settings.update({"ffserver.max_instances": 6}, expected_revision=rev)
+    assert settings.get_value("engines.max_instances") == 5
+    updated = settings.update({"engines.max_instances": 6}, expected_revision=rev)
     assert updated["revision"] == 2
-    assert updated["values"]["ffserver.max_instances"] == 6
+    assert updated["values"]["engines.max_instances"] == 6
 
 
 def test_revision_conflict_with_unchanged_values_still_bumps(core_app):
     # Writing an unchanged value is still an accepted update and bumps revision.
-    settings.update({"ffserver.max_instances": 10})
-    updated = settings.update({"ffserver.max_instances": 10})
+    settings.update({"engines.max_instances": 10})
+    updated = settings.update({"engines.max_instances": 10})
     assert updated["revision"] == 2
 
 
@@ -235,22 +235,22 @@ def test_get_value_unknown_key_raises(core_app):
 @pytest.mark.parametrize(
     "key,value",
     [
-        ("ffserver.max_instances", 0),
-        ("ffserver.max_instances", 65),
-        ("ffserver.max_instances", -1),
-        ("ffserver.max_instances", "abc"),
-        ("ffserver.max_instances", "1.5"),
-        ("ffserver.max_instances", True),
-        ("ffserver.max_instances", 2.5),
-        ("ffserver.max_instances", None),
-        ("ffserver.max_streams_per_instance", 0),
-        ("ffserver.max_streams_per_instance", 101),
-        ("ffserver.max_readers_per_stream", 0),
-        ("ffserver.max_readers_per_stream", 10001),
-        ("ffserver.max_active_streams", 0),
-        ("ffserver.max_active_streams", 1001),
-        ("ffserver.drain_timeout_seconds", -1),
-        ("ffserver.drain_timeout_seconds", 601),
+        ("engines.max_instances", 0),
+        ("engines.max_instances", 65),
+        ("engines.max_instances", -1),
+        ("engines.max_instances", "abc"),
+        ("engines.max_instances", "1.5"),
+        ("engines.max_instances", True),
+        ("engines.max_instances", 2.5),
+        ("engines.max_instances", None),
+        ("engines.max_streams_per_instance", 0),
+        ("engines.max_streams_per_instance", 101),
+        ("engines.max_readers_per_stream", 0),
+        ("engines.max_readers_per_stream", 10001),
+        ("engines.max_active_streams", 0),
+        ("engines.max_active_streams", 1001),
+        ("engines.drain_timeout_seconds", -1),
+        ("engines.drain_timeout_seconds", 601),
         ("network.rtsp_port_start", 1023),
         ("network.rtsp_port_start", 65001),
         ("network.status_port_start", 1023),
@@ -334,16 +334,16 @@ def test_single_value_validation_errors(core_app, key, value):
 
 def test_unknown_and_empty_patch_rejected(core_app):
     with pytest.raises(settings.SettingsValidationError) as exc:
-        settings.update({"ffserver.no_such_key": 1, "network.bogus": "x"})
+        settings.update({"engines.no_such_key": 1, "network.bogus": "x"})
     assert _errors(exc) == {
-        ("ffserver.no_such_key", "unknown_setting"),
+        ("engines.no_such_key", "unknown_setting"),
         ("network.bogus", "unknown_setting"),
     }
     with pytest.raises(settings.SettingsValidationError) as exc:
         settings.update({})
     assert ("values", "required") in _errors(exc)
     with pytest.raises(settings.SettingsValidationError):
-        settings.update([("ffserver.max_instances", 3)])
+        settings.update([("engines.max_instances", 3)])
     assert settings.revision() == 0
 
 
@@ -415,7 +415,7 @@ def test_rtsp_and_status_ranges_must_be_disjoint(core_app):
         settings.update({"network.status_port_start": 9101})
     assert ("network.status_port_start", "port_range_overlap") in _errors(exc)
     with pytest.raises(settings.SettingsValidationError) as exc:
-        settings.update({"network.status_port_start": 9105, "ffserver.max_instances": 10})
+        settings.update({"network.status_port_start": 9105, "engines.max_instances": 10})
     assert ("network.status_port_start", "port_range_overlap") in _errors(exc)
     # status range may sit immediately above/below the rtsp range
     ok = settings.update({"network.rtsp_port_start": 9200, "network.status_port_start": 9210})
@@ -428,7 +428,7 @@ def test_port_range_must_not_contain_backend_port(core_app):
     be_port = config.BE_PORT
     with pytest.raises(settings.SettingsValidationError) as exc:
         settings.update(
-            {"network.rtsp_port_start": be_port, "ffserver.max_instances": 10}
+            {"network.rtsp_port_start": be_port, "engines.max_instances": 10}
         )
     assert ("network.rtsp_port_start", "port_conflict") in _errors(exc)
     with pytest.raises(settings.SettingsValidationError) as exc:
@@ -449,13 +449,13 @@ def test_port_ranges_do_not_conflict_with_backend_port_by_default(core_app):
 def test_malformed_stored_values_fall_back_to_defaults(core_app, caplog):
     from vms.models import db
 
-    db.session.add(models.SiteConfig("setting.ffserver.max_instances", "{not-json"))
+    db.session.add(models.SiteConfig("setting.engines.max_instances", "{not-json"))
     db.session.add(models.SiteConfig("setting.governance.mode", json.dumps("bogus-mode")))
     db.session.add(models.SiteConfig("setting.alerts.cpu_warn_pct", json.dumps(150)))
     db.session.add(models.SiteConfig("setting.unknown.key", json.dumps(1)))
     db.session.commit()
     flat = settings.get_flat()
-    assert flat["ffserver.max_instances"] == 10       # malformed JSON -> default
+    assert flat["engines.max_instances"] == 10       # malformed JSON -> default
     assert flat["governance.mode"] == "observe"        # invalid enum -> default
     assert flat["alerts.cpu_warn_pct"] == 80           # out-of-range -> default
     assert "unknown.key" not in flat
@@ -466,9 +466,9 @@ def test_malformed_stored_values_fall_back_to_defaults(core_app, caplog):
 def test_update_after_corrupt_row_repairs_it(core_app):
     from vms.models import db
 
-    db.session.add(models.SiteConfig("setting.ffserver.max_instances", "{not-json"))
+    db.session.add(models.SiteConfig("setting.engines.max_instances", "{not-json"))
     db.session.commit()
-    updated = settings.update({"ffserver.max_instances": 7})
-    assert updated["values"]["ffserver.max_instances"] == 7
-    row = models.SiteConfig.query.filter_by(key="setting.ffserver.max_instances").one()
+    updated = settings.update({"engines.max_instances": 7})
+    assert updated["values"]["engines.max_instances"] == 7
+    row = models.SiteConfig.query.filter_by(key="setting.engines.max_instances").one()
     assert json.loads(row.value) == 7

@@ -25,7 +25,7 @@ def _streams(app, inst_id):
 
 def _action(client, admin, action, targets):
     return client.post(
-        "/ffservers/actions",
+        "/engine-instances/actions",
         json={"action": action, "targets": targets},
         headers=admin["headers"],
     )

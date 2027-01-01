@@ -105,7 +105,7 @@ def test_pending_row_uses_stopped_but_desired_running_instance(app):
 
 def test_pending_rows_create_only_enough_instances_for_capacity(app):
     # 11 pending rows, 10 streams per instance, max_instances=2 -> 2 instances
-    settings.update({"ffserver.max_instances": 2})
+    settings.update({"engines.max_instances": 2})
     ids = [_pending_row(app, "f%02d.mp4" % i) for i in range(11)]
     agent = _agent(app)
     flat = settings.get_flat()
@@ -136,7 +136,7 @@ def test_pending_rows_create_only_enough_instances_for_capacity(app):
 
 
 def test_max_instances_caps_creation_and_leaves_rest_pending(app):
-    settings.update({"ffserver.max_instances": 1})
+    settings.update({"engines.max_instances": 1})
     ids = [_pending_row(app, "g%02d.mp4" % i) for i in range(15)]
     agent = _agent(app)
     flat = settings.get_flat()
@@ -161,7 +161,7 @@ def test_max_instances_caps_creation_and_leaves_rest_pending(app):
 
 def test_assignment_respects_max_readers_unrelated_but_stream_slots(app):
     # Instance with 2 streams / max_streams 2 is full; extra pending row not assigned
-    settings.update({"ffserver.max_streams_per_instance": 2})
+    settings.update({"engines.max_streams_per_instance": 2})
     inst = make_instance(app, 9100, observed="running", desired="running")
     [make_rtsp(app, rtsp="rtsp://1.2.3.4:9100/%d" % i, file="f%d.mp4" % i, path="/v",
                instance_id=inst, assignment_state="active") for i in (1, 2)]

@@ -1,4 +1,4 @@
-"""Migration CLI tests: legacy ffserver/test.db -> new schema (python -m vms.migrate_legacy)."""
+"""Migration CLI tests: legacy engines/test.db -> new schema (python -m vms.migrate_legacy)."""
 from __future__ import annotations
 
 import json
@@ -98,7 +98,7 @@ def test_migration_cli_imports_legacy_fixture(tmp_path):
     assert result["scans"] == legacy["scan"] == 23
     assert result["markdown"] == legacy["markdown"] == 1
     assert result["pending"] == 0   # every legacy row had a port -> active
-    # legacy ffserver config files are not modified or converted
+    # legacy engines config files are not modified or converted
     assert (FFCONF_DIR / "ffconf-9100.conf").is_file()
 
     # --- target DB contents ---

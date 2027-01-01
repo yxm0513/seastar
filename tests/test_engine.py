@@ -76,7 +76,7 @@ def test_render_config_structure_and_paths():
     assert str(mediamtx.slots_dir()) in cmd
     assert str(mediamtx.gate_script_path()) in cmd
     # max_readers_per_stream and ffmpeg binary are honoured
-    text2 = mediamtx.render_config(9100, 10100, streams, _flat(**{"ffserver.max_readers_per_stream": 3}), ffmpeg="/opt/ffmpeg/bin/ffmpeg")
+    text2 = mediamtx.render_config(9100, 10100, streams, _flat(**{"engines.max_readers_per_stream": 3}), ffmpeg="/opt/ffmpeg/bin/ffmpeg")
     cfg2 = yaml.safe_load(text2)
     assert cfg2["paths"]["1"]["maxReaders"] == 3
     assert "/opt/ffmpeg/bin/ffmpeg" in cfg2["paths"]["1"]["runOnDemand"]

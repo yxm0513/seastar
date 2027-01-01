@@ -54,7 +54,7 @@
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/engine-instances` | 引擎实例、容量与 Agent 在线状态（旧路径 `/ffservers` 仍兼容） |
+| GET | `/engine-instances` | 引擎实例、容量与 Agent 在线状态 |
 | POST | `/engine-instances/actions` | `start` / `stop` / `restart` / `drain` / `cancel_drain` / `merge` |
 | DELETE | `/engine-instances/<id>` | 删除已停止的引擎实例 |
 | GET | `/settings/interfaces` | 本机可用 IPv4、推荐地址与当前 `network.public_ip`（管理员） |

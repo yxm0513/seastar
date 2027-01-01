@@ -386,7 +386,7 @@ def test_logout_revokes_only_the_presented_token(client, app, admin, regular):
     r = client.post("/logout", headers=_h(token))
     assert r.status_code == 200
     assert r.get_json() == {"status": "ok"}
-    for path in ("/me", "/rtsps", "/stats", "/ffservers", "/scans", "/settings"):
+    for path in ("/me", "/rtsps", "/stats", "/engine-instances", "/scans", "/settings"):
         rr = client.get(path, headers=_h(token))
         assert rr.status_code == 401, (path, rr.status_code)
         assert rr.get_json()["code"] == "token_revoked", (path, rr.get_json())
@@ -476,7 +476,7 @@ def test_audit_endpoint_auth_and_shape(client, app, admin, regular):
     r = client.get("/audit", headers=_h(regular))
     assert r.status_code == 403
     # generate a few audit events via real API calls
-    client.put("/settings", json={"values": {"ffserver.max_instances": 4}}, headers=_h(admin))
+    client.put("/settings", json={"values": {"engines.max_instances": 4}}, headers=_h(admin))
     client.post("/scans/start", headers=_h(admin))
     client.post("/logout", headers=_h(regular))
 
@@ -498,7 +498,7 @@ def test_audit_endpoint_auth_and_shape(client, app, admin, regular):
     assert "settings.update" in actions and "scan.start" in actions and "auth.logout" in actions
     settings_row = next(row for row in rows if row["action"] == "settings.update")
     assert isinstance(settings_row["detail"], dict)
-    assert settings_row["detail"]["fields"] == ["ffserver.max_instances"]
+    assert settings_row["detail"]["fields"] == ["engines.max_instances"]
     assert settings_row["actor"] == "admin"
     # default limit 100
     assert len(rows) <= 100

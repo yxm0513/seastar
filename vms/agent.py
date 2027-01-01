@@ -525,7 +525,7 @@ class Agent:
             if pending:
                 rows = models.EngineInstance.query.order_by(models.EngineInstance.port.asc()).all()
                 running = [r for r in rows if r.observed_state == "running"]
-                max_streams = int(flat["ffserver.max_streams_per_instance"])
+                max_streams = int(flat["engines.max_streams_per_instance"])
                 pub = flat.get("network.public_ip", "127.0.0.1")
                 counts = {r.id: models.RTSP.query.filter_by(instance_id=r.id).count() for r in rows}
                 changed_ids = set()
@@ -558,8 +558,8 @@ class Agent:
         if adm.get("block_starts") or adm.get("block_new_instances") or adm.get("block_new_streams"):
             return
         flat = settings.get_flat()
-        max_instances = int(flat["ffserver.max_instances"])
-        max_streams = max(1, int(flat["ffserver.max_streams_per_instance"]))
+        max_instances = int(flat["engines.max_instances"])
+        max_streams = max(1, int(flat["engines.max_streams_per_instance"]))
         rows = models.EngineInstance.query.order_by(models.EngineInstance.port.asc()).all()
         # Planned capacity: rows that are (or are about to become) running can
         # absorb pending rows.  Without this, one pending row creates a new
@@ -751,7 +751,7 @@ class Agent:
         except Exception:
             adm = {}
         try:
-            engine.write_max_publishers(flat.get("ffserver.max_active_streams", 12))
+            engine.write_max_publishers(flat.get("engines.max_active_streams", 12))
         except Exception:
             log.debug("could not write publisher max", exc_info=True)
         rows = models.EngineInstance.query.order_by(models.EngineInstance.port.asc()).all()

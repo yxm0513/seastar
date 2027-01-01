@@ -42,7 +42,7 @@ if [ ! -f .env ]; then
   say "detected SEASTAR_PUBLIC_IP=${ip}"
 fi
 
-if ! docker compose pull; then
+if ! docker compose pull 2>/dev/null; then
   say "prebuilt image unavailable; building locally from source"
   docker compose build
 fi
