@@ -21,13 +21,13 @@ const reports = path.join(root, 'reports');
 const WITH_ARTIFACTS = process.argv.includes('--artifacts');
 if (WITH_ARTIFACTS) fs.mkdirSync(reports, { recursive: true });
 
-const BASE = process.env.STREAMIFY_URL || 'http://127.0.0.1:3700';
+const BASE = process.env.SEASTAR_URL || 'http://127.0.0.1:3700';
 const CHROME =
   process.env.CHROME_PATH ||
   '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome';
 const PORT = 9223;
-const USERNAME = process.env.STREAMIFY_USER || 'admin';
-const PASSWORD = process.env.STREAMIFY_PASSWORD || 'admin';
+const USERNAME = process.env.SEASTAR_USER || 'admin';
+const PASSWORD = process.env.SEASTAR_PASSWORD || 'admin';
 
 const results = [];
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
