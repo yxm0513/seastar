@@ -126,6 +126,7 @@ npm --prefix web ci --ignore-scripts --no-audit --no-fund && npm --prefix web ru
 - Default ports: web `3700`, RTSP `9100-9109` (TCP/UDP). If you change `network.rtsp_port_start` or `engines.max_instances`, update the published range in `docker-compose.yml` too. The MediaMTX status API ports (`10100-10109`) stay loopback-only inside the container.
 - Volumes: `seastar-data` (`/data` — SQLite database, secrets, thumbnails, engine configs) and `./videos` (`/smb` — video library). Point `./videos` at an existing host directory to scan it.
 - `.env.example` documents every supported environment variable. Leave secrets empty to generate them into the data volume on first start.
+- Pushing a `v*` tag (or triggering the workflow manually) publishes multi-arch (`linux/amd64`, `linux/arm64`) images to GHCR via `.github/workflows/release.yml`.
 
 ## Configuration
 
@@ -181,6 +182,7 @@ web/                 Vue 3 + Vite + Element Plus SPA (built to web/dist)
 scripts/             Local dev, Docker entrypoint and quickstart helpers
 tests/               pytest backend suite (unit/API/integration + real E2E)
                      and optional Chrome/CDP UI smoke script
+.github/workflows/   Release workflow (multi-arch image to GHCR)
 Dockerfile           single-container image (web + agent + MediaMTX + FFmpeg)
 docker-compose.yml   single-service deployment
 ```
